@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.notifications",
     "apps.platformadmin",
+    "apps.reviews",
 ]
 
 MIDDLEWARE = [
