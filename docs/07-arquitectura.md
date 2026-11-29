@@ -194,9 +194,9 @@ Cada petición actúa sobre **un** negocio del usuario: automático si tiene uno
 | `GET` y `PATCH /panel/business/` | Ver y editar el negocio: nombre, descripción, dirección, teléfono, WhatsApp y opciones (se fusionan: solo cambian las enviadas) | Miembros |
 | `PUT` y `DELETE /panel/business/logo/` y `/cover/` | Subir o reemplazar (multipart, campo `file`) y quitar el logo o la portada. Responde con el negocio. Errores: 400 `invalid_image`, 503 `images_unavailable`, 429 al pasar de 30 por hora | Miembros |
 | `PUT /panel/business/open-now/` | `{"mode": "auto" | "open" | "closed"}`: lo que la página dice hoy sobre estar abierto (D127). "open" y "closed" valen hasta el fin del día del negocio. Responde con el negocio, con `open_override` | Miembros |
-| `GET` y `POST /panel/resources/`, `GET`, `PATCH` y `DELETE /panel/resources/{id}/` | Canchas o profesionales. Se desactivan con `is_active`; solo se borran sin reservas | Miembros |
+| `GET` y `POST /panel/resources/`, `GET`, `PATCH` y `DELETE /panel/resources/{id}/` | Los espacios: canchas, consultorios o profesionales. Se desactivan con `is_active`; solo se borran sin reservas. Cada uno trae `has_hours` (si tiene horario semanal) | Miembros |
 | `GET` y `PUT /panel/resources/{id}/schedule/` | Horario semanal completo del recurso, reemplazado de una vez | Miembros |
-| `GET` y `POST /panel/services/`, `GET`, `PATCH` y `DELETE /panel/services/{id}/` | Qué reserva el cliente, su duración, precio de referencia y opciones propias | Miembros |
+| `GET` y `POST /panel/services/`, `GET`, `PATCH` y `DELETE /panel/services/{id}/` | Qué reserva el cliente, su duración, precio de referencia, opciones propias, `description` (hasta 300) e `includes` (una cosa por línea, hasta 8 de 80; la página pública lo da como lista) | Miembros |
 | `GET /panel/bookings/` | Reservas con filtros (estado, recurso, fechas locales, texto) y paginación | Miembros |
 | `POST /panel/bookings/` | Registra una reserva tomada por teléfono o WhatsApp | Miembros |
 | `GET /panel/bookings/{id}/` | Detalle con historial de estados | Miembros |
