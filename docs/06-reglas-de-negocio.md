@@ -146,14 +146,14 @@ Antes lo único que impedía una reserva falsa era que el dueño no la confirmar
 - **RN-97.** Solo quien está dentro del panel del negocio sube o quita imágenes, con un máximo de **30 subidas por hora** por persona. Si no hay dónde guardarlas, la respuesta es "no disponible" y nada cambia.
 - **RN-98.** **La portada nunca lleva texto encima.** El nombre y los textos van siempre sobre el color del negocio.
 
-## Reseñas (D123, por construir)
+## Reseñas (D123)
 
-- **RN-99.** Puede reseñar quien tiene una reserva **completada** en el negocio y la hizo **entrando con Google**. Una reserva da derecho a **una sola reseña**, que se puede escribir hasta 30 días después de la hora reservada.
+- **RN-99.** Puede reseñar quien tiene una reserva **completada** en el negocio y la hizo **entrando con Google**. Una reserva da derecho a **una sola reseña**, que se puede escribir hasta 30 días después de la hora reservada. Para publicarla, cambiarla o borrarla hay que entrar con la **misma cuenta de Google** con la que se hizo la reserva; tener el link del boleto no alcanza.
 - **RN-100.** Una reseña tiene de **1 a 5 estrellas** y un comentario opcional de hasta 500 caracteres. Quien la escribió puede editarla o borrarla.
 - **RN-101.** Junto a la reseña se muestra el **nombre y la inicial del apellido** de quien la escribió, y el mes en que fue. Nunca su correo ni su celular.
 - **RN-102.** El dueño puede **responder una vez** cada reseña, en público. No puede borrarla ni ocultarla.
 - **RN-103.** La plataforma puede **ocultar** una reseña ofensiva o que no trata de la visita. Una reseña oculta no cuenta para el promedio.
-- **RN-104.** El promedio y el número de reseñas aparecen **solo con 3 reseñas visibles o más**. Antes la página dice "Aún sin reseñas".
+- **RN-104.** El **promedio** aparece **solo con 3 reseñas visibles o más**, en la cabecera de la página y en la sección de reseñas. Con 1 o 2 se muestran las reseñas y un aviso de que el promedio llega desde 3; sin ninguna, la sección dice "Aún sin reseñas" y quién puede dejarlas. El número de reseñas es siempre el real.
 
 
 

@@ -145,6 +145,8 @@ API REST en `/api/v1/`, dividida por audiencia:
 | `POST /api/v1/public/businesses/{slug}/bookings/` | Crea una reserva sin cuenta; devuelve `manage_token` una sola vez | 400 datos inválidos, 403 `booking_not_allowed`, 409 `slot_unavailable` o `too_many_active_bookings`, 429 demasiadas solicitudes |
 | `GET /api/v1/public/bookings/{token}/` | Estado de la reserva, `can_cancel` y `cancel_deadline` | 404 |
 | `POST /api/v1/public/bookings/{token}/cancel/` | Cancela la reserva | 403 `cancellation_window_closed`, 409 `not_cancellable` |
+| `PUT` y `DELETE /api/v1/public/bookings/{token}/review/` | Escribe, cambia (`{google_credential, rating, comment}`) o borra (`{google_credential}`) la reseña de la reserva (D123). Responde con la reserva, que trae `can_review` y `review` | 400 token de Google inválido, 403 `review_not_allowed` (no completada, sin Google o pasados 30 días) o `review_wrong_account` |
+| `GET /api/v1/public/businesses/{slug}/reviews/` | Las últimas 30 reseñas visibles, `count` y `average` (null con menos de 3). La página del negocio trae el mismo resumen en `reviews` | 404 si no existe |
 | `GET /api/v1/public/search/?q=` | Busca negocios por nombre entre los que aceptaron aparecer y están recibiendo reservas (RN-47 a RN-50) | Vacío con menos de 2 letras; 429 demasiadas solicitudes |
 
 Las rutas usan `businesses/{slug}` y `bookings/{token}` para que un negocio nunca pueda chocar con la ruta de reservas por su nombre. Los errores de reglas devuelven `{"code": "...", "detail": "..."}`; `code` es estable para el frontend y `detail` está en español.
@@ -193,6 +195,7 @@ Cada petición actúa sobre **un** negocio del usuario: automático si tiene uno
 |---|---|---|
 | `GET` y `PATCH /panel/business/` | Ver y editar el negocio: nombre, descripción, dirección, teléfono, WhatsApp y opciones (se fusionan: solo cambian las enviadas) | Miembros |
 | `PUT` y `DELETE /panel/business/logo/` y `/cover/` | Subir o reemplazar (multipart, campo `file`) y quitar el logo o la portada. Responde con el negocio. Errores: 400 `invalid_image`, 503 `images_unavailable`, 429 al pasar de 30 por hora | Miembros |
+| `GET /panel/reviews/` y `PUT /panel/reviews/{id}/reply/` | Las reseñas del negocio (también las ocultas, marcadas) con la reserva a la que corresponden, y la respuesta pública del dueño (`{"reply": ""}` la quita). No se pueden borrar ni ocultar desde el panel | Miembros |
 | `PUT /panel/business/open-now/` | `{"mode": "auto" | "open" | "closed"}`: lo que la página dice hoy sobre estar abierto (D127). "open" y "closed" valen hasta el fin del día del negocio. Responde con el negocio, con `open_override` | Miembros |
 | `GET` y `POST /panel/resources/`, `GET`, `PATCH` y `DELETE /panel/resources/{id}/` | Los espacios: canchas, consultorios o profesionales. Se desactivan con `is_active`; solo se borran sin reservas. Cada uno trae `has_hours` (si tiene horario semanal) | Miembros |
 | `GET` y `PUT /panel/resources/{id}/schedule/` | Horario semanal completo del recurso, reemplazado de una vez | Miembros |

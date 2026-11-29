@@ -25,6 +25,7 @@
 | NG-03 | Gestionar recursos (crear, editar, desactivar) | MVP |
 | NG-04 | Gestionar servicios o tipos de reserva por espacio: nombre, duración, precio referencial, descripción y qué incluye | MVP (D128) |
 | NG-22 | Ver en el panel cómo se relacionan espacios, horarios y servicios, y qué le falta a cada espacio para poder reservarse | MVP (D128) |
+| NG-23 | Leer las reseñas de su negocio y responderlas en público, sin poder borrarlas | MVP (D123) |
 | NG-05 | Definir horarios semanales de atención por recurso | MVP |
 | NG-06 | Bloquear horarios o días (mantenimiento, feriados, uso propio) | MVP |
 | NG-07 | Ver las reservas en vista de calendario y de lista, con filtros por recurso, fecha y estado | MVP |
@@ -73,7 +74,7 @@ Cada valor tiene un **valor por defecto de la plataforma**, se ajusta por negoci
 | CL-12 | Avisar con un toque, desde el boleto, que va a ir (desde 24 horas antes) | MVP (D104) |
 | CL-10 | Si aún no es de confianza, reservar con límites más estrictos (D99) | MVP |
 | CL-11 | Un chequeo anti-robots al reservar sin verificar | Propuesta (D102) |
-| CL-16 | Dejar una reseña de una reserva completada, entrando con Google | Después (D123) |
+| CL-16 | Dejar una reseña de una reserva completada, entrando con Google | MVP (D123) |
 | CL-17 | Enviar el comprobante de pago al negocio y compartir el boleto por WhatsApp con el mensaje ya escrito | MVP (D124) |
 | CL-04 | Ver el resultado de la reserva (pendiente o confirmada) y cómo continuar con el negocio | MVP |
 | CL-05 | Consultar y cancelar su reserva mediante un link único | MVP |
