@@ -148,3 +148,99 @@ export function ShopScene({ className }: { className?: string }) {
     </svg>
   );
 }
+
+const WHITE: Shades = ["#ffffff", "#dce6ff", "#bccdff"];
+
+/** Step 1, "Encuentra tu negocio": a little neighborhood with a pin on one place, and a magnifying glass. */
+export function FindScene({ className }: { className?: string }) {
+  return (
+    <svg viewBox="-82 -50 162 126" aria-hidden="true" focusable="false" className={className}>
+      <Box x={0} y={0} z={0} w={96} d={84} h={6} shades={SLAB} />
+      {/* A street across the block. */}
+      <Box x={0} y={36} z={6} w={96} d={10} h={0.6} shades={["#dfe7fb", "#c9d6ff", "#a8bcff"]} />
+      {flatLine([6, 41], [90, 41], 6.8, "#ffffff", 1)}
+      {/* Buildings behind the street, a park in front. */}
+      <Box x={8} y={8} z={6} w={20} d={20} h={22} shades={WHITE} />
+      <Box x={38} y={6} z={6} w={16} d={18} h={36} shades={BLUE} />
+      <Box x={64} y={10} z={6} w={22} d={18} h={16} shades={WHITE} />
+      <Box x={10} y={54} z={6} w={30} d={22} h={2} shades={GRASS} />
+      <Box x={52} y={54} z={6} w={20} d={20} h={14} shades={SUN} />
+      {/* The pin, over the place you are looking for. */}
+      <g transform={`translate(${at([62, 64, 34]).replace(",", " ")})`}>
+        <path d="M0 13 C-7 3 -9 -1 -9 -5 A9 9 0 1 1 9 -5 C9 -1 7 3 0 13 Z" fill="#f27ba4" stroke="#ffffff" strokeWidth="2" />
+        <circle cy="-5" r="3.4" fill="#ffffff" />
+      </g>
+      {/* The magnifying glass, floating over the block. */}
+      <g transform={`translate(${at([100, 44, 46]).replace(",", " ")}) rotate(-18)`}>
+        <rect x="9" y="8" width="7" height="22" rx="3.5" transform="rotate(-40 12 19)" fill="#172b4d" />
+        <circle r="14" fill="#eaf6ff" fillOpacity="0.85" stroke="#172b4d" strokeWidth="4.5" />
+        <path d="M-7 -4 A8 8 0 0 1 -1 -9" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+/** Step 2, "Reserva sin llamar": a calendar with one day taken, a clock and a phone that stays silent. */
+export function BookScene({ className }: { className?: string }) {
+  return (
+    <svg viewBox="-82 -62 162 132" aria-hidden="true" focusable="false" className={className}>
+      <Box x={0} y={0} z={0} w={96} d={84} h={6} shades={SLAB} />
+      {/* The calendar block, its days on the front. */}
+      <Box x={14} y={22} z={6} w={44} d={40} h={40} shades={BLUE} />
+      <Box x={22} y={28} z={46} w={4} d={4} h={8} shades={INK} />
+      <Box x={44} y={28} z={46} w={4} d={4} h={8} shades={INK} />
+      {[0, 1, 2, 3].map((row) =>
+        [0, 1, 2, 3].map((column) => {
+          const x = 18 + column * 10;
+          const z = 10 + row * 8;
+          const chosen = row === 2 && column === 2;
+          return face(
+            [[x, 62, z], [x + 7.5, 62, z], [x + 7.5, 62, z + 5.5], [x, 62, z + 5.5]],
+            chosen ? "#2fb98f" : "#ffffff",
+            { fillOpacity: chosen ? 1 : 0.85 },
+            `day-${row}-${column}`,
+          );
+        }),
+      )}
+      {/* A clock standing on the right. */}
+      <Box x={70} y={30} z={6} w={14} d={14} h={4} shades={SUN} />
+      <g transform={`translate(${at([77, 37, 26]).replace(",", " ")})`}>
+        <circle r="13" fill="#ffffff" stroke="#172b4d" strokeWidth="3" />
+        <path d="M0 0 V-8 M0 0 L6 3" stroke="#172b4d" strokeWidth="2.5" strokeLinecap="round" />
+      </g>
+      {/* A check that floats above the chosen day. */}
+      <g transform={`translate(${at([40, 62, 64]).replace(",", " ")})`}>
+        <circle r="11" fill="#ffffff" />
+        <path d="M-5 0.5 L-1.5 4 L5.5 -3.5" fill="none" stroke="#2fb98f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
+  );
+}
+
+/** Step 3, "Recibe tu boleto": a ticket with its stub and barcode, lying by a phone. */
+export function TicketScene({ className }: { className?: string }) {
+  return (
+    <svg viewBox="-82 -46 162 116" aria-hidden="true" focusable="false" className={className}>
+      <Box x={0} y={0} z={0} w={96} d={84} h={6} shades={SLAB} />
+      {/* The phone, standing at the back, the booking on its screen. */}
+      <Box x={70} y={8} z={6} w={6} d={30} h={50} shades={INK} />
+      {face([[76.2, 11, 11], [76.2, 35, 11], [76.2, 35, 52], [76.2, 11, 52]], "#eaf1ff")}
+      {face([[76.4, 14, 42], [76.4, 32, 42], [76.4, 32, 49], [76.4, 14, 49]], "#f5bd1f")}
+      {face([[76.4, 14, 32], [76.4, 32, 32], [76.4, 32, 37], [76.4, 14, 37]], "#a8bcff")}
+      {face([[76.4, 14, 16], [76.4, 32, 16], [76.4, 32, 24], [76.4, 14, 24]], "#052ff7")}
+      {/* The ticket, lying flat: a colored head, a perforation and a stub with a barcode. */}
+      <Box x={8} y={30} z={6} w={58} d={36} h={3} shades={WHITE} />
+      {face([[8, 30, 9.05], [30, 30, 9.05], [30, 66, 9.05], [8, 66, 9.05]], "#f5bd1f")}
+      {[34, 38, 42, 46, 50, 54, 58, 62].map((y) => (
+        <g key={`perforation-${y}`}>{flatLine([32, y], [32, y + 2], 9.1, "#7589ad", 1)}</g>
+      ))}
+      {[38, 41, 43, 47, 50, 52, 56, 59].map((x, index) => (
+        <g key={`bar-${x}`}>{flatLine([x, 38], [x, 58], 9.1, "#172b4d", index % 3 === 0 ? 2 : 1.2)}</g>
+      ))}
+      {/* A sparkle, because it is yours. */}
+      <g transform={`translate(${at([20, 40, 30]).replace(",", " ")})`}>
+        <path d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#ffffff" />
+      </g>
+    </svg>
+  );
+}
