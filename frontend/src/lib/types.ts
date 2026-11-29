@@ -15,6 +15,9 @@ export interface PublicService {
   name: string;
   duration_minutes: number;
   reference_price: string | null;
+  /** A few words about it, and what it includes (D128). Empty when the business said nothing. */
+  description?: string;
+  includes?: string[];
 }
 
 export interface PublicResource {

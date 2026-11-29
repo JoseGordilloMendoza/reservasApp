@@ -8,6 +8,8 @@ const values = (overrides: Partial<ServiceValues> = {}): ServiceValues => ({
   name: "Alquiler 1 hora",
   duration: "60",
   price: "60",
+  description: "",
+  includes: "",
   ...overrides,
 });
 
@@ -59,7 +61,22 @@ describe("what the API receives", () => {
       name: "Corte",
       duration_minutes: 45,
       reference_price: "45.50",
+      description: "",
+      includes: "",
     });
+  });
+
+  it("tidies what it includes: one item per line, no empty lines or extra spaces", () => {
+    const input = serviceInput(values({ description: "  Limpia ", includes: " Pelota \n\n  Chalecos   de color \n" }), { creating: false });
+    expect(input.description).toBe("Limpia");
+    expect(input.includes).toBe("Pelota\nChalecos de color");
+  });
+
+  it("allows up to eight things it includes, each short", () => {
+    const nine = Array.from({ length: 9 }, (_, index) => `Cosa ${index}`).join("\n");
+    expect(validateService(values({ includes: nine }), { creating: false }).includes).toMatch(/hasta 8/);
+    expect(validateService(values({ includes: "x".repeat(81) }), { creating: false }).includes).toMatch(/80 letras/);
+    expect(validateService(values({ description: "x".repeat(301) }), { creating: false }).description).toMatch(/300/);
   });
 
   it("sends no price when it is empty", () => {

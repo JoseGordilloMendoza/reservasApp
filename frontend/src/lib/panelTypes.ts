@@ -174,6 +174,10 @@ export interface PanelService {
   duration_minutes: number;
   reference_price: string | null;
   is_active: boolean;
+  /** A few words for the customer (D128). Missing in data saved before it existed. */
+  description?: string;
+  /** What it includes, one item per line. */
+  includes?: string;
 }
 
 export interface PanelResource {
@@ -181,6 +185,8 @@ export interface PanelResource {
   name: string;
   is_active: boolean;
   position: number;
+  /** Whether it has a weekly schedule; unknown (missing) is not treated as "no". */
+  has_hours?: boolean;
 }
 
 export interface PanelBlock {
@@ -247,6 +253,9 @@ export interface ServiceInput {
   duration_minutes?: number;
   reference_price?: string | null;
   is_active?: boolean;
+  description?: string;
+  /** One item per line. */
+  includes?: string;
 }
 
 export interface Page<T> {

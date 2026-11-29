@@ -7,12 +7,26 @@ export interface ServiceValues {
   duration: string;
   /** In soles. Empty means the service has no reference price. */
   price: string;
+  /** A few words for the customer (D128). */
+  description: string;
+  /** What it includes, one item per line. */
+  includes: string;
 }
 
 export type ServiceErrors = Partial<Record<keyof ServiceValues, string>>;
 
 export const MIN_DURATION = 5;
 export const MAX_DURATION = 1440;
+export const MAX_DESCRIPTION = 300;
+export const MAX_INCLUDES = 8;
+export const MAX_INCLUDE_LENGTH = 80;
+
+/** The lines of "what it includes", tidied, without the empty ones. */
+export const includesOf = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.trim().replace(/\s+/g, " "))
+    .filter(Boolean);
 
 /** "60", "60.5" and "60,50" are all fine; the comma is how many people type decimals. */
 const PRICE = /^\d{1,6}([.,]\d{1,2})?$/;
@@ -33,6 +47,11 @@ export function validateService(values: ServiceValues, { creating }: { creating:
   const price = values.price.trim();
   if (price !== "" && !PRICE.test(price)) errors.price = "Escribe el precio en soles, por ejemplo 60 o 45.50.";
 
+  if (values.description.trim().length > MAX_DESCRIPTION) errors.description = `Escribe hasta ${MAX_DESCRIPTION} letras.`;
+  const items = includesOf(values.includes);
+  if (items.length > MAX_INCLUDES) errors.includes = `Escribe hasta ${MAX_INCLUDES} cosas, una por línea.`;
+  else if (items.some((item) => item.length > MAX_INCLUDE_LENGTH)) errors.includes = `Cada línea puede tener hasta ${MAX_INCLUDE_LENGTH} letras.`;
+
   return errors;
 }
 
@@ -44,6 +63,8 @@ export function serviceInput(values: ServiceValues, { creating }: { creating: bo
     name: values.name.trim(),
     duration_minutes: Number(values.duration.trim()),
     reference_price: price === "" ? null : Number(price.replace(",", ".")).toFixed(2),
+    description: values.description.trim(),
+    includes: includesOf(values.includes).join("\n"),
   };
 }
 

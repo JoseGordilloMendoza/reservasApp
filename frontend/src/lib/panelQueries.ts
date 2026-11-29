@@ -288,7 +288,11 @@ export function useSaveSchedule(resourceId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (rules: ScheduleRule[]) => panelApi.saveSchedule(resourceId, rules),
-    onSuccess: (saved) => queryClient.setQueryData(["panel", scope, "schedule", resourceId], saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["panel", scope, "schedule", resourceId], saved);
+      // Whether the space has hours is shown with the spaces, and may have just changed.
+      void queryClient.invalidateQueries({ queryKey: ["panel", scope, "resources"] });
+    },
   });
 }
 
