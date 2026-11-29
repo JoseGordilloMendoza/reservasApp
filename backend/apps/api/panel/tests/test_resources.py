@@ -32,6 +32,7 @@ def test_list_shows_the_resources_of_the_business(panel, resource, other_resourc
         "name": "Cancha 1",
         "is_active": True,
         "position": 0,
+        "has_hours": False,
     }
 
 

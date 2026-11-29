@@ -19,9 +19,14 @@ class ErrorSerializer(serializers.Serializer):
 
 
 class ServicePublicSerializer(serializers.ModelSerializer):
+    includes = serializers.SerializerMethodField(help_text="What it includes, one item each; empty when not said.")
+
     class Meta:
         model = Service
-        fields = ["id", "name", "duration_minutes", "reference_price"]
+        fields = ["id", "name", "duration_minutes", "reference_price", "description", "includes"]
+
+    def get_includes(self, service) -> list[str]:
+        return [line for line in service.includes.splitlines() if line.strip()]
 
 
 class ResourcePublicSerializer(serializers.ModelSerializer):

@@ -37,6 +37,9 @@ class Service(models.Model):
     )
     settings = models.JSONField(default=dict, blank=True, validators=[validate_settings])
     is_active = models.BooleanField(default=True)
+    # What the customer reads before choosing it (D128): a few words, and what it includes, one item per line.
+    description = models.CharField(max_length=300, blank=True)
+    includes = models.CharField(max_length=600, blank=True)
 
     class Meta:
         constraints = [

@@ -413,9 +413,18 @@ class CustomerUpdateSerializer(serializers.ModelSerializer):
 
 
 class ResourceSerializer(serializers.ModelSerializer):
+    has_hours = serializers.SerializerMethodField(
+        help_text="Whether it has a weekly schedule. Without one nothing can be booked in it."
+    )
+
     class Meta:
         model = Resource
-        fields = ["id", "name", "is_active", "position"]
+        fields = ["id", "name", "is_active", "position", "has_hours"]
+
+    def get_has_hours(self, resource) -> bool:
+        # The list annotates it; a single resource (just created or edited) asks.
+        annotated = getattr(resource, "has_hours", None)
+        return annotated if annotated is not None else resource.availability_rules.exists()
 
     def validate_name(self, value):
         business = self.context["request"].business
@@ -423,8 +432,12 @@ class ResourceSerializer(serializers.ModelSerializer):
         if self.instance:
             taken = taken.exclude(pk=self.instance.pk)
         if taken.exists():
-            raise serializers.ValidationError("Ya tienes un recurso con ese nombre.")
+            raise serializers.ValidationError("Ya tienes un espacio con ese nombre.")
         return value
+
+
+MAX_INCLUDES = 8
+MAX_INCLUDE_LENGTH = 80
 
 
 class ServiceSerializer(serializers.ModelSerializer):
@@ -453,7 +466,26 @@ class ServiceSerializer(serializers.ModelSerializer):
             "reference_price",
             "settings",
             "is_active",
+            "description",
+            "includes",
         ]
+        extra_kwargs = {
+            "description": {"help_text": "A few words the customer reads before choosing it (D128)."},
+            "includes": {"help_text": f"What it includes, one item per line, up to {MAX_INCLUDES}."},
+        }
+
+    def validate_description(self, value):
+        return " ".join(value.split())
+
+    def validate_includes(self, value):
+        # One item per line: tidy the lines and drop the empty ones.
+        items = [" ".join(line.split()) for line in value.splitlines()]
+        items = [item for item in items if item]
+        if len(items) > MAX_INCLUDES:
+            raise serializers.ValidationError(f"Escribe hasta {MAX_INCLUDES} cosas, una por línea.")
+        if any(len(item) > MAX_INCLUDE_LENGTH for item in items):
+            raise serializers.ValidationError(f"Cada línea puede tener hasta {MAX_INCLUDE_LENGTH} letras.")
+        return "\n".join(items)
 
     def validate_settings(self, value):
         try:
@@ -468,18 +500,18 @@ class ServiceSerializer(serializers.ModelSerializer):
 
         if self.instance is None:
             if resource_id is None:
-                raise serializers.ValidationError({"resource_id": "Este campo es obligatorio."})
+                raise serializers.ValidationError({"resource_id": "Elige en qué espacio se atiende."})
             # A resource of another business is reported like a missing one.
             resource = Resource.objects.filter(business=business, pk=resource_id).first()
             if resource is None:
-                raise serializers.ValidationError({"resource_id": "No existe ese recurso."})
+                raise serializers.ValidationError({"resource_id": "No existe ese espacio."})
             attrs["resource"] = resource
             attrs.setdefault(
                 "duration_minutes", preset_for(business.business_type).service_duration_minutes
             )
         elif resource_id is not None and resource_id != self.instance.resource_id:
             raise serializers.ValidationError(
-                {"resource_id": "Un servicio no se puede mover a otro recurso."}
+                {"resource_id": "Un servicio no se puede mover a otro espacio."}
             )
         return attrs
 

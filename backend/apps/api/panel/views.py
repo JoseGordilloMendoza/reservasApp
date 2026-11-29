@@ -5,7 +5,7 @@ from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
-from django.db.models import Count, Max, OuterRef, Q, RestrictedError, Subquery
+from django.db.models import Count, Exists, Max, OuterRef, Q, RestrictedError, Subquery
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -396,7 +396,11 @@ class ResourceListCreateView(generics.ListCreateAPIView):
     serializer_class = s.ResourceSerializer
 
     def get_queryset(self):
-        return Resource.objects.filter(business=self.request.business).order_by("position", "id")
+        return (
+            Resource.objects.filter(business=self.request.business)
+            .annotate(has_hours=Exists(AvailabilityRule.objects.filter(resource=OuterRef("pk"))))
+            .order_by("position", "id")
+        )
 
     def perform_create(self, serializer):
         business = self.request.business
@@ -577,7 +581,7 @@ class BlockListCreateView(generics.ListAPIView):
             # A resource of another business is reported like a missing one.
             resource = Resource.objects.filter(business=request.business, pk=data["resource"]).first()
             if resource is None:
-                raise serializers.ValidationError({"resource": "No existe ese recurso."})
+                raise serializers.ValidationError({"resource": "No existe ese espacio."})
 
         block = Block.objects.create(
             business=request.business,
