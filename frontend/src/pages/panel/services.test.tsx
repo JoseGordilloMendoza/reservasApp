@@ -93,6 +93,8 @@ describe("adding a service", () => {
         name: "Alquiler 2 horas",
         duration_minutes: 120,
         reference_price: "110.50",
+        description: "",
+        includes: "",
       });
     });
     expect(await screen.findByRole("button", { name: "Nuevo servicio" })).toBeInTheDocument();
@@ -178,6 +180,8 @@ describe("changing a service", () => {
         name: "Alquiler largo",
         duration_minutes: 90,
         reference_price: "60.00",
+        description: "",
+        includes: "",
       });
     });
   });

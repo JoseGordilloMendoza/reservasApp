@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, PencilSimple, Plus, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CheckCircle, Clock, PencilSimple, Plus, Tag, WarningCircle } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -8,8 +8,18 @@ import { ConfirmAction } from "../../components/ConfirmAction";
 import { Field } from "../../components/Field";
 import { Skeleton } from "../../components/Skeleton";
 import { ApiError } from "../../lib/http";
-import type { PanelResource } from "../../lib/panelTypes";
-import { useCreateResource, useDeleteResource, useResources, useUpdateResource } from "../../lib/panelQueries";
+import { SetupGuide } from "../../components/panel/SetupGuide";
+import { formatDuration } from "../../lib/format";
+import type { PanelResource, PanelService } from "../../lib/panelTypes";
+import {
+  useCreateResource,
+  useDeleteResource,
+  usePanelBusiness,
+  useResources,
+  useServices,
+  useUpdateResource,
+} from "../../lib/panelQueries";
+import { examplesFor } from "../../lib/setupGuide";
 
 function Problem({ message }: { message: string }) {
   return (
@@ -23,7 +33,7 @@ function Problem({ message }: { message: string }) {
 /** The reason a field was refused, in the server's words when it has them. */
 const reasonOf = (error: Error) => (error instanceof ApiError ? (error.fields.name ?? error.message) : error.message);
 
-function SpaceRow({ space }: { space: PanelResource }) {
+function SpaceRow({ space, services }: { space: PanelResource; services: PanelService[] }) {
   const update = useUpdateResource();
   const remove = useDeleteResource();
   const [editing, setEditing] = useState(false);
@@ -46,10 +56,62 @@ function SpaceRow({ space }: { space: PanelResource }) {
         )}
       </div>
 
+      {/* What this space has, so the owner sees how it all fits: its hours and the services offered in it. */}
+      {space.is_active && (
+        <dl className="grid gap-3 rounded-box border border-edge bg-paper p-3 text-sm">
+          <div className="grid gap-1">
+            <dt className="font-display font-bold">Horario</dt>
+            <dd className="flex items-center gap-1.5">
+              {space.has_hours === false ? (
+                <>
+                  <WarningCircle aria-hidden="true" className="shrink-0" />
+                  Sin horario: nadie puede reservarlo todavía.
+                </>
+              ) : (
+                <>
+                  <CheckCircle aria-hidden="true" weight="fill" className="shrink-0" />
+                  Tiene horario.
+                </>
+              )}
+            </dd>
+          </div>
+          <div className="grid gap-1">
+            <dt className="font-display font-bold">Servicios que se reservan aquí</dt>
+            <dd>
+              {services.length === 0 ? (
+                <span className="flex items-center gap-1.5">
+                  <WarningCircle aria-hidden="true" className="shrink-0" />
+                  Ninguno todavía: tus clientes no lo ven.
+                </span>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {services.map((service) => (
+                    <li key={service.id} className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface px-2.5 py-1">
+                      <Tag aria-hidden="true" />
+                      {service.name} · {formatDuration(service.duration_minutes)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link
+                to={`/panel/ajustes/servicios?espacio=${space.id}`}
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 font-display font-bold underline decoration-2 underline-offset-4"
+              >
+                <Plus aria-hidden="true" />
+                Agregar un servicio en {space.name}
+              </Link>
+            </dd>
+          </div>
+        </dl>
+      )}
+
       <div className="grid gap-3">
-        <Link to={`/panel/ajustes/espacios/${space.id}/horario`} className={buttonClass("primary")}>
+        <Link
+          to={`/panel/ajustes/espacios/${space.id}/horario`}
+          className={buttonClass(space.is_active && space.has_hours === false ? "primary" : "plain")}
+        >
           <Clock aria-hidden="true" />
-          Horario
+          {space.has_hours === false ? "Poner horario" : "Horario"}
         </Link>
         {!editing && (
           <Button
@@ -114,7 +176,7 @@ function SpaceRow({ space }: { space: PanelResource }) {
   );
 }
 
-function NewSpace() {
+function NewSpace({ placeholder, hint }: { placeholder: string; hint: string }) {
   const create = useCreateResource();
   const [name, setName] = useState("");
   const [open, setOpen] = useState(false);
@@ -142,7 +204,14 @@ function NewSpace() {
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 rounded-box border border-edge bg-surface p-4 text-text shadow-card">
       <h2 className="font-display text-2xl font-bold">Nuevo espacio</h2>
-      <Field label="Nombre" autoComplete="off" placeholder="Cancha 2" value={name} onChange={(event) => setName(event.target.value)} />
+      <Field
+        label="Nombre"
+        autoComplete="off"
+        placeholder={placeholder}
+        hint={hint}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
       {create.error && <Problem message={reasonOf(create.error)} />}
       <div className="grid grid-cols-2 gap-3">
         <Button type="submit" disabled={create.isPending || !name.trim()}>
@@ -158,6 +227,11 @@ function NewSpace() {
 
 export function SpacesPage() {
   const resources = useResources();
+  const services = useServices();
+  const business = usePanelBusiness();
+  const examples = examplesFor(business.data?.business_type);
+  const servicesOf = (space: PanelResource) =>
+    (services.data?.results ?? []).filter((service) => service.resource.id === space.id && service.is_active);
 
   return (
     <div className="grid max-w-[34rem] grid-cols-1 gap-6">
@@ -166,9 +240,17 @@ export function SpacesPage() {
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Espacios</h1>
-      <p className="text-muted">Lo que tus clientes reservan: una cancha, un consultorio o a una persona. Cada uno tiene su propio horario.</p>
+      <p className="text-muted">
+        Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Si
+        tienes dos canchas, son dos espacios.
+      </p>
 
-      <NewSpace />
+      <SetupGuide current="spaces" />
+
+      <NewSpace
+        placeholder={examples.spaces[0]!}
+        hint={`Un nombre que tu cliente reconozca, por ejemplo: ${examples.spaces.join(" o ")}.`}
+      />
 
       {resources.isPending && (
         <div className="grid gap-3" aria-busy="true" aria-label="Cargando">
@@ -195,7 +277,7 @@ export function SpacesPage() {
       {resources.isSuccess && resources.data.results.length > 0 && (
         <ul className="grid gap-4">
           {resources.data.results.map((space) => (
-            <SpaceRow key={space.id} space={space} />
+            <SpaceRow key={space.id} space={space} services={servicesOf(space)} />
           ))}
         </ul>
       )}

@@ -1,16 +1,18 @@
-import { ArrowLeft, PencilSimple, Plus, WarningCircle } from "@phosphor-icons/react";
-import { useState } from "react";
+import { ArrowLeft, Check, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { Field } from "../../components/Field";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
+import { TextAreaField } from "../../components/TextAreaField";
+import { SetupGuide } from "../../components/panel/SetupGuide";
 import { formatDuration, formatPrice } from "../../lib/format";
 import { ApiError } from "../../lib/http";
-import type { PanelService } from "../../lib/panelTypes";
+import type { PanelResource, PanelService } from "../../lib/panelTypes";
 import {
   useCreateService,
   useDeleteService,
@@ -19,14 +21,18 @@ import {
   useServices,
   useUpdateService,
 } from "../../lib/panelQueries";
-import { priceText, serviceInput, validateService } from "../../lib/services";
+import { MAX_INCLUDES, includesOf, priceText, serviceInput, validateService } from "../../lib/services";
 import type { ServiceErrors, ServiceValues } from "../../lib/services";
+import { examplesFor } from "../../lib/setupGuide";
+import type { KindExamples } from "../../lib/setupGuide";
 
 const FIELD_OF_SERVER: Record<string, keyof ServiceValues> = {
   name: "name",
   duration_minutes: "duration",
   reference_price: "price",
   resource_id: "resource",
+  description: "description",
+  includes: "includes",
 };
 
 function Problem({ message }: { message: string }) {
@@ -38,10 +44,41 @@ function Problem({ message }: { message: string }) {
   );
 }
 
+/** What the customer will see, as the owner types: the same order and words as the booking page. */
+function Preview({ values }: { values: ServiceValues }) {
+  const price = formatPrice(values.price.trim() ? Number(values.price.replace(",", ".")).toFixed(2) : null);
+  const minutes = Number(values.duration);
+  const items = includesOf(values.includes);
+  return (
+    <div aria-hidden="true" className="grid gap-2 rounded-box border border-dashed border-edge-strong bg-paper p-3">
+      <p className="text-xs font-bold uppercase tracking-wide text-muted">Así lo verá tu cliente</p>
+      <div className="flex items-start justify-between gap-3">
+        <span className="grid">
+          <span className="font-display text-lg font-bold leading-tight">{values.name.trim() || "Nombre del servicio"}</span>
+          <span className="text-sm text-muted">{Number.isFinite(minutes) && minutes > 0 ? formatDuration(minutes) : "Duración"}</span>
+        </span>
+        {price && <span className="font-mono font-bold">{price}</span>}
+      </div>
+      {values.description.trim() && <p className="text-sm">{values.description.trim()}</p>}
+      {items.length > 0 && (
+        <ul className="grid gap-1 text-sm">
+          {items.map((item) => (
+            <li key={item} className="flex items-center gap-1.5">
+              <Check weight="bold" className="shrink-0" />
+              {item}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 interface FormProps {
   initial: ServiceValues;
   /** Present when editing: the space is shown but cannot be changed. */
   space?: string;
+  examples: KindExamples;
   submitLabel: string;
   busyLabel: string;
   busy: boolean;
@@ -50,7 +87,7 @@ interface FormProps {
   onCancel: () => void;
 }
 
-function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
+function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
   const resources = useResources();
   const creating = space === undefined;
   const [values, setValues] = useState(initial);
@@ -61,6 +98,7 @@ function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, o
   const active = (resources.data?.results ?? []).filter((resource) => resource.is_active);
   // With a single space there is nothing to choose, however late the spaces arrive.
   const resource = values.resource || (creating && active.length === 1 ? String(active[0]!.id) : "");
+  const example = examples.services.find((each) => each.includes) ?? examples.services[0]!;
 
   function fail(error: Error) {
     if (error instanceof ApiError && error.code === "invalid") {
@@ -88,7 +126,13 @@ function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, o
   return (
     <form onSubmit={submit} noValidate className="grid gap-4">
       {creating ? (
-        <SelectField label="Espacio" value={resource} error={errors.resource} onChange={(event) => set({ resource: event.target.value })}>
+        <SelectField
+          label="Espacio"
+          value={resource}
+          error={errors.resource}
+          hint="Dónde se atiende. Sus horas libres son las que verá tu cliente."
+          onChange={(event) => set({ resource: event.target.value })}
+        >
           <option value="">Elige un espacio</option>
           {active.map((resource) => (
             <option key={resource.id} value={resource.id}>
@@ -101,12 +145,21 @@ function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, o
           Espacio: <span className="font-semibold text-text">{space}</span>
         </p>
       )}
-      <Field label="Nombre" autoComplete="off" placeholder="Alquiler 1 hora" value={values.name} error={errors.name} onChange={(event) => set({ name: event.target.value })} />
+      <Field
+        label="Nombre"
+        autoComplete="off"
+        placeholder={examples.services[0]!.name}
+        hint="Como lo diría tu cliente."
+        value={values.name}
+        error={errors.name}
+        onChange={(event) => set({ name: event.target.value })}
+      />
       <div className="grid grid-cols-2 gap-4">
         <Field
           label="Duración (minutos)"
           inputMode="numeric"
           autoComplete="off"
+          hint="El tiempo que ocupa el espacio."
           value={values.duration}
           error={errors.duration}
           onChange={(event) => set({ duration: event.target.value })}
@@ -116,11 +169,32 @@ function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, o
           inputMode="decimal"
           autoComplete="off"
           placeholder="Opcional"
+          hint="Una referencia; el pago lo acuerdas tú."
           value={values.price}
           error={errors.price}
           onChange={(event) => set({ price: event.target.value })}
         />
       </div>
+      <TextAreaField
+        label="Descripción (opcional)"
+        rows={2}
+        maxLength={300}
+        placeholder={example.description ?? "En pocas palabras, qué es."}
+        hint="Una o dos frases para que tu cliente sepa qué elige."
+        value={values.description}
+        error={errors.description}
+        onChange={(event) => set({ description: event.target.value })}
+      />
+      <TextAreaField
+        label="Qué incluye (opcional)"
+        rows={3}
+        placeholder={(example.includes ?? ["Lo primero", "Lo segundo"]).join("\n")}
+        hint={`Una cosa por línea, hasta ${MAX_INCLUDES}.`}
+        value={values.includes}
+        error={errors.includes}
+        onChange={(event) => set({ includes: event.target.value })}
+      />
+      <Preview values={values} />
       {formError && <Problem message={formError} />}
       <div className="grid grid-cols-2 gap-3">
         <Button type="submit" disabled={busy}>
@@ -134,11 +208,12 @@ function ServiceForm({ initial, space, submitLabel, busyLabel, busy, onSubmit, o
   );
 }
 
-function ServiceRow({ service }: { service: PanelService }) {
+function ServiceRow({ service, examples }: { service: PanelService; examples: KindExamples }) {
   const update = useUpdateService();
   const remove = useDeleteService();
   const [editing, setEditing] = useState(false);
   const price = formatPrice(service.reference_price);
+  const items = includesOf(service.includes ?? "");
 
   return (
     <li className="grid gap-4 rounded-box border border-edge bg-surface p-4 text-text shadow-card-sm">
@@ -149,6 +224,8 @@ function ServiceRow({ service }: { service: PanelService }) {
             {service.resource.name} · {formatDuration(service.duration_minutes)}
             {price ? ` · ${price}` : ""}
           </p>
+          {service.description && <p className="mt-2 text-sm">{service.description}</p>}
+          {items.length > 0 && <p className="mt-1 text-sm text-muted">Incluye: {items.join(", ")}.</p>}
         </div>
         {!service.is_active && (
           <span className="shrink-0 whitespace-nowrap rounded-xl border border-dashed border-current px-2 py-1 font-display text-sm font-bold leading-none tracking-wide text-muted">
@@ -165,8 +242,11 @@ function ServiceRow({ service }: { service: PanelService }) {
               name: service.name,
               duration: String(service.duration_minutes),
               price: priceText(service.reference_price),
+              description: service.description ?? "",
+              includes: service.includes ?? "",
             }}
             space={service.resource.name}
+            examples={examples}
             submitLabel="Guardar"
             busyLabel="Guardando"
             busy={update.isPending}
@@ -221,9 +301,31 @@ function ServiceRow({ service }: { service: PanelService }) {
   );
 }
 
-function NewService({ suggestedDuration }: { suggestedDuration: number | undefined }) {
+function NewService({
+  suggestedDuration,
+  examples,
+  space,
+  onClose,
+}: {
+  suggestedDuration: number | undefined;
+  examples: KindExamples;
+  /** The space it was asked for from the spaces page, already chosen. */
+  space: string;
+  onClose: () => void;
+}) {
   const create = useCreateService();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(space));
+  const ref = useRef<HTMLElement>(null);
+
+  // Arriving from "Agregar un servicio en ..." the form is open: bring it into view.
+  useEffect(() => {
+    if (space) ref.current?.scrollIntoView?.({ block: "start" });
+  }, [space]);
+
+  const close = () => {
+    setOpen(false);
+    onClose();
+  };
 
   if (!open) {
     return (
@@ -235,18 +337,38 @@ function NewService({ suggestedDuration }: { suggestedDuration: number | undefin
   }
 
   return (
-    <section aria-labelledby="nuevo" className="grid gap-4 rounded-box border border-edge bg-surface p-4 text-text shadow-card">
+    <section ref={ref} aria-labelledby="nuevo" className="grid scroll-mt-4 gap-4 rounded-box border border-edge bg-surface p-4 text-text shadow-card">
       <h2 id="nuevo" className="font-display text-2xl font-bold">
         Nuevo servicio
       </h2>
       <ServiceForm
-        initial={{ resource: "", name: "", duration: String(suggestedDuration ?? 60), price: "" }}
+        initial={{ resource: space, name: "", duration: String(suggestedDuration ?? 60), price: "", description: "", includes: "" }}
+        examples={examples}
         submitLabel="Agregar"
         busyLabel="Agregando"
         busy={create.isPending}
-        onCancel={() => setOpen(false)}
-        onSubmit={(values, fail) => create.mutate(serviceInput(values, { creating: true }), { onSuccess: () => setOpen(false), onError: fail })}
+        onCancel={close}
+        onSubmit={(values, fail) => create.mutate(serviceInput(values, { creating: true }), { onSuccess: close, onError: fail })}
       />
+    </section>
+  );
+}
+
+/** The services of one space, under its name, so where each one is offered is plain to see. */
+function SpaceGroup({ space, services, examples }: { space: PanelResource | null; services: PanelService[]; examples: KindExamples }) {
+  const name = space?.name ?? services[0]?.resource.name ?? "";
+  return (
+    <section aria-label={`Servicios en ${name}`} className="grid gap-3">
+      <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+        <SquaresFour aria-hidden="true" />
+        En {name}
+        {space && !space.is_active && <span className="text-sm font-semibold text-muted">(espacio inactivo)</span>}
+      </h2>
+      <ul className="grid gap-4">
+        {services.map((service) => (
+          <ServiceRow key={service.id} service={service} examples={examples} />
+        ))}
+      </ul>
     </section>
   );
 }
@@ -254,6 +376,21 @@ function NewService({ suggestedDuration }: { suggestedDuration: number | undefin
 export function ServicesPage() {
   const business = usePanelBusiness();
   const services = useServices();
+  const resources = useResources();
+  const [params, setParams] = useSearchParams();
+  const examples = examplesFor(business.data?.business_type);
+  const spaces = resources.data?.results ?? [];
+  const noSpaces = resources.isSuccess && spaces.filter((space) => space.is_active).length === 0;
+
+  // Services grouped by the space they are offered in, in the order of the spaces.
+  const all = services.data?.results ?? [];
+  const spaceIds = [...new Set(all.map((service) => service.resource.id))].sort((a, b) => {
+    const order = (id: number) => {
+      const index = spaces.findIndex((space) => space.id === id);
+      return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+    };
+    return order(a) - order(b);
+  });
 
   return (
     <div className="grid max-w-[34rem] grid-cols-1 gap-6">
@@ -262,9 +399,32 @@ export function ServicesPage() {
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Servicios</h1>
-      <p className="text-muted">Lo que reserva tu cliente: cuánto dura y cuánto cuesta. El precio es una referencia; el pago lo acuerdas tú con el cliente.</p>
+      <p className="text-muted">
+        Un servicio es lo que tu cliente reserva: cómo se llama, cuánto dura y cuánto cuesta. Cada uno se atiende en un
+        espacio; si lo ofreces en dos canchas, agrégalo en cada una.
+      </p>
 
-      <NewService suggestedDuration={business.data?.suggested_service_duration_minutes} />
+      <SetupGuide current="services" />
+
+      {noSpaces ? (
+        <div className="grid gap-3 rounded-box border border-dashed border-edge p-5">
+          <p className="font-display text-xl font-bold leading-tight">Primero agrega un espacio</p>
+          <p className="text-muted">Un servicio necesita un lugar donde atenderse, con su horario.</p>
+          <Link to="/panel/ajustes/espacios" className={buttonClass("primary")}>
+            Ir a espacios
+          </Link>
+        </div>
+      ) : (
+        <NewService
+          key={params.get("espacio") ?? ""}
+          suggestedDuration={business.data?.suggested_service_duration_minutes}
+          examples={examples}
+          space={params.get("espacio") ?? ""}
+          onClose={() => {
+            if (params.has("espacio")) setParams({}, { replace: true });
+          }}
+        />
+      )}
 
       {services.isPending && (
         <div className="grid gap-3" aria-busy="true" aria-label="Cargando">
@@ -282,19 +442,21 @@ export function ServicesPage() {
         </div>
       )}
 
-      {services.isSuccess && services.data.results.length === 0 && (
+      {services.isSuccess && all.length === 0 && (
         <p className="rounded-box border border-dashed border-edge p-5 font-display text-xl font-bold leading-tight">
           Todavía no tienes servicios. Agrega el primero para que tus clientes puedan reservar.
         </p>
       )}
 
-      {services.isSuccess && services.data.results.length > 0 && (
-        <ul className="grid gap-4">
-          {services.data.results.map((service) => (
-            <ServiceRow key={service.id} service={service} />
-          ))}
-        </ul>
-      )}
+      {services.isSuccess &&
+        spaceIds.map((id) => (
+          <SpaceGroup
+            key={id}
+            space={spaces.find((space) => space.id === id) ?? null}
+            services={all.filter((service) => service.resource.id === id)}
+            examples={examples}
+          />
+        ))}
     </div>
   );
 }
