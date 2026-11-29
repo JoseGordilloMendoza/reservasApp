@@ -7,6 +7,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { Box } from "../components/Box";
 import { Button, ButtonLink, buttonClass } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
+import { ReviewBox } from "../components/ReviewBox";
 import { Ticket } from "../components/Ticket";
 import { ApiError, api } from "../lib/api";
 import { clockLabel, formatLongDate, formatTime } from "../lib/dates";
@@ -138,6 +139,9 @@ export function TicketPage() {
         {data.status === "pending" && <Clock aria-hidden="true" className="mt-1 shrink-0" size={22} />}
         {note}
       </p>
+
+      {/* After a visit, telling how it went is what is left to do: it comes first. */}
+      <ReviewBox booking={data} token={token} />
 
       {data.status === "confirmed" && data.attendance_confirmed && (
         <p role="status" className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 text-lg font-semibold">
