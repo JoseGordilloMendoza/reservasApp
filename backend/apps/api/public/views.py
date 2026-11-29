@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from apps.api.errors import error_response
 from apps.accounts.google import GoogleSignInError, GoogleEmailNotVerified, verify_google_credential
+from apps.availability.hours import opening_hours
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.search import normalize_for_search
@@ -69,6 +70,7 @@ class BusinessProfileView(PublicAPIView):
             if business.accepting_bookings
             else []
         )
+        business.opening_hours = opening_hours(business.active_resources)
         return Response(s.BusinessPublicSerializer(business).data)
 
 

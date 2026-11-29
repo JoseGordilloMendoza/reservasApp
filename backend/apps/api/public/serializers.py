@@ -41,8 +41,23 @@ class LogoUrlMixin(serializers.Serializer):
         return public_url(business.logo)
 
 
+class OpeningWindowSerializer(serializers.Serializer):
+    opens = serializers.CharField(help_text="Local time, HH:MM.")
+    closes = serializers.CharField(help_text="Local time, HH:MM; 24:00 means midnight at the end of the day.")
+
+
+class OpeningDaySerializer(serializers.Serializer):
+    weekday = serializers.IntegerField(help_text="0 is Monday, 6 is Sunday.")
+    windows = OpeningWindowSerializer(many=True, help_text="Empty on a day the business is closed.")
+
+
 class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
     resources = ResourcePublicSerializer(source="active_resources", many=True)
+    opening_hours = OpeningDaySerializer(
+        many=True,
+        read_only=True,
+        help_text="The weekly hours of its active resources together, Monday first. Blocks are not taken into account.",
+    )
     cover_url = serializers.SerializerMethodField()
     accepting_bookings = serializers.BooleanField(
         read_only=True,
@@ -72,6 +87,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "timezone",
             "accepting_bookings",
             "resources",
+            "opening_hours",
         ]
 
     def get_cover_url(self, business) -> str | None:
