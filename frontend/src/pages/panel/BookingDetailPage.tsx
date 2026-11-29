@@ -148,7 +148,7 @@ export function BookingDetailPage() {
           <StatusBadge status={booking.status} />
         </header>
 
-        <TrustBadge trust={booking.customer_trust} />
+        <TrustBadge trust={booking.customer_trust} advise={booking.status === "pending"} />
 
         <p className="w-fit rounded-box border border-edge bg-paper px-3 py-1 font-mono text-xl font-bold tracking-widest">
           <span className="sr-only">Código de reserva </span>

@@ -11,8 +11,18 @@ const LOOK: Record<TrustLevel, { icon: typeof User; style: string }> = {
   flagged: { icon: WarningCircle, style: "border-solid border-danger bg-surface text-danger" },
 };
 
-/** Who is booking, at a glance, with what they did before underneath. */
-export function TrustBadge({ trust }: { trust: CustomerTrust }) {
+/**
+ * What the owner should know before keeping the hour for someone nobody can vouch for (D122):
+ * MiReserva does not know who a customer without an account is, so the owner checks on their own.
+ */
+export const STRANGER_ADVICE =
+  "No entró con Google y aún no viene a tu negocio: no sabemos quién es. Si dudas, confírmalo por tu lado (por WhatsApp, una llamada o un adelanto) antes de aceptar.";
+
+/**
+ * Who is booking, at a glance, with what they did before underneath. With `advise`, used while the booking
+ * waits for an answer, a stranger also comes with a reminder to check on them.
+ */
+export function TrustBadge({ trust, advise = false }: { trust: CustomerTrust; advise?: boolean }) {
   const { icon: Icon, style } = LOOK[trust.level];
 
   return (
@@ -22,6 +32,9 @@ export function TrustBadge({ trust }: { trust: CustomerTrust }) {
         {TRUST_LABEL[trust.level]}
       </span>
       <span className={`text-sm ${trust.level === "flagged" ? "font-semibold text-danger" : "text-muted"}`}>{trustLine(trust)}</span>
+      {advise && trust.level === "new" && (
+        <p className="mt-1 max-w-[60ch] rounded-xl border border-dashed border-edge bg-paper px-3 py-2 text-sm text-text">{STRANGER_ADVICE}</p>
+      )}
     </div>
   );
 }

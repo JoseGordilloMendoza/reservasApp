@@ -50,7 +50,7 @@ export function PendingCard({ booking, business, timeZone }: Props) {
         </p>
       </div>
 
-      <TrustBadge trust={booking.customer_trust} />
+      <TrustBadge trust={booking.customer_trust} advise />
 
       {booking.expires_at && (
         <p className="flex items-center gap-2 text-sm font-semibold">

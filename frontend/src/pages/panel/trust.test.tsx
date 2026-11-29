@@ -27,13 +27,31 @@ describe("who booked, on a booking waiting for an answer", () => {
     expect(card.getByText("Todavía no tiene reservas atendidas contigo")).toBeInTheDocument();
   });
 
-  it("says a customer came in with Google", async () => {
+  it("reminds the owner that nobody knows who a stranger is, and to check on their own before accepting", async () => {
+    signedInRoutes({ "GET /panel/bookings/": pendingList(panelBooking({ id: 7, customer_trust: trusted("new") })) });
+    renderApp("/panel");
+
+    const card = within(await screen.findByRole("region", { name: /Por confirmar/ }));
+
+    expect(await card.findByText(/no sabemos quién es/)).toHaveTextContent(/por WhatsApp, una llamada o un adelanto/);
+  });
+
+  it("says a customer came in with Google, without the reminder", async () => {
     signedInRoutes({ "GET /panel/bookings/": pendingList(panelBooking({ id: 7, customer_trust: trusted("verified") })) });
     renderApp("/panel");
 
     const card = within(await screen.findByRole("region", { name: /Por confirmar/ }));
 
     expect(await card.findByText("Verificado con Google")).toBeInTheDocument();
+    expect(card.queryByText(/no sabemos quién es/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the reminder off a booking that was already answered", async () => {
+    signedInRoutes({ "GET /panel/bookings/7/": { status: 200, body: panelDetail({ id: 7, status: "confirmed", customer_trust: trusted("new") }) } });
+    renderApp("/panel/reservas/7");
+
+    expect(await screen.findByText("Primera vez")).toBeInTheDocument();
+    expect(screen.queryByText(/no sabemos quién es/)).not.toBeInTheDocument();
   });
 
   it("warns about someone who did not show up before, and how many times", async () => {
