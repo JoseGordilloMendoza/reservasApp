@@ -2,7 +2,7 @@ from datetime import time
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from apps.api.public.serializers import (
@@ -18,6 +18,7 @@ from apps.bookings.phone import InvalidPhone, normalize_phone
 from apps.businesses.features import FEATURES
 from apps.businesses.links import clean_facebook, clean_instagram, clean_maps_url, clean_tiktok, clean_website
 from apps.businesses.models import Business
+from apps.reviews.models import Review
 from apps.businesses.presets import preset_for
 from apps.businesses.settings_schema import effective_settings, validate_settings
 from apps.catalog.models import Resource, Service
@@ -631,3 +632,32 @@ class OpenNowSerializer(serializers.Serializer):
         choices=["auto", "open", "closed"],
         help_text='"auto" follows the weekly hours; "open" or "closed" holds until the end of today (D127).',
     )
+
+
+class PanelReviewSerializer(serializers.ModelSerializer):
+    """A review of the business, with the booking it is about, and whether the platform hid it."""
+
+    booking = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Review
+        fields = ["id", "rating", "comment", "author_name", "created_at", "reply", "replied_at", "hidden", "booking"]
+
+    @extend_schema_field(
+        inline_serializer(
+            "PanelReviewBooking",
+            {"id": serializers.IntegerField(), "code": serializers.CharField(), "service": serializers.CharField(), "starts_at": serializers.DateTimeField()},
+        )
+    )
+    def get_booking(self, review):
+        booking = review.booking
+        return {"id": booking.id, "code": booking.code, "service": booking.service.name, "starts_at": booking.starts_at}
+
+
+class ReviewReplySerializer(serializers.Serializer):
+    reply = serializers.CharField(
+        max_length=500, allow_blank=True, help_text="The public answer of the business. Empty removes it."
+    )
+
+    def validate_reply(self, value):
+        return "\n".join(" ".join(line.split()) for line in value.splitlines()).strip()

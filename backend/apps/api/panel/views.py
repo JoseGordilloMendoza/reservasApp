@@ -19,6 +19,7 @@ from rest_framework.views import APIView
 
 from apps.api.errors import error_response
 from apps.availability.models import AvailabilityRule, Block
+from apps.reviews.models import Review
 from apps.bookings import services
 from apps.bookings import codes
 from apps.bookings.models import ACTIVE_STATUSES, Booking, BookingStatus, PaymentStatus
@@ -681,3 +682,36 @@ class DismissBookingView(BookingActionView):
 @action_docs("Mark a no-show", "Only confirmed bookings that have already started. Repeated no-shows block the customer.")
 class NoShowBookingView(BookingActionView):
     perform = staticmethod(services.mark_no_show)
+
+
+# --- reviews (D123) -------------------------------------------------------------
+
+
+class ReviewListView(generics.ListAPIView):
+    permission_classes = [HasBusiness]
+    pagination_class = BookingPagination
+    serializer_class = s.PanelReviewSerializer
+
+    def get_queryset(self):
+        return Review.objects.filter(business=self.request.business).select_related("booking__service")
+
+    @extend_schema(summary="The reviews of the business", description="Newest first, the hidden ones too, marked.")
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+
+class ReviewReplyView(PanelAPIView):
+    @extend_schema(
+        summary="Answer a review",
+        description="One public answer per review (RN-102). It can be changed, or removed by sending it empty.",
+        request=s.ReviewReplySerializer,
+        responses={200: s.PanelReviewSerializer, 404: OpenApiResponse(description="Not a review of this business.")},
+    )
+    def put(self, request, pk):
+        review = get_object_or_404(Review.objects.select_related("booking__service"), pk=pk, business=request.business)
+        body = s.ReviewReplySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        review.reply = body.validated_data["reply"]
+        review.replied_at = timezone.now() if review.reply else None
+        review.save(update_fields=["reply", "replied_at", "updated_at"])
+        return Response(s.PanelReviewSerializer(review).data)

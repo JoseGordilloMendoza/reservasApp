@@ -16,7 +16,9 @@ urlpatterns = [
         views.CreateBookingView.as_view(),
         name="public-create-booking",
     ),
+    path("businesses/<slug:slug>/reviews/", views.BusinessReviewsView.as_view(), name="public-reviews"),
     path("bookings/<str:token>/", views.BookingDetailView.as_view(), name="public-booking"),
+    path("bookings/<str:token>/review/", views.BookingReviewView.as_view(), name="public-booking-review"),
     path(
         "bookings/<str:token>/attendance/",
         views.ConfirmAttendanceView.as_view(),

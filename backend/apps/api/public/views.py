@@ -15,6 +15,7 @@ from apps.availability.hours import opening_hours
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.search import normalize_for_search
+from apps.reviews import services as reviews
 from apps.bookings import services
 from apps.businesses.models import Business
 from apps.catalog.models import Resource, Service
@@ -71,6 +72,7 @@ class BusinessProfileView(PublicAPIView):
             else []
         )
         business.opening_hours = opening_hours(business.active_resources)
+        business.reviews_summary = reviews.summary(business)
         return Response(s.BusinessPublicSerializer(business).data)
 
 
@@ -303,3 +305,84 @@ def taking_bookings(businesses, limit):
         if len(found) == limit:
             break
     return found
+
+
+# --- reviews (D123) -------------------------------------------------------------
+
+LATEST_REVIEWS = 30
+
+
+class BusinessReviewsView(PublicAPIView):
+    @extend_schema(
+        summary="Reviews of a business",
+        description=(
+            "The latest visible reviews, newest first, with how many there are. The average is null "
+            "until there are three (RN-104)."
+        ),
+        responses={200: s.BusinessReviewsSerializer, 404: OpenApiResponse(description="Unknown business.")},
+    )
+    def get(self, request, slug):
+        business = business_or_404(slug)
+        data = {**reviews.summary(business), "results": reviews.visible(business)[:LATEST_REVIEWS]}
+        return Response(s.BusinessReviewsSerializer(data).data)
+
+
+class BookingReviewView(ManagedBookingView):
+    """The review of one booking, written from its ticket by the Google account that made it (RN-99)."""
+
+    def _identity(self, credential):
+        identity = verify_google_credential(credential)
+        if identity.get("email_verified") is not True:
+            raise GoogleEmailNotVerified()
+        return identity
+
+    @extend_schema(
+        summary="Write or change the review of a booking",
+        description=(
+            "Only for a completed booking made with Google, within 30 days, and with a token of that same "
+            "Google account."
+        ),
+        request=s.WriteReviewSerializer,
+        responses={200: s.BookingPublicSerializer, 400: s.ErrorSerializer, 403: s.ErrorSerializer, 404: OpenApiResponse(description="Unknown token.")},
+    )
+    def put(self, request, token):
+        booking = self.booking_or_404(token)
+        if booking is None:
+            return Response({"code": "not_found", "detail": "Reserva no encontrada."}, status=404)
+        body = s.WriteReviewSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            identity = self._identity(body.validated_data["google_credential"])
+            reviews.save_review(
+                booking,
+                identity,
+                rating=body.validated_data["rating"],
+                comment=body.validated_data["comment"],
+                now=timezone.now(),
+            )
+        except GoogleSignInError as error:
+            return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
+        except reviews.ReviewError as error:
+            return Response({"code": error.code, "detail": error.message}, status=error.status)
+        booking.refresh_from_db()
+        return Response(s.BookingPublicSerializer(services.find_booking_by_token(token)).data)
+
+    @extend_schema(
+        summary="Remove the review of a booking",
+        description="Its author can remove it at any time, with a token of the same Google account.",
+        request=s.DeleteReviewSerializer,
+        responses={200: s.BookingPublicSerializer, 400: s.ErrorSerializer, 403: s.ErrorSerializer, 404: OpenApiResponse(description="Unknown token.")},
+    )
+    def delete(self, request, token):
+        booking = self.booking_or_404(token)
+        if booking is None:
+            return Response({"code": "not_found", "detail": "Reserva no encontrada."}, status=404)
+        body = s.DeleteReviewSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            reviews.delete_review(booking, self._identity(body.validated_data["google_credential"]))
+        except GoogleSignInError as error:
+            return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
+        except reviews.ReviewError as error:
+            return Response({"code": error.code, "detail": error.message}, status=error.status)
+        return Response(s.BookingPublicSerializer(services.find_booking_by_token(token)).data)

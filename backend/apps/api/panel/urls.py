@@ -7,6 +7,8 @@ urlpatterns = [
     path("business/open-now/", views.BusinessOpenNowView.as_view(), name="panel-business-open-now"),
     path("business/logo/", views.BusinessLogoView.as_view(), name="panel-business-logo"),
     path("business/cover/", views.BusinessCoverView.as_view(), name="panel-business-cover"),
+    path("reviews/", views.ReviewListView.as_view(), name="panel-reviews"),
+    path("reviews/<int:pk>/reply/", views.ReviewReplyView.as_view(), name="panel-review-reply"),
     path("resources/", views.ResourceListCreateView.as_view(), name="panel-resources"),
     path("resources/<int:pk>/", views.ResourceDetailView.as_view(), name="panel-resource"),
     path(

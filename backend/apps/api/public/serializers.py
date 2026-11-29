@@ -8,6 +8,8 @@ from apps.bookings.services import attendance_is_open, cancellation_deadline
 from apps.businesses.models import Business
 from apps.catalog.models import Resource, Service
 from apps.images.storage import public_url
+from apps.reviews.models import Review
+from apps.reviews.services import review_is_open
 
 
 class ErrorSerializer(serializers.Serializer):
@@ -46,6 +48,11 @@ class LogoUrlMixin(serializers.Serializer):
         return public_url(business.logo)
 
 
+class ReviewsSummarySerializer(serializers.Serializer):
+    count = serializers.IntegerField(help_text="Visible reviews.")
+    average = serializers.FloatField(allow_null=True, help_text="One decimal; null with fewer than 3 reviews (RN-104).")
+
+
 class OpeningWindowSerializer(serializers.Serializer):
     opens = serializers.CharField(help_text="Local time, HH:MM.")
     closes = serializers.CharField(help_text="Local time, HH:MM; 24:00 means midnight at the end of the day.")
@@ -61,6 +68,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
         help_text="\"open\" or \"closed\" when the owner set it by hand for today; null means the weekly hours decide."
     )
     resources = ResourcePublicSerializer(source="active_resources", many=True)
+    reviews = ReviewsSummarySerializer(source="reviews_summary", read_only=True, help_text="How many visible reviews, and their average from three on.")
     opening_hours = OpeningDaySerializer(
         many=True,
         read_only=True,
@@ -97,6 +105,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "resources",
             "opening_hours",
             "open_override",
+            "reviews",
         ]
 
     def get_cover_url(self, business) -> str | None:
@@ -207,6 +216,14 @@ class BusinessRefSerializer(serializers.ModelSerializer):
         fields = ["name", "slug", "address", "maps_url", "house_rules"]
 
 
+class ReviewPublicSerializer(serializers.ModelSerializer):
+    """A review as anyone sees it: the author's first name and initial, never how to reach them (RN-101)."""
+
+    class Meta:
+        model = Review
+        fields = ["id", "rating", "comment", "author_name", "created_at", "reply", "replied_at"]
+
+
 class BookingPublicSerializer(serializers.ModelSerializer):
     business = BusinessRefSerializer()
     resource = ResourceRefSerializer()
@@ -223,6 +240,10 @@ class BookingPublicSerializer(serializers.ModelSerializer):
         help_text="Whether they can say it now: a confirmed booking, in the day before it starts."
     )
     payment_instructions = serializers.CharField(source="business.payment_instructions")
+    can_review = serializers.SerializerMethodField(
+        help_text="Whether a review can be written or changed now: completed, booked with Google, within 30 days."
+    )
+    review = serializers.SerializerMethodField(help_text="The review of this booking, if there is one.")
 
     class Meta:
         model = Booking
@@ -244,6 +265,8 @@ class BookingPublicSerializer(serializers.ModelSerializer):
             "cancel_deadline",
             "attendance_confirmed",
             "can_confirm_attendance",
+            "can_review",
+            "review",
         ]
 
     @extend_schema_field(serializers.BooleanField())
@@ -263,6 +286,15 @@ class BookingPublicSerializer(serializers.ModelSerializer):
     def get_can_confirm_attendance(self, booking):
         return attendance_is_open(booking, timezone.now())
 
+    @extend_schema_field(serializers.BooleanField())
+    def get_can_review(self, booking):
+        return review_is_open(booking, timezone.now())
+
+    @extend_schema_field(ReviewPublicSerializer(allow_null=True))
+    def get_review(self, booking):
+        review = getattr(booking, "review", None)
+        return ReviewPublicSerializer(review).data if review else None
+
     @extend_schema_field(serializers.DateTimeField())
     def get_cancel_deadline(self, booking):
         """Last moment to cancel a confirmed booking online. Pending ones can always be cancelled."""
@@ -277,3 +309,24 @@ class BookingCreatedSerializer(BookingPublicSerializer):
 
     class Meta(BookingPublicSerializer.Meta):
         fields = BookingPublicSerializer.Meta.fields + ["manage_token"]
+
+
+# --- reviews (D123) -------------------------------------------------------------
+
+
+class BusinessReviewsSerializer(ReviewsSummarySerializer):
+    results = ReviewPublicSerializer(many=True, help_text="The latest visible reviews, newest first.")
+
+
+class WriteReviewSerializer(serializers.Serializer):
+    google_credential = serializers.CharField(help_text="The ID token of the Google account the booking was made with.")
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+
+    def validate_comment(self, value):
+        # Tidy the spaces of each line, keep the line breaks the person wrote.
+        return "\n".join(" ".join(line.split()) for line in value.splitlines()).strip()
+
+
+class DeleteReviewSerializer(serializers.Serializer):
+    google_credential = serializers.CharField()
