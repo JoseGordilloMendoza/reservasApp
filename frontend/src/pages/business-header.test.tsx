@@ -68,20 +68,20 @@ describe("the week's hours and the tabs", () => {
     expect(about.getByText("Cerrado")).toBeInTheDocument();
   });
 
-  it("offers two links to jump between booking and the place, without hiding either", async () => {
+  it("offers links to jump between booking, the place and the reviews, without hiding any", async () => {
     page({ opening_hours: ALWAYS_DAYTIME });
 
     const nav = within(await screen.findByRole("navigation", { name: "En esta página" }));
     expect(nav.getByRole("link", { name: "Reservar" })).toHaveAttribute("href", "#reservar");
     expect(nav.getByRole("link", { name: "Reservar" })).toHaveAttribute("aria-current", "location");
-    expect(nav.getByRole("link", { name: "Sobre el lugar" })).toHaveAttribute("href", "#sobre-el-lugar");
-    expect(document.getElementById("reservar")).not.toBeNull();
-    expect(document.getElementById("sobre-el-lugar")).not.toBeNull();
+    expect(nav.getByRole("link", { name: "El lugar" })).toHaveAttribute("href", "#sobre-el-lugar");
+    expect(nav.getByRole("link", { name: "Reseñas" })).toHaveAttribute("href", "#resenas");
+    for (const id of ["reservar", "sobre-el-lugar", "resenas"]) expect(document.getElementById(id)).not.toBeNull();
   });
 
-  it("has no tabs when there is nothing to say about the place", async () => {
+  it("has no tab for the place when there is nothing to say about it", async () => {
     page({ address: "" });
-    await poster();
-    expect(screen.queryByRole("navigation", { name: "En esta página" })).not.toBeInTheDocument();
+    const nav = within(await screen.findByRole("navigation", { name: "En esta página" }));
+    expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual(["Reservar", "Reseñas"]);
   });
 });

@@ -9,6 +9,7 @@ import { FavoriteButton } from "../components/FavoriteButton";
 import { OpenNow } from "../components/OpenNow";
 import { Picture } from "../components/Picture";
 import { PlaceDetails, hasPlaceDetails } from "../components/PlaceDetails";
+import { RatingPill, ReviewsSection } from "../components/ReviewsSection";
 import { SectionNav } from "../components/SectionNav";
 import { Skeleton } from "../components/Skeleton";
 import { refreshFavorite } from "../lib/favorites";
@@ -78,6 +79,7 @@ function Poster({ business }: { business: PublicBusiness }) {
             </span>
           )}
           <OpenNow days={business.opening_hours} timeZone={business.timezone} override={business.open_override} />
+          <RatingPill business={business} />
         </div>
 
         <h1 className={`text-balance break-words font-display font-bold leading-[1.1] tracking-[-0.02em] ${titleSize(business.name)}`}>
@@ -195,16 +197,15 @@ export function BusinessPage() {
       <div className="min-w-0 md:col-span-7">
         <Poster business={business} />
       </div>
-      {/* On a phone the sections are one under the other: two tabs jump between them. On a desk both are in view. */}
-      {hasPlaceDetails(business) && (
-        <SectionNav
-          className="-my-2 md:hidden"
-          sections={[
-            { id: "reservar", label: business.accepting_bookings ? "Reservar" : "Reservas" },
-            { id: "sobre-el-lugar", label: "Sobre el lugar" },
-          ]}
-        />
-      )}
+      {/* On a phone the sections are one under the other: tabs jump between them. On a desk they are in view. */}
+      <SectionNav
+        className="-my-2 md:hidden"
+        sections={[
+          { id: "reservar", label: business.accepting_bookings ? "Reservar" : "Reservas" },
+          ...(hasPlaceDetails(business) ? [{ id: "sobre-el-lugar", label: "El lugar" }] : []),
+          { id: "resenas", label: "Reseñas" },
+        ]}
+      />
       <motion.div
         id="reservar"
         className="min-w-0 scroll-mt-20 md:col-span-5 md:row-span-2"
@@ -215,8 +216,9 @@ export function BusinessPage() {
         {business.accepting_bookings ? <BookingFlow business={business} /> : <NotAccepting business={business} />}
       </motion.div>
       {/* After the booking on a phone, so the way to book stays near the top; under the poster on a desk. */}
-      <div className="min-w-0 md:col-span-7">
+      <div className="grid min-w-0 gap-8 md:col-span-7">
         <PlaceDetails business={business} />
+        <ReviewsSection business={business} />
       </div>
     </div>
   );
