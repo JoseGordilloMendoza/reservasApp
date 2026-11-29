@@ -22,6 +22,7 @@ import { Button, ButtonLink } from "./Button";
 import { DateStrip } from "./DateStrip";
 import { CheckField, Field } from "./Field";
 import { GoogleSignInButton, googleClientId } from "./GoogleSignInButton";
+import { ServiceDetails, hasDetails } from "./ServiceDetails";
 import { ServicePicker, bookableOptions, optionId } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
 import { SlotGrid } from "./SlotGrid";
@@ -197,7 +198,20 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         {options.length > 1 && (
           <Step number={1} title="¿Qué reservas?">
             <ServicePicker options={options} selected={optionId(option)} onSelect={chooseOption} />
+            {(option.service.includes?.length ?? 0) > 0 && (
+              <section aria-label={`Sobre ${option.service.name}`} className="rounded-box border border-edge bg-paper p-4">
+                <ServiceDetails service={{ ...option.service, description: "" }} />
+              </section>
+            )}
           </Step>
+        )}
+
+        {/* With a single service there is nothing to choose, but what it is and includes is still worth saying. */}
+        {options.length === 1 && hasDetails(option.service) && (
+          <section aria-label={`Sobre ${option.service.name}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
+            <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
+            <ServiceDetails service={option.service} />
+          </section>
         )}
 
         <Step number={options.length > 1 ? 2 : 1} title="¿Cuándo?">

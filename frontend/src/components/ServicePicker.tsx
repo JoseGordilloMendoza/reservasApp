@@ -51,6 +51,9 @@ export function ServicePicker({ options, selected, onSelect }: Props) {
                 {severalResources ? `${option.service.name} · ` : ""}
                 {formatDuration(option.service.duration_minutes)}
               </span>
+              {option.service.description && (
+                <span className={`mt-1 line-clamp-2 text-sm ${active ? "" : "text-muted"}`}>{option.service.description}</span>
+              )}
             </span>
             <span className="flex items-center gap-2 font-mono text-lg font-bold">
               {price}
