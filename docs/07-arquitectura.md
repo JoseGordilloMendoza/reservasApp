@@ -140,7 +140,7 @@ API REST en `/api/v1/`, dividida por audiencia:
 
 | Método y ruta | Qué hace | Errores propios |
 |---|---|---|
-| `GET /api/v1/public/businesses/{slug}/` | Página del negocio: recursos y servicios activos, `accepting_bookings` `opening_hours` (los 7 días, lunes primero, con las franjas de todos sus recursos activos unidas; `24:00` es medianoche; no considera bloqueos) y `open_override` ("open" o "closed" si el dueño lo marcó hoy, si no null) | 404 si no existe. Un negocio suspendido o vencido responde 200 con `accepting_bookings: false` y sin recursos |
+| `GET /api/v1/public/businesses/{slug}/` | Página del negocio: recursos y servicios activos, `accepting_bookings`, `opening_hours` (los 7 días, lunes primero, con las franjas de todos sus recursos activos unidas; `24:00` es medianoche; no considera bloqueos) y `open_override` ("open" o "closed" si el dueño lo marcó hoy, si no null) | 404 si no existe. Un negocio suspendido o vencido responde 200 con `accepting_bookings: false` y sin recursos |
 | `GET /api/v1/public/businesses/{slug}/availability/?resource=&service=&date=[&to_date=]` | Horarios libres en UTC y zona horaria del negocio | 400 parámetros inválidos o rango mayor a 62 días |
 | `POST /api/v1/public/businesses/{slug}/bookings/` | Crea una reserva sin cuenta; devuelve `manage_token` una sola vez | 400 datos inválidos, 403 `booking_not_allowed`, 409 `slot_unavailable` o `too_many_active_bookings`, 429 demasiadas solicitudes |
 | `GET /api/v1/public/bookings/{token}/` | Estado de la reserva, `can_cancel` y `cancel_deadline` | 404 |
