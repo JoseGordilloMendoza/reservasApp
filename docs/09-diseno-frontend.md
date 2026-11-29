@@ -83,12 +83,12 @@ Los títulos van en minúscula y mayúscula normal, nunca todo en mayúsculas.
 
 ## 4. Pantallas
 
-1. **Página del negocio** (`/:negocio`). Bloque de color con el nombre enorme, dirección y botón de WhatsApp. Debajo, la reserva en tres pasos en una sola pantalla que se desplaza:
+1. **Página del negocio** (`/:negocio`). Arriba, la **portada** como franja (16:9 en el celular, más baja en pantalla ancha) y el **logo sobre su borde**, como un perfil; sin portada, el logo abre el bloque de color. En el bloque: el **tipo de negocio** (no se muestra "General"), **"Abierto ahora · Cierra a las 22:00"** o **"Cerrado · Abre mañana a las 08:00"** calculado con el horario semanal y el reloj del negocio (sin horario no dice nada), el nombre enorme, la descripción, la dirección y los botones de contacto. En el celular, debajo, **dos pestañas fijas arriba al desplazarse** ("Reservar" y "Sobre el lugar") que llevan a cada parte sin ocultar nada: son links, no pestañas que esconden contenido (D126, tomado de la estructura de los mockups). Debajo, la reserva en tres pasos en una sola pantalla que se desplaza:
    1. *Qué*: el servicio. Si el negocio ofrece uno solo, este paso no aparece.
    2. *Cuándo*: tira de 14 días con los días libres marcados y, debajo, los horarios como entradas. El primer horario libre llega ya resaltado.
    3. *Quién*: nombre, celular, correo opcional y aceptación de términos. Solo aparece cuando ya hay horario.
    Una barra fija abajo muestra el resumen y el botón **Reservar · S/ 60**.
-   Después de la reserva (en pantalla ancha, bajo el cartel) va **"Sobre este lugar"**: lo que tiene el lugar como etiquetas con ícono y nombre, el botón **Cómo llegar**, las **reglas de la casa** como lista y **Síguenos** con las redes. Es una tarjeta con la misma forma que el resto y no aparece si el negocio no llenó nada. Los links salen en pestaña nueva y se anuncian así a un lector de pantalla.
+   Después de la reserva (en pantalla ancha, bajo el cartel) va **"Sobre este lugar"**: el **horario de atención** de la semana con el día de hoy marcado, lo que tiene el lugar como etiquetas con ícono y nombre, el botón **Cómo llegar**, las **reglas de la casa** como lista y **Síguenos** con las redes. Es una tarjeta con la misma forma que el resto y no aparece si el negocio no llenó nada. Los links salen en pestaña nueva y se anuncian así a un lector de pantalla.
 2. **Boleto** (`/:negocio/reserva/:código`). La confirmación y también la pantalla de gestión: sello de estado (pendiente, confirmada, cancelada, vencida), datos, dónde queda con "Cómo llegar", las reglas ("Antes de venir"), "Avisar por WhatsApp" con el mensaje ya escrito y cancelar con confirmación.
 3. **Mis reservas** (`/mis-reservas`). Los boletos guardados en el dispositivo, con su estado actual y, si el cliente pidió recordarlos, una tarjeta **Mis datos** con el botón "Olvidar mis datos".
 4. **Inicio** (`/`) y **no encontrado**: breves, con la misma voz visual.
