@@ -1,6 +1,7 @@
 import { ApiError, request } from "./http";
 import type {
   BookingAction,
+  PanelReview,
   BookingFilters,
   BookingRecordChanges,
   BusinessChanges,
@@ -142,6 +143,12 @@ export const panelApi = {
     body.append("file", file);
     return authed<PanelBusiness>(`/panel/business/${kind}/`, { method: "PUT", body });
   },
+
+  reviews: (page = 1) => authed<Page<PanelReview>>(`/panel/reviews/?page=${page}`),
+
+  /** One public answer per review (RN-102); empty removes it. */
+  replyToReview: (id: number, reply: string) =>
+    authed<PanelReview>(`/panel/reviews/${id}/reply/`, { method: "PUT", body: JSON.stringify({ reply }) }),
 
   removeImage: (kind: ImageKind) => authed<PanelBusiness>(`/panel/business/${kind}/`, { method: "DELETE" }),
 

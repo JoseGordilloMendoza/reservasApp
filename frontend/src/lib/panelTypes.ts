@@ -291,3 +291,16 @@ export interface NewPanelBooking {
   starts_at: string;
   customer: { name: string; phone: string; email: string };
 }
+
+/** A review of the business (D123), with the booking it is about and whether the platform hid it. */
+export interface PanelReview {
+  id: number;
+  rating: number;
+  comment: string;
+  author_name: string;
+  created_at: string;
+  reply: string;
+  replied_at: string | null;
+  hidden: boolean;
+  booking: { id: number; code: string; service: string; starts_at: string };
+}

@@ -1,4 +1,4 @@
-import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, SignOut, Users } from "@phosphor-icons/react";
+import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, SignOut, Star, Users } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Logo } from "../../components/Logo";
@@ -22,13 +22,14 @@ interface Item {
   covers?: string[];
 }
 
-const MORE_SECTIONS = ["/panel/clientes", "/panel/bloqueos", "/panel/ajustes"];
+const MORE_SECTIONS = ["/panel/clientes", "/panel/resenas", "/panel/bloqueos", "/panel/ajustes"];
 
 const ITEMS: Item[] = [
   { to: "/panel", label: "Inicio", icon: House, end: true },
   { to: "/panel/reservas/nueva", label: "Anotar", icon: Plus, highlight: true },
   { to: "/panel/reservas", label: "Reservas", icon: ListChecks, end: true },
   { to: "/panel/clientes", label: "Clientes", icon: Users, only: "desktop" },
+  { to: "/panel/resenas", label: "Reseñas", icon: Star, only: "desktop" },
   { to: "/panel/bloqueos", label: "Bloqueos", icon: CalendarX, only: "desktop" },
   { to: "/panel/ajustes", label: "Ajustes", icon: Gear, only: "desktop" },
   { to: "/panel/mas", label: "Más", icon: DotsThree, only: "phone", covers: MORE_SECTIONS },

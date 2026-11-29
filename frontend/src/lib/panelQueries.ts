@@ -237,6 +237,24 @@ export function useRemoveImage() {
   });
 }
 
+export function useReviews(page = 1) {
+  const scope = useScope();
+  return useQuery({
+    queryKey: ["panel", scope, "reviews", page],
+    queryFn: () => panelApi.reviews(page),
+    enabled: scope !== "",
+  });
+}
+
+export function useReplyToReview() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reply }: { id: number; reply: string }) => panelApi.replyToReview(id, reply),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["panel", scope, "reviews"] }),
+  });
+}
+
 export function useSetOpenNow() {
   const scope = useScope();
   const queryClient = useQueryClient();

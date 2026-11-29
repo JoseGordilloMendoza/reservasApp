@@ -1,10 +1,11 @@
-import { CalendarX, Gear, Users } from "@phosphor-icons/react";
+import { CalendarX, Gear, Star, Users } from "@phosphor-icons/react";
 
 import { MenuList } from "../../components/panel/MenuList";
 import type { MenuEntry } from "../../components/panel/MenuList";
 
 const SECTIONS: MenuEntry[] = [
   { to: "/panel/clientes", label: "Clientes", hint: "Quién reserva, su historial y bloqueos", icon: Users },
+  { to: "/panel/resenas", label: "Reseñas", hint: "Lo que dicen tus clientes, y tu respuesta", icon: Star },
   { to: "/panel/bloqueos", label: "Bloqueos", hint: "Cierra un día o un horario", icon: CalendarX },
   { to: "/panel/ajustes", label: "Ajustes", hint: "Tu página, reglas, servicios y horarios", icon: Gear },
 ];

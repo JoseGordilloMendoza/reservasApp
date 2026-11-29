@@ -30,6 +30,7 @@ const SchedulePage = lazy(() => import("./pages/panel/SchedulePage").then((m) =>
 const ServicesPage = lazy(() => import("./pages/panel/ServicesPage").then((m) => ({ default: m.ServicesPage })));
 const SettingsPage = lazy(() => import("./pages/panel/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const SpacesPage = lazy(() => import("./pages/panel/SpacesPage").then((m) => ({ default: m.SpacesPage })));
+const ReviewsPage = lazy(() => import("./pages/panel/ReviewsPage").then((m) => ({ default: m.ReviewsPage })));
 const ActivityPage = lazy(() => import("./pages/platform/ActivityPage").then((m) => ({ default: m.ActivityPage })));
 const BusinessAdminPage = lazy(() => import("./pages/platform/BusinessAdminPage").then((m) => ({ default: m.BusinessAdminPage })));
 const BusinessesPage = lazy(() => import("./pages/platform/BusinessesPage").then((m) => ({ default: m.BusinessesPage })));
@@ -93,6 +94,7 @@ export function App() {
         <Route path="ajustes/espacios/:id/horario" element={<SchedulePage />} />
         <Route path="ajustes/servicios" element={<ServicesPage />} />
         <Route path="mas" element={<MorePage />} />
+        <Route path="resenas" element={<ReviewsPage />} />
       </Route>
       </Routes>
       </Suspense>
