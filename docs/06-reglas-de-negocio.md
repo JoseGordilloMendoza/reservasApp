@@ -155,6 +155,8 @@ Antes lo único que impedía una reserva falsa era que el dueño no la confirmar
 - **RN-103.** La plataforma puede **ocultar** una reseña ofensiva o que no trata de la visita. Una reseña oculta no cuenta para el promedio.
 - **RN-104.** El promedio y el número de reseñas aparecen **solo con 3 reseñas visibles o más**. Antes la página dice "Aún sin reseñas".
 
+
+
 ## Configuración del negocio
 
 - **RN-28.** El negocio edita su nombre, descripción, dirección, teléfono, WhatsApp, color, cómo le pagan, los datos de su página (RN-82 a RN-86) y opciones. Su link, tipo, zona horaria y estado los fija la plataforma.

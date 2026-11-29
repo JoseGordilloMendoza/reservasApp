@@ -136,6 +136,7 @@ Estas reglas quedan para los próximos diseños: ninguna etiqueta flotante puede
 Misma identidad (bordes, sombras, tipografía, color del negocio), pero con otra prioridad: **rapidez de uso**, no primera impresión.
 
 - **Lo urgente primero.** El inicio abre con "Por confirmar" (con su cuenta) y "Hoy". Cada reserva pendiente trae lo necesario para responder sin abrirla: quién, cuándo, hasta cuándo se mantiene el horario y cómo contactar al cliente con un toque (llamar o WhatsApp).
+- **"Tu negocio hoy"**, arriba del inicio: tres opciones (según mi horario, abierto ahora, cerrado hoy) para corregir a mano lo que dice la página. Aclara que solo cambia el aviso, que para no recibir reservas se usa un bloqueo y que mañana vuelve solo al horario (D127).
 - **Navegación según el dispositivo.** Pestañas fijas abajo en el celular (Inicio, Anotar, Reservas), con "Anotar" como la más llamativa porque es la acción principal; barra lateral en pantallas grandes. El contenido se limita a unos 46 rem de ancho para que las tarjetas no se estiren.
 - **Confirmar es un toque; lo irreversible pregunta.** Rechazar y cancelar piden una segunda confirmación en el mismo lugar.
 - **El estado siempre es una palabra** (sello), nunca solo color.

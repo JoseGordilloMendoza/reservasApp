@@ -140,7 +140,7 @@ API REST en `/api/v1/`, dividida por audiencia:
 
 | Método y ruta | Qué hace | Errores propios |
 |---|---|---|
-| `GET /api/v1/public/businesses/{slug}/` | Página del negocio: recursos y servicios activos, `accepting_bookings` y `opening_hours` (los 7 días, lunes primero, con las franjas de todos sus recursos activos unidas; `24:00` es medianoche; no considera bloqueos) | 404 si no existe. Un negocio suspendido o vencido responde 200 con `accepting_bookings: false` y sin recursos |
+| `GET /api/v1/public/businesses/{slug}/` | Página del negocio: recursos y servicios activos, `accepting_bookings` `opening_hours` (los 7 días, lunes primero, con las franjas de todos sus recursos activos unidas; `24:00` es medianoche; no considera bloqueos) y `open_override` ("open" o "closed" si el dueño lo marcó hoy, si no null) | 404 si no existe. Un negocio suspendido o vencido responde 200 con `accepting_bookings: false` y sin recursos |
 | `GET /api/v1/public/businesses/{slug}/availability/?resource=&service=&date=[&to_date=]` | Horarios libres en UTC y zona horaria del negocio | 400 parámetros inválidos o rango mayor a 62 días |
 | `POST /api/v1/public/businesses/{slug}/bookings/` | Crea una reserva sin cuenta; devuelve `manage_token` una sola vez | 400 datos inválidos, 403 `booking_not_allowed`, 409 `slot_unavailable` o `too_many_active_bookings`, 429 demasiadas solicitudes |
 | `GET /api/v1/public/bookings/{token}/` | Estado de la reserva, `can_cancel` y `cancel_deadline` | 404 |
@@ -193,6 +193,7 @@ Cada petición actúa sobre **un** negocio del usuario: automático si tiene uno
 |---|---|---|
 | `GET` y `PATCH /panel/business/` | Ver y editar el negocio: nombre, descripción, dirección, teléfono, WhatsApp y opciones (se fusionan: solo cambian las enviadas) | Miembros |
 | `PUT` y `DELETE /panel/business/logo/` y `/cover/` | Subir o reemplazar (multipart, campo `file`) y quitar el logo o la portada. Responde con el negocio. Errores: 400 `invalid_image`, 503 `images_unavailable`, 429 al pasar de 30 por hora | Miembros |
+| `PUT /panel/business/open-now/` | `{"mode": "auto" | "open" | "closed"}`: lo que la página dice hoy sobre estar abierto (D127). "open" y "closed" valen hasta el fin del día del negocio. Responde con el negocio, con `open_override` | Miembros |
 | `GET` y `POST /panel/resources/`, `GET`, `PATCH` y `DELETE /panel/resources/{id}/` | Canchas o profesionales. Se desactivan con `is_active`; solo se borran sin reservas | Miembros |
 | `GET` y `PUT /panel/resources/{id}/schedule/` | Horario semanal completo del recurso, reemplazado de una vez | Miembros |
 | `GET` y `POST /panel/services/`, `GET`, `PATCH` y `DELETE /panel/services/{id}/` | Qué reserva el cliente, su duración, precio de referencia y opciones propias | Miembros |
