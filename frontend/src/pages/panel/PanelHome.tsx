@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { buttonClass } from "../../components/Button";
 import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
+import { OpenNowSwitch } from "../../components/panel/OpenNowSwitch";
 import { VerifyBooking } from "../../components/panel/VerifyBooking";
 import { Skeleton } from "../../components/Skeleton";
 import { useAuth } from "../../lib/auth";
@@ -50,6 +51,8 @@ export function PanelHome() {
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
         {first ? `Hola, ${first}` : "Hola"}
       </h1>
+
+      {business.data && <OpenNowSwitch current={business.data.open_override} />}
 
       <VerifyBooking timeZone={timeZone} />
 
