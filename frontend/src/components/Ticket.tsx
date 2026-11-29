@@ -4,6 +4,7 @@ import { formatCode } from "../lib/payment";
 import { directionsLink, rulesOf } from "../lib/places";
 import { STATUS_LABEL } from "../lib/status";
 import type { BookingDetails, BookingStatus } from "../lib/types";
+import { Picture } from "./Picture";
 
 /** Decorative bars derived from the code, like the stub of a real ticket. */
 function Barcode({ code }: { code: string }) {
@@ -47,10 +48,11 @@ const STAMP: Record<BookingStatus, string> = {
   no_show: "bg-surface text-danger border-solid",
 };
 
-const PAYMENT_NOTE: Record<BookingDetails["payment_status"], string> = {
-  unpaid: "",
-  deposit: "El negocio registró tu adelanto.",
-  paid: "El negocio registró tu pago.",
+/** What the ticket says about paying. Paid and deposit are what the business registered: we never take money. */
+const PAYMENT_LABEL: Record<BookingDetails["payment_status"], string> = {
+  unpaid: "Por pagar",
+  deposit: "Adelanto registrado",
+  paid: "Pagado",
 };
 
 function Stamp({ status }: { status: BookingStatus }) {
@@ -66,11 +68,15 @@ function Stamp({ status }: { status: BookingStatus }) {
 interface Props {
   booking: BookingDetails;
   timeZone: string;
+  /** The business's logo, beside its name. */
+  logo?: string | null;
 }
 
-export function Ticket({ booking, timeZone }: Props) {
+export function Ticket({ booking, timeZone, logo = null }: Props) {
   const price = formatPrice(booking.price);
   const dead = booking.status === "cancelled" || booking.status === "expired";
+  // Whether paying is part of this booking at all: something registered, a price or a way to pay.
+  const showsPayment = !dead && (booking.payment_status !== "unpaid" || Boolean(price) || Boolean(booking.payment_instructions));
   const directions = directionsLink(booking.business);
   const rules = rulesOf(booking.business.house_rules);
 
@@ -80,7 +86,10 @@ export function Ticket({ booking, timeZone }: Props) {
       className={`relative overflow-hidden rounded-box border border-edge bg-surface text-text shadow-card ${dead ? "opacity-80" : ""}`}
     >
       <div className="bg-accent p-5 pb-9 text-on-accent">
-        <p className="font-display text-base font-bold uppercase tracking-wide">{booking.business.name}</p>
+        <div className="flex items-center gap-3">
+          <Picture src={logo} className="size-11 shrink-0 rounded-xl border-2 border-surface bg-surface object-contain p-0.5" />
+          <p className="font-display text-base font-bold uppercase tracking-wide">{booking.business.name}</p>
+        </div>
         <h2 className="mt-1 text-balance font-display text-4xl font-bold leading-[1.1]">
           {booking.service.name}
         </h2>
@@ -117,6 +126,20 @@ export function Ticket({ booking, timeZone }: Props) {
             <div>
               <dt className="text-muted">Precio</dt>
               <dd className="font-mono font-bold">{price}</dd>
+            </div>
+          )}
+          {showsPayment && (
+            <div>
+              <dt className="text-muted">Pago</dt>
+              <dd>
+                <span
+                  className={`mt-0.5 inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                    booking.payment_status === "unpaid" ? "border-dashed border-edge-strong" : "border-line bg-line text-paper"
+                  }`}
+                >
+                  {PAYMENT_LABEL[booking.payment_status]}
+                </span>
+              </dd>
             </div>
           )}
         </dl>
@@ -156,7 +179,6 @@ export function Ticket({ booking, timeZone }: Props) {
           </p>
         </div>
         <p className="text-sm text-muted">Al llegar, muestra este código o di tu nombre. No reemplaza un comprobante de pago.</p>
-        {PAYMENT_NOTE[booking.payment_status] && <p className="font-semibold">{PAYMENT_NOTE[booking.payment_status]}</p>}
         {booking.payment_instructions && booking.payment_status !== "paid" && !dead && (
           <div className="rounded-box border border-dashed border-edge p-3">
             <p className="font-display font-bold">Cómo pagar</p>

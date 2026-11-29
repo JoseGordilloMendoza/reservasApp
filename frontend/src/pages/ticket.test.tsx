@@ -60,7 +60,7 @@ describe("the ticket", () => {
 
     const ticket = await screen.findByLabelText("Boleto de Canchas Los Andes");
 
-    expect(ticket).toHaveTextContent("El negocio registró tu pago.");
+    expect(ticket).toHaveTextContent("PagoPagado");
     expect(ticket).not.toHaveTextContent("Cómo pagar");
   });
 

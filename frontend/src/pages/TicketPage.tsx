@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle, Clock, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowLeft, CheckCircle, Clock, Receipt, ShareNetwork, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import { useAccent, useBooking, useBusiness } from "../lib/queries";
 import { DEFAULT_TIME_ZONE, saveBooking } from "../lib/storage";
 import { formatCode } from "../lib/payment";
 import { STATUS_HEADLINE } from "../lib/status";
+import { receiptLink, shareLink } from "../lib/ticketMessages";
 import type { BookingDetails } from "../lib/types";
 import { whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
@@ -109,6 +110,10 @@ export function TicketPage() {
     : null;
   const live = data.status === "pending" || data.status === "confirmed";
   const cancelError = cancel.error instanceof ApiError ? cancel.error : null;
+  // The receipt goes to the business while something is owed and there is something to pay (D124).
+  const owes = data.payment_status !== "paid" && (Boolean(data.price) || Boolean(data.payment_instructions));
+  const receipt = live && owes && business.data ? receiptLink(data, business.data.whatsapp, timeZone) : null;
+  const share = live ? shareLink(data, timeZone, window.location.origin) : null;
 
   return (
     <div className="mx-auto grid max-w-[28rem] gap-6 pt-4">
@@ -126,7 +131,7 @@ export function TicketPage() {
         animate={{ opacity: 1, y: 0, rotate: 0 }}
         transition={{ type: "spring", stiffness: 160, damping: 14, delay: 0.1 }}
       >
-        <Ticket booking={data} timeZone={timeZone} />
+        <Ticket booking={data} timeZone={timeZone} logo={business.data?.logo_url} />
       </motion.div>
 
       <p className="flex items-start gap-3 text-lg leading-snug" role="status">
@@ -156,6 +161,23 @@ export function TicketPage() {
           </ButtonLink>
         )}
 
+        {receipt && (
+          <div className="grid gap-1.5">
+            <ButtonLink href={receipt} target="_blank" rel="noreferrer" variant="plain">
+              <Receipt aria-hidden="true" />
+              Enviar comprobante
+            </ButtonLink>
+            <p className="text-center text-sm text-muted">Se abre WhatsApp con el mensaje listo. Adjunta ahí la foto de tu comprobante.</p>
+          </div>
+        )}
+
+        {share && (
+          <ButtonLink href={share} target="_blank" rel="noreferrer" variant="plain">
+            <ShareNetwork aria-hidden="true" />
+            Compartir por WhatsApp
+          </ButtonLink>
+        )}
+
         {live && data.can_cancel && !confirming && (
           <Button variant="plain" onClick={() => setConfirming(true)}>
             Cancelar reserva
@@ -173,6 +195,10 @@ export function TicketPage() {
             Reservar de nuevo
           </Link>
         )}
+
+        <Link to="/mis-reservas" className="mx-auto inline-flex min-h-[44px] items-center font-display font-bold underline decoration-2 underline-offset-4">
+          Ver mis reservas
+        </Link>
       </div>
 
       {confirming && (
