@@ -21,6 +21,22 @@ vi.mock("react", async (importOriginal) => {
 });
 beforeAll(() => Promise.all(loading));
 
+// jsdom has no IntersectionObserver, which animations that start on scroll use. Nothing ever comes into
+// view here: what they animate is in the page from the start, which is all the tests look at.
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = class {
+    readonly root = null;
+    readonly rootMargin = "";
+    readonly thresholds = [];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+}
+
 // jsdom lacks a few browser APIs the app relies on.
 beforeEach(() => {
   localStorage.clear();

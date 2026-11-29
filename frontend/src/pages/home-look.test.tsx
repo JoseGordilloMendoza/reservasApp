@@ -100,3 +100,17 @@ describe("the business cards", () => {
     expect(screen.queryByRole("group", { name: "Ver por tipo de negocio" })).not.toBeInTheDocument();
   });
 });
+
+describe("the three steps (D125)", () => {
+  it("are three cards in their own colors, each with a picture a screen reader skips", async () => {
+    home([]);
+
+    const steps = within(await screen.findByRole("region", { name: "Así de fácil" }));
+    const cards = steps.getAllByRole("listitem");
+    expect(cards.map((card) => card.querySelector("h3")?.textContent)).toEqual(["Busca tu negocio", "Reserva sin llamar", "Recibe tu boleto"]);
+    expect(cards.map((card) => card.getAttribute("data-accent"))).toEqual(["sky", "mint", "sunflower"]);
+    expect(cards.every((card) => card.querySelector('svg[aria-hidden="true"]'))).toBe(true);
+    // No promise of a reminder until reminders exist.
+    expect(steps.queryByText(/recordamos|recordatorio/i)).not.toBeInTheDocument();
+  });
+});
