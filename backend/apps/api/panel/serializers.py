@@ -34,6 +34,7 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
     support = serializers.SerializerMethodField()
     logo_url = serializers.SerializerMethodField()
     cover_url = serializers.SerializerMethodField()
+    open_override = serializers.SerializerMethodField()
 
     class Meta:
         model = Business
@@ -64,7 +65,13 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
             "settings",
             "suggested_service_duration_minutes",
             "role",
+            "open_override",
         ]
+
+    @extend_schema_field(serializers.ChoiceField(choices=["open", "closed"], allow_null=True))
+    def get_open_override(self, business):
+        """`open` or `closed` when set by hand for today; null when the weekly hours decide (D127)."""
+        return business.open_override_today()
 
     def get_logo_url(self, business) -> str | None:
         return public_url(business.logo)
@@ -585,3 +592,10 @@ class BookingFilterSerializer(serializers.Serializer):
         if start and end and end < start:
             raise serializers.ValidationError("date_to must not be before date_from.")
         return attrs
+
+
+class OpenNowSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(
+        choices=["auto", "open", "closed"],
+        help_text='"auto" follows the weekly hours; "open" or "closed" holds until the end of today (D127).',
+    )

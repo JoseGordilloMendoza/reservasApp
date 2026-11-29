@@ -1,10 +1,18 @@
+from zoneinfo import ZoneInfo
+
 from django.db import models
+from django.utils import timezone
 
 from .features import validate_features
 from .presets import preset_settings
 from .search import normalize_for_search
 from .settings_schema import validate_settings
 from .validators import validate_slug_not_reserved
+
+
+class OpenOverride(models.TextChoices):
+    OPEN = "open", "Open"
+    CLOSED = "closed", "Closed"
 
 
 class Business(models.Model):
@@ -62,6 +70,10 @@ class Business(models.Model):
     # a browser uses is made from it by images.storage.public_url, so a new domain changes nothing stored.
     logo = models.CharField(max_length=120, blank=True, editable=False)
     cover = models.CharField(max_length=120, blank=True, editable=False)
+    # The owner can say "open now" or "closed today" by hand (D127). It is worth only on the day it was set, in
+    # the business's calendar, so a forgotten switch goes back to the weekly hours the next day.
+    open_override = models.CharField(max_length=6, choices=OpenOverride.choices, blank=True, editable=False)
+    open_override_on = models.DateField(null=True, blank=True, editable=False)
     # The name as the search compares it: lowercase, no accents. Kept up to date by save().
     search_name = models.CharField(max_length=120, blank=True, editable=False, db_index=True)
     # Why and when the platform team suspended it; cleared on reactivation.
@@ -83,6 +95,15 @@ class Business(models.Model):
         if fields is not None and "name" in fields:
             kwargs["update_fields"] = {*fields, "search_name"}
         super().save(*args, **kwargs)
+
+    def local_today(self):
+        return timezone.now().astimezone(ZoneInfo(self.timezone)).date()
+
+    def open_override_today(self) -> str | None:
+        """`open` or `closed` when the owner set it by hand today; None means the weekly hours decide (D127)."""
+        if self.open_override and self.open_override_on == self.local_today():
+            return self.open_override
+        return None
 
     def __str__(self):
         return self.name

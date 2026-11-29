@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("business/", views.BusinessView.as_view(), name="panel-business"),
+    path("business/open-now/", views.BusinessOpenNowView.as_view(), name="panel-business-open-now"),
     path("business/logo/", views.BusinessLogoView.as_view(), name="panel-business-logo"),
     path("business/cover/", views.BusinessCoverView.as_view(), name="panel-business-cover"),
     path("resources/", views.ResourceListCreateView.as_view(), name="panel-resources"),

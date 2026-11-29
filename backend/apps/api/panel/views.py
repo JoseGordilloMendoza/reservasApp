@@ -72,6 +72,28 @@ class BusinessView(PanelAPIView):
         return Response(serializer.data)
 
 
+class BusinessOpenNowView(PanelAPIView):
+    @extend_schema(
+        summary="Say by hand whether the business is open",
+        description=(
+            "Only changes what the public page says (\"Abierto ahora\" or \"Cerrado\"), not which hours can be "
+            "booked. \"open\" or \"closed\" holds until the end of today in the business's calendar; then, or with "
+            "\"auto\", the weekly hours decide again."
+        ),
+        request=s.OpenNowSerializer,
+        responses={200: s.PanelBusinessSerializer, 400: OpenApiResponse(description="Unknown mode.")},
+    )
+    def put(self, request):
+        data = s.OpenNowSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        business = request.business
+        mode = data.validated_data["mode"]
+        business.open_override = "" if mode == "auto" else mode
+        business.open_override_on = None if mode == "auto" else business.local_today()
+        business.save(update_fields=["open_override", "open_override_on"])
+        return BusinessView.respond(request)
+
+
 class BusinessImageView(PanelAPIView):
     """Upload, replace or remove one picture of the business page (D119). Subclasses say which."""
 

@@ -52,6 +52,9 @@ class OpeningDaySerializer(serializers.Serializer):
 
 
 class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
+    open_override = serializers.SerializerMethodField(
+        help_text="\"open\" or \"closed\" when the owner set it by hand for today; null means the weekly hours decide."
+    )
     resources = ResourcePublicSerializer(source="active_resources", many=True)
     opening_hours = OpeningDaySerializer(
         many=True,
@@ -88,10 +91,15 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "accepting_bookings",
             "resources",
             "opening_hours",
+            "open_override",
         ]
 
     def get_cover_url(self, business) -> str | None:
         return public_url(business.cover)
+
+    @extend_schema_field(serializers.ChoiceField(choices=["open", "closed"], allow_null=True))
+    def get_open_override(self, business):
+        return business.open_override_today()
 
 
 class BusinessSearchResultSerializer(LogoUrlMixin, serializers.ModelSerializer):
