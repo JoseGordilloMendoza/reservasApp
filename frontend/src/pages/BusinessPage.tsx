@@ -77,7 +77,7 @@ function Poster({ business }: { business: PublicBusiness }) {
               {kind}
             </span>
           )}
-          <OpenNow days={business.opening_hours} timeZone={business.timezone} />
+          <OpenNow days={business.opening_hours} timeZone={business.timezone} override={business.open_override} />
         </div>
 
         <h1 className={`text-balance break-words font-display font-bold leading-[1.1] tracking-[-0.02em] ${titleSize(business.name)}`}>

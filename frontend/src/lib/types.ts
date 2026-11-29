@@ -52,7 +52,11 @@ export interface PublicBusiness {
   resources: PublicResource[];
   /** Seven days, Monday first: when any of its spaces is open. Empty windows mean closed that day. */
   opening_hours: OpeningDay[];
+  /** "open" or "closed" when the owner set it by hand for today (D127); null when the weekly hours decide. */
+  open_override: OpenOverride | null;
 }
+
+export type OpenOverride = "open" | "closed";
 
 export interface OpeningDay {
   /** 0 is Monday, 6 is Sunday. */

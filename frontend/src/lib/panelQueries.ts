@@ -237,6 +237,15 @@ export function useRemoveImage() {
   });
 }
 
+export function useSetOpenNow() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: "auto" | "open" | "closed") => panelApi.setOpenNow(mode),
+    onSuccess: (updated) => queryClient.setQueryData(["panel", scope, "business"], updated),
+  });
+}
+
 /** Resources show up inside services and bookings, so those are refreshed with them. */
 function useRefreshAfterResourceChange() {
   const scope = useScope();

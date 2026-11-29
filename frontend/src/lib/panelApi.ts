@@ -145,6 +145,10 @@ export const panelApi = {
 
   removeImage: (kind: ImageKind) => authed<PanelBusiness>(`/panel/business/${kind}/`, { method: "DELETE" }),
 
+  /** "auto" follows the weekly hours; "open" or "closed" holds until the day ends (D127). */
+  setOpenNow: (mode: "auto" | "open" | "closed") =>
+    authed<PanelBusiness>("/panel/business/open-now/", { method: "PUT", body: JSON.stringify({ mode }) }),
+
   createResource: (name: string) =>
     authed<PanelResource>("/panel/resources/", { method: "POST", body: JSON.stringify({ name }) }),
 

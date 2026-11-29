@@ -59,3 +59,19 @@ describe("the hours of a day", () => {
     expect(windowsText({ weekday: 6, windows: [{ opens: "00:00", closes: "24:00" }] })).toBe("Todo el día");
   });
 });
+
+describe("what the owner set by hand for today (D127)", () => {
+  it("closed wins over the hours, and says when it opens again", () => {
+    expect(openState(SPLIT_DAY, TZ, lima(0, 10), "closed")).toEqual({ open: false, label: "Cerrado hoy", detail: "Abre mañana a las 08:00" });
+  });
+
+  it("open wins over the hours, with the end of today's last window when there is one", () => {
+    expect(openState(SPLIT_DAY, TZ, lima(0, 13), "open")).toEqual({ open: true, label: "Abierto ahora", detail: "Cierra a las 22:00" });
+    expect(openState(SPLIT_DAY, TZ, lima(0, 23), "open")).toEqual({ open: true, label: "Abierto ahora", detail: null });
+  });
+
+  it("works for a business without hours too", () => {
+    expect(openState(week({}), TZ, lima(0, 10), "open")).toEqual({ open: true, label: "Abierto ahora", detail: null });
+    expect(openState(week({}), TZ, lima(0, 10), "closed")).toEqual({ open: false, label: "Cerrado hoy", detail: null });
+  });
+});

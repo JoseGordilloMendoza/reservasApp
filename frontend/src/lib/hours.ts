@@ -1,4 +1,4 @@
-import type { OpeningDay } from "./types";
+import type { OpenOverride, OpeningDay } from "./types";
 
 /** Monday first, like the API. */
 export const WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const;
@@ -31,34 +31,60 @@ function localNow(timeZone: string, now: Date): { weekday: number; minute: numbe
 
 export interface OpenState {
   open: boolean;
-  /** "Abierto ahora" or "Cerrado". */
+  /** "Abierto ahora", "Cerrado" or "Cerrado hoy". */
   label: string;
-  /** "Cierra a las 22:00", "Abre hoy a las 16:00", "Abre mañana a las 8:00", "Abre el lunes a las 8:00". */
-  detail: string;
+  /** "Cierra a las 22:00", "Abre hoy a las 16:00", "Abre mañana a las 8:00", "Abre el lunes a las 8:00"; null when there is nothing to add. */
+  detail: string | null;
 }
 
 /**
- * Whether the business is open right now, from its weekly hours. Null when it has no hours at all,
- * so the page says nothing instead of "closed" forever. Blocks (a holiday) are not taken into account.
+ * Whether the business is open right now. What the owner set by hand for today wins (D127); otherwise the
+ * weekly hours decide. Null when there is neither, so the page says nothing instead of "closed" forever.
+ * Blocks (a holiday) are not taken into account: for that day the owner can say "closed" by hand.
  */
-export function openState(days: OpeningDay[] | undefined, timeZone: string, now: Date = new Date()): OpenState | null {
-  if (!days?.some((day) => day.windows.length > 0)) return null;
+export function openState(
+  days: OpeningDay[] | undefined,
+  timeZone: string,
+  now: Date = new Date(),
+  override: OpenOverride | null = null,
+): OpenState | null {
+  const hasHours = Boolean(days?.some((day) => day.windows.length > 0));
+  if (!hasHours && !override) return null;
   const { weekday, minute } = localNow(timeZone, now);
-  const windowsOf = (offset: number) => days.find((day) => day.weekday === (weekday + offset) % 7)?.windows ?? [];
-
-  const current = windowsOf(0).find((window) => toMinutes(window.opens) <= minute && minute < toMinutes(window.closes));
-  if (current) {
+  const windowsOf = (offset: number) => days?.find((day) => day.weekday === (weekday + offset) % 7)?.windows ?? [];
+  const realClose = (window: { closes: string }) => {
     // Open until midnight and again from midnight: say when it really closes.
     const tomorrow = windowsOf(1)[0];
-    const closes = current.closes === "24:00" && tomorrow?.opens === "00:00" ? tomorrow.closes : current.closes;
-    return { open: true, label: "Abierto ahora", detail: `Cierra ${atClock(closes)}` };
+    return window.closes === "24:00" && tomorrow?.opens === "00:00" ? tomorrow.closes : window.closes;
+  };
+
+  const current = windowsOf(0).find((window) => toMinutes(window.opens) <= minute && minute < toMinutes(window.closes));
+
+  if (override === "open") {
+    // Opened by hand: the closing time is the end of today's last window that has not ended, if any.
+    const last = windowsOf(0).filter((window) => toMinutes(window.closes) > minute).at(-1);
+    return { open: true, label: "Abierto ahora", detail: last ? `Cierra ${atClock(realClose(last))}` : null };
+  }
+  if (override === "closed") {
+    return { open: false, label: "Cerrado hoy", detail: hasHours ? nextOpening(windowsOf, weekday, minute, 1) : null };
   }
 
-  for (let offset = 0; offset < 8; offset += 1) {
+  if (current) return { open: true, label: "Abierto ahora", detail: `Cierra ${atClock(realClose(current))}` };
+  return { open: false, label: "Cerrado", detail: nextOpening(windowsOf, weekday, minute, 0) };
+}
+
+/** "Abre mañana a las 08:00", looking from `fromOffset` days ahead (0 is later today). */
+function nextOpening(
+  windowsOf: (offset: number) => OpeningDay["windows"],
+  weekday: number,
+  minute: number,
+  fromOffset: number,
+): string | null {
+  for (let offset = fromOffset; offset < 8; offset += 1) {
     const next = windowsOf(offset).find((window) => offset > 0 || toMinutes(window.opens) > minute);
     if (!next) continue;
     const when = offset === 0 ? "hoy" : offset === 1 ? "mañana" : `el ${WEEKDAYS[(weekday + offset) % 7]}`;
-    return { open: false, label: "Cerrado", detail: `Abre ${when} ${atClock(next.opens)}` };
+    return `Abre ${when} ${atClock(next.opens)}`;
   }
   return null;
 }

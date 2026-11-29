@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { openState } from "../lib/hours";
-import type { OpeningDay } from "../lib/types";
+import type { OpenOverride, OpeningDay } from "../lib/types";
 
 /** Checks the clock once a minute, so the page does not keep saying "open" after closing time. */
 function useNow(): Date {
@@ -13,9 +13,17 @@ function useNow(): Date {
   return now;
 }
 
-/** "Abierto ahora · Cierra a las 22:00", from the weekly hours. Nothing when the business has no hours. */
-export function OpenNow({ days, timeZone, className = "" }: { days: OpeningDay[] | undefined; timeZone: string; className?: string }) {
-  const state = openState(days, timeZone, useNow());
+interface Props {
+  days: OpeningDay[] | undefined;
+  timeZone: string;
+  /** What the owner set by hand for today, which wins over the hours (D127). */
+  override?: OpenOverride | null;
+  className?: string;
+}
+
+/** "Abierto ahora · Cierra a las 22:00". Nothing when the business has no hours and set nothing by hand. */
+export function OpenNow({ days, timeZone, override = null, className = "" }: Props) {
+  const state = openState(days, timeZone, useNow(), override);
   if (!state) return null;
 
   return (
@@ -25,10 +33,12 @@ export function OpenNow({ days, timeZone, className = "" }: { days: OpeningDay[]
         className={`size-2.5 shrink-0 rounded-full ${state.open ? "bg-line motion-safe:animate-pulse" : "border-2 border-edge-strong"}`}
       />
       <span className="font-bold">{state.label}</span>
-      <span aria-hidden="true">·</span>
-      <span className="whitespace-nowrap">
-        {state.detail}
-      </span>
+      {state.detail && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">{state.detail}</span>
+        </>
+      )}
     </p>
   );
 }

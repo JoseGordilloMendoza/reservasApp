@@ -1,5 +1,5 @@
 // Shapes of the business panel API (see /api/docs/ on the backend).
-import type { Accent, BookingStatus } from "./types";
+import type { Accent, BookingStatus, OpenOverride } from "./types";
 
 export type Role = "owner" | "staff";
 
@@ -43,6 +43,8 @@ export interface PanelBusiness {
   /** The address of each picture, or null when there is none. */
   logo_url: string | null;
   cover_url: string | null;
+  /** "open" or "closed" when set by hand for today (D127); null when the weekly hours decide. */
+  open_override: OpenOverride | null;
   description: string;
   address: string;
   phone: string;
