@@ -50,6 +50,15 @@ export interface PublicBusiness {
   /** False when the business is suspended or past due: it offers nothing to book. */
   accepting_bookings: boolean;
   resources: PublicResource[];
+  /** Seven days, Monday first: when any of its spaces is open. Empty windows mean closed that day. */
+  opening_hours: OpeningDay[];
+}
+
+export interface OpeningDay {
+  /** 0 is Monday, 6 is Sunday. */
+  weekday: number;
+  /** Local "HH:MM"; a window that runs until midnight closes at "24:00". */
+  windows: { opens: string; closes: string }[];
 }
 
 /** One business in the home page search: only what helps someone recognize it. */

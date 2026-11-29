@@ -33,6 +33,8 @@ export const BUSINESS: PublicBusiness = {
   business_type: "court",
   timezone: TZ,
   accepting_bookings: true,
+  // No hours by default: the page then says nothing about being open, as for a business that set none.
+  opening_hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, windows: [] })),
   resources: [
     { id: 1, name: "Cancha 1", services: [{ id: 11, name: "Alquiler 1 hora", duration_minutes: 60, reference_price: "60.00" }] },
     { id: 2, name: "Cancha 2", services: [{ id: 22, name: "Alquiler 1 hora", duration_minutes: 60, reference_price: "70.00" }] },
