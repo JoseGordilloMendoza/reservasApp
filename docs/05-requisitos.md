@@ -72,6 +72,8 @@ Cada valor tiene un **valor por defecto de la plataforma**, se ajusta por negoci
 | CL-12 | Avisar con un toque, desde el boleto, que va a ir (desde 24 horas antes) | MVP (D104) |
 | CL-10 | Si aún no es de confianza, reservar con límites más estrictos (D99) | MVP |
 | CL-11 | Un chequeo anti-robots al reservar sin verificar | Propuesta (D102) |
+| CL-16 | Dejar una reseña de una reserva completada, entrando con Google | Después (D123) |
+| CL-17 | Enviar el comprobante de pago al negocio y compartir el boleto por WhatsApp con el mensaje ya escrito | MVP (D124) |
 | CL-04 | Ver el resultado de la reserva (pendiente o confirmada) y cómo continuar con el negocio | MVP |
 | CL-05 | Consultar y cancelar su reserva mediante un link único | MVP |
 | CL-06 | Contactar al negocio por WhatsApp con un mensaje prellenado | MVP |
@@ -97,7 +99,7 @@ Cada valor tiene un **valor por defecto de la plataforma**, se ajusta por negoci
 | NT-03 | Botón de WhatsApp con mensaje prellenado para negocio y cliente | MVP |
 | NT-04 | Notificación push web al panel del negocio | Después |
 | NT-05 | Recordatorios automáticos antes de la reserva | Después |
-| NT-06 | WhatsApp oficial con envío automático | Después |
+| NT-06 | WhatsApp oficial con envío automático | Después (etapa B de D124) |
 
 ## 2. Requisitos no funcionales
 

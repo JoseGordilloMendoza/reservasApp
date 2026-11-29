@@ -68,7 +68,7 @@ Antes lo único que impedía una reserva falsa era que el dueño no la confirmar
 - **RN-67.** Un cliente es **de confianza** en un negocio si es verificado o tiene al menos una reserva atendida (completada) allí. Quien está bloqueado o tiene al menos una falta (un "no asistió") no lo es.
 - **RN-68.** Con el modo **automática para clientes de confianza**, la reserva de un cliente de confianza nace confirmada; la de cualquier otro nace pendiente, como en el modo manual.
 - **RN-69.** A un cliente que no es de confianza le valen 1 reserva activa a la vez y una espera de 30 minutos (en lugar de 3 y 2 horas), sea cual sea el modo de confirmación. La espera nunca es mayor que la del resto. Ambas cifras se configuran por negocio y el dueño puede igualarlas a las de los demás clientes.
-- **RN-70.** En cada reserva pendiente el dueño ve una señal: verificado con Google, cliente conocido (con el número de reservas atendidas), primera vez, o con faltas (no se presentó o canceló sin avisar).
+- **RN-70.** En cada reserva pendiente el dueño ve una señal: verificado con Google, cliente conocido (con el número de reservas atendidas), primera vez, o con faltas (no se presentó o canceló sin avisar). Si el cliente no entró con Google ni es conocido, la señal le recuerda que la plataforma no sabe quién es y que lo confirme por su lado (WhatsApp, una llamada, un adelanto) antes de aceptar (D122).
 - **RN-71.** El dueño puede descartar una reserva pendiente como broma: se rechaza, el horario se libera y el cliente queda bloqueado en ese negocio. Se puede deshacer desde la ficha del cliente.
 - **RN-72.** Un cliente que acumula 2 "no asistió" en un negocio queda bloqueado allí automáticamente (la cifra se configura; 0 lo desactiva). El bloqueo muestra el mismo mensaje genérico de siempre (RN-16).
 - **RN-73.** *(Segunda etapa.)* Si el negocio pide adelanto a los clientes nuevos, su reserva queda pendiente hasta que el dueño registre el adelanto; si no llega antes de que venza la espera, se libera sola.
@@ -145,6 +145,15 @@ Antes lo único que impedía una reserva falsa era que el dueño no la confirmar
 - **RN-96.** Cambiar o quitar una imagen **borra la anterior**. Si ese borrado falla, el cambio sigue valiendo: sobra un archivo, no se pierde nada. Quitar lo que no existe no cambia nada.
 - **RN-97.** Solo quien está dentro del panel del negocio sube o quita imágenes, con un máximo de **30 subidas por hora** por persona. Si no hay dónde guardarlas, la respuesta es "no disponible" y nada cambia.
 - **RN-98.** **La portada nunca lleva texto encima.** El nombre y los textos van siempre sobre el color del negocio.
+
+## Reseñas (D123, por construir)
+
+- **RN-99.** Puede reseñar quien tiene una reserva **completada** en el negocio y la hizo **entrando con Google**. Una reserva da derecho a **una sola reseña**, que se puede escribir hasta 30 días después de la hora reservada.
+- **RN-100.** Una reseña tiene de **1 a 5 estrellas** y un comentario opcional de hasta 500 caracteres. Quien la escribió puede editarla o borrarla.
+- **RN-101.** Junto a la reseña se muestra el **nombre y la inicial del apellido** de quien la escribió, y el mes en que fue. Nunca su correo ni su celular.
+- **RN-102.** El dueño puede **responder una vez** cada reseña, en público. No puede borrarla ni ocultarla.
+- **RN-103.** La plataforma puede **ocultar** una reseña ofensiva o que no trata de la visita. Una reseña oculta no cuenta para el promedio.
+- **RN-104.** El promedio y el número de reseñas aparecen **solo con 3 reseñas visibles o más**. Antes la página dice "Aún sin reseñas".
 
 ## Configuración del negocio
 
