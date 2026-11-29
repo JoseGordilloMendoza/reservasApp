@@ -2,6 +2,7 @@ import { ApiError, flattenFieldErrors, request } from "./http";
 import type {
   Availability,
   BookingDetails,
+  BusinessReviews,
   CreatedBooking,
   NewBooking,
   DirectoryEntry,
@@ -40,5 +41,20 @@ export const api = {
   cancelBooking: (token: string) =>
     request<BookingDetails>(`/public/bookings/${encodeURIComponent(token)}/cancel/`, {
       method: "POST",
+    }),
+
+  reviews: (slug: string) => request<BusinessReviews>(`/public/businesses/${slug}/reviews/`),
+
+  /** Writes or changes the review of a booking, with a Google token of the account that made it (D123). */
+  writeReview: (token: string, review: { google_credential: string; rating: number; comment: string }) =>
+    request<BookingDetails>(`/public/bookings/${encodeURIComponent(token)}/review/`, {
+      method: "PUT",
+      body: JSON.stringify(review),
+    }),
+
+  deleteReview: (token: string, googleCredential: string) =>
+    request<BookingDetails>(`/public/bookings/${encodeURIComponent(token)}/review/`, {
+      method: "DELETE",
+      body: JSON.stringify({ google_credential: googleCredential }),
     }),
 };

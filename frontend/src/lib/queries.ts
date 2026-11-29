@@ -19,6 +19,15 @@ export function useBusiness(slug: string) {
   });
 }
 
+/** The latest reviews of a business (D123). */
+export function useBusinessReviews(slug: string) {
+  return useQuery({
+    queryKey: ["business", slug, "reviews"],
+    queryFn: () => api.reviews(slug),
+    staleTime: 60_000,
+  });
+}
+
 /** The businesses the home page shows. */
 export function useDirectory() {
   return useQuery({ queryKey: ["directory"], queryFn: () => api.directory(), staleTime: 60_000 });

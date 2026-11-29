@@ -57,6 +57,8 @@ export interface PublicBusiness {
   opening_hours: OpeningDay[];
   /** "open" or "closed" when the owner set it by hand for today (D127); null when the weekly hours decide. */
   open_override: OpenOverride | null;
+  /** How many reviews, and the average from three on. Missing in answers saved before reviews existed. */
+  reviews?: ReviewsSummary;
 }
 
 export type OpenOverride = "open" | "closed";
@@ -116,6 +118,10 @@ export interface BookingDetails {
   attendance_confirmed: boolean;
   /** Whether they can say it now: a confirmed booking, in the day before it starts. */
   can_confirm_attendance: boolean;
+  /** Whether a review can be written or changed now: completed, booked with Google, within 30 days (RN-99). */
+  can_review?: boolean;
+  /** The review of this booking, if there is one. */
+  review?: PublicReview | null;
 }
 
 export interface CreatedBooking extends BookingDetails {
@@ -129,4 +135,27 @@ export interface NewBooking {
   starts_at: string;
   customer: { name: string; phone: string; email: string };
   accepted_terms: boolean;
+}
+
+/** A review as anyone sees it (D123): first name and initial, never how to reach the person. */
+export interface PublicReview {
+  id: number;
+  rating: number;
+  comment: string;
+  author_name: string;
+  created_at: string;
+  /** The public answer of the business; empty when it has none. */
+  reply: string;
+  replied_at: string | null;
+}
+
+export interface ReviewsSummary {
+  /** Visible reviews. */
+  count: number;
+  /** One decimal; null with fewer than three reviews (RN-104). */
+  average: number | null;
+}
+
+export interface BusinessReviews extends ReviewsSummary {
+  results: PublicReview[];
 }
