@@ -7,6 +7,8 @@ import { Button } from "../../components/Button";
 import { CheckField, Field } from "../../components/Field";
 import { AccentPicker } from "../../components/panel/AccentPicker";
 import { BusinessImages } from "../../components/panel/BusinessImages";
+import { PaymentMethodsFields, paymentForm, paymentInput } from "../../components/panel/PaymentMethodsFields";
+import type { PaymentForm } from "../../components/panel/PaymentMethodsFields";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { TextAreaField } from "../../components/TextAreaField";
@@ -21,11 +23,13 @@ const FIELDS = ["name", "description", "address", "phone", "whatsapp"] as const;
 const DETAILS = ["features", "instagram", "facebook", "tiktok", "website", "maps_url", "house_rules"] as const;
 type Values = Pick<PanelBusiness, (typeof FIELDS)[number] | (typeof DETAILS)[number] | "accent" | "listed" | "payment_instructions"> & {
   category: Category;
+  payment: PaymentForm;
 };
 
 const valuesOf = (business: PanelBusiness): Values => ({
   name: business.name,
   category: categoryOf(business),
+  payment: paymentForm(business.payment_methods),
   description: business.description,
   address: business.address,
   phone: business.phone,
@@ -76,6 +80,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
         accent: values.accent,
         listed: values.listed,
         payment_instructions: values.payment_instructions.trim(),
+        payment_methods: paymentInput(values.payment),
         features: values.features,
         instagram: values.instagram.trim(),
         facebook: values.facebook.trim(),
@@ -159,10 +164,12 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
         onChange={(event) => set({ whatsapp: event.target.value })}
       />
 
+      <PaymentMethodsFields value={values.payment} onChange={(payment) => set({ payment })} errors={errors} />
+
       <TextAreaField
-        label="Cómo te pagan"
-        placeholder="Yape o Plin al 987 654 321, a nombre de Rosa Quispe"
-        hint="Sale en el correo y en el boleto de tu cliente. La plataforma no cobra: el pago es entre ustedes."
+        label="Otras indicaciones de pago (opcional)"
+        placeholder="Adelanto de S/ 20 para separar. El resto se paga al llegar."
+        hint="Lo que no entra arriba. Sale debajo de tus formas de pago, en el boleto y en el correo."
         maxLength={300}
         value={values.payment_instructions}
         onChange={(event) => set({ payment_instructions: event.target.value })}

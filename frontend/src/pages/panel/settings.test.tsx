@@ -68,8 +68,8 @@ describe("the business page settings", () => {
     const user = userEvent.setup();
     renderApp(PATH);
 
-    expect(await screen.findByLabelText("Cómo te pagan")).toHaveValue("");
-    await user.type(screen.getByLabelText("Cómo te pagan"), " Yape al 987 654 321 ");
+    expect(await screen.findByLabelText("Otras indicaciones de pago (opcional)")).toHaveValue("");
+    await user.type(screen.getByLabelText("Otras indicaciones de pago (opcional)"), " Yape al 987 654 321 ");
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     await waitFor(() => {

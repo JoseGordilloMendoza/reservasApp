@@ -1,3 +1,4 @@
+import { paymentText } from "../../lib/paymentMethods";
 import { ArrowLeft, Check, X } from "@phosphor-icons/react";
 import { Link, useParams } from "react-router-dom";
 
@@ -208,7 +209,7 @@ export function BookingDetailPage() {
         booking={booking}
         business={business.data.name}
         timeZone={timeZone}
-        paymentInstructions={business.data.payment_instructions}
+        paymentInstructions={paymentText(business.data.payment_methods, business.data.payment_instructions)}
       />
 
       <PaymentCard key={`${booking.payment_status}-${booking.arrived_at}-${booking.internal_note}`} booking={booking} timeZone={timeZone} />
