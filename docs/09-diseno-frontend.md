@@ -116,6 +116,15 @@ No hay marquesinas, parallax ni animaciones infinitas.
 
 React, Vite y TypeScript; Tailwind v4 con variables CSS para los tokens; Motion para el movimiento; React Router; TanStack Query para los datos; Phosphor para iconos; Vitest para las pruebas. PWA instalable. Las rutas y el diseño se prueban en móvil primero.
 
+## 7b. Cómo se reparte el espacio (revisado en 10 anchos, de 320 a 1920 px)
+
+- **Tres tamaños, un solo corte para dos columnas: 1024 px (`lg`).** Por debajo (celular y tablet) todo va en una columna; desde 1024 px, las páginas que lo necesitan pasan a dos. A 768 px dos columnas no entraban: el nombre del negocio se cortaba a la mitad de la palabra y las horas se encimaban.
+- **Panel y área del equipo:** la barra lateral aparece desde 1024 px. En tablet se mantiene la barra de abajo del celular y el contenido va centrado (hasta 672 px). En computadora **todas las páginas usan el mismo ancho**, todo el espacio junto a la barra (hasta 1200 px en total), sin límites distintos por página. Los textos de introducción se limitan a unos 65 caracteres por línea para leerse bien.
+- **Dentro de cada página, en pantalla ancha:** las tarjetas (espacios, servicios, reseñas) van en dos columnas desde 1280 px; las acciones de una tarjeta van de a dos; los botones de "Nuevo ..." no ocupan todo el ancho; "Por confirmar" y "Hoy" van lado a lado; la guía de espacios usa tres columnas solo desde 1280 px (dos en tablet, con la tercera a lo ancho).
+- **Formularios largos** ("Mi página") van en tarjetas por tema, con campos de a dos desde 768 px (nombre y rubro, dirección y mapa, teléfono y WhatsApp, Yape y Plin, redes), el logo junto a la portada y "Guardar cambios" fijo abajo mientras se baja en computadora.
+- **Sitio del cliente en computadora:** el negocio en dos columnas (cartel y detalles a la izquierda, la reserva a la derecha); el boleto se mantiene angosto como un boleto real y a su lado van el estado, la reseña y las acciones; "Mis reservas" en dos columnas de tarjetas; "Entrar" con los beneficios a un lado y el botón de Google al otro.
+- **Sin desborde horizontal** en ningún ancho: se comprueba en 320, 360, 390, 600, 768, 900, 1024, 1280, 1440 y 1920 px.
+
 ## 8. Qué se aprendió al verlo en pantalla
 
 > Esta sección y las siguientes recogen lo aprendido con el diseño anterior. Las lecciones de comportamiento (desbordes, foco, contenido) siguen vigentes; donde mencionan bordes gruesos, sombras duras, mayúsculas o inclinaciones, rige la sección 3.
