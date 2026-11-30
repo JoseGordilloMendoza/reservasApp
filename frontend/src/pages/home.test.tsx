@@ -146,7 +146,7 @@ describe("the businesses shown on the home page", () => {
 
     const card = await screen.findByRole("link", { name: /Canchas Los Andes/ });
     expect(card).toHaveAttribute("href", "/canchas-los-andes");
-    expect(card).toHaveTextContent("Cancha deportiva");
+    expect(card).toHaveTextContent("Canchas deportivas");
     expect(card).toHaveTextContent("Grass sintético y luces LED.");
     expect(screen.getByRole("link", { name: /Consultorio Lucía Quispe/ })).toHaveAttribute("href", "/consultorio-lucia");
   });

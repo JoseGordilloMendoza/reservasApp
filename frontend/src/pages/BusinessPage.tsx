@@ -14,9 +14,8 @@ import { SectionNav } from "../components/SectionNav";
 import { Skeleton } from "../components/Skeleton";
 import { refreshFavorite } from "../lib/favorites";
 import { formatPrice } from "../lib/format";
-import { KIND_LABEL } from "../lib/kinds";
-import type { BusinessKind } from "../lib/platformTypes";
 import { ApiError } from "../lib/api";
+import { categoryLabel } from "../lib/categories";
 import { useAccent, useBusiness } from "../lib/queries";
 import type { PublicBusiness } from "../lib/types";
 import { displayPhone, telLink, whatsappLink } from "../lib/whatsapp";
@@ -47,10 +46,8 @@ function Poster({ business }: { business: PublicBusiness }) {
   const price = lowestPrice(business);
   const phone = telLink(business.phone);
   const chat = whatsappLink(business.whatsapp, `Hola ${business.name}, quisiera hacer una consulta.`);
-  // "General" says nothing about a business, so only a real kind gets its label.
-  const kind = business.business_type in KIND_LABEL && business.business_type !== "generic"
-    ? KIND_LABEL[business.business_type as BusinessKind]
-    : null;
+  // Its category (D129); "Otros" says nothing about a business, so it gets no label.
+  const kind = categoryLabel(business);
 
   return (
     <motion.header

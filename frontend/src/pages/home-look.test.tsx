@@ -75,17 +75,17 @@ describe("the business cards", () => {
     expect(screen.getByRole("link", { name: /Consultorio Lucía/ })).toHaveAttribute("data-accent", "sky");
   });
 
-  it("can be narrowed to one kind, and back to all", async () => {
+  it("can be narrowed to one category, and back to all", async () => {
     home([ANDES, LUCIA, NORTE]);
     const user = userEvent.setup();
 
-    const filter = within(await screen.findByRole("group", { name: "Ver por tipo de negocio" }));
-    expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Canchas", "Psicólogos"]);
+    const filter = within(await screen.findByRole("group", { name: "Ver por rubro" }));
+    expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Canchas deportivas", "Psicología"]);
     expect(filter.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(filter.getByRole("button", { name: "Psicólogos" }));
+    await user.click(filter.getByRole("button", { name: "Psicología" }));
 
-    expect(filter.getByRole("button", { name: "Psicólogos" })).toHaveAttribute("aria-pressed", "true");
+    expect(filter.getByRole("button", { name: "Psicología" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("link", { name: /Consultorio Lucía/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Canchas Los Andes/ })).not.toBeInTheDocument();
 
@@ -93,11 +93,11 @@ describe("the business cards", () => {
     expect(screen.getAllByRole("link", { name: /Reservar aquí/ })).toHaveLength(3);
   });
 
-  it("offers no filter when every business is of the same kind, so no button leads to an empty list", async () => {
+  it("offers no filter when every business is in the same category, so no button leads to an empty list", async () => {
     home([ANDES, NORTE]);
     await screen.findByRole("link", { name: /Canchas Los Andes/ });
 
-    expect(screen.queryByRole("group", { name: "Ver por tipo de negocio" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Ver por rubro" })).not.toBeInTheDocument();
   });
 });
 
@@ -112,5 +112,25 @@ describe("the three steps (D125)", () => {
     expect(cards.every((card) => card.querySelector('svg[aria-hidden="true"]'))).toBe(true);
     // No promise of a reminder until reminders exist.
     expect(steps.queryByText(/recordamos|recordatorio/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("categories (D129)", () => {
+  it("group businesses by what the owner chose, over the business type", async () => {
+    home([entry({ name: "Barbería Don Lucho", slug: "don-lucho", business_type: "generic", category: "barberia", accent: "tangerine" }), LUCIA]);
+    const user = userEvent.setup();
+
+    const filter = within(await screen.findByRole("group", { name: "Ver por rubro" }));
+    expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Psicología", "Barbería"]);
+    await user.click(filter.getByRole("button", { name: "Barbería" }));
+
+    expect(screen.getByRole("link", { name: /Barbería Don Lucho/ })).toHaveTextContent("Barbería");
+    expect(screen.queryByRole("link", { name: /Consultorio Lucía/ })).not.toBeInTheDocument();
+  });
+
+  it("say nothing on a card in 'Otros'", async () => {
+    home([entry({ name: "La Tiendita", slug: "tiendita", business_type: "generic", category: "otros" })]);
+
+    expect(await screen.findByRole("link", { name: /La Tiendita/ })).not.toHaveTextContent("Otros");
   });
 });

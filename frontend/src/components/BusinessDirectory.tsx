@@ -1,30 +1,20 @@
-import { ArrowRight, Brain, MapPin, SoccerBall, SquaresFour, Storefront } from "@phosphor-icons/react";
+import { ArrowRight, MapPin, SquaresFour } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { KIND_LABEL } from "../lib/kinds";
-import type { BusinessKind } from "../lib/platformTypes";
+import { CATEGORIES, CATEGORY_LOOK, categoryLabel, categoryOf } from "../lib/categories";
+import type { Category } from "../lib/categories";
 import { useDirectory } from "../lib/queries";
 import type { Accent, DirectoryEntry } from "../lib/types";
 import { BusinessShape, TONES } from "./BusinessShape";
 import { Picture } from "./Picture";
 import { Skeleton } from "./Skeleton";
 
-/** How each kind of business looks in the category filter: an icon on one of the brand accents. */
-const KIND_LOOK: Record<BusinessKind, { icon: Icon; accent: Accent; plural: string }> = {
-  court: { icon: SoccerBall, accent: "mint", plural: "Canchas" },
-  psychologist: { icon: Brain, accent: "sky", plural: "Psicólogos" },
-  generic: { icon: Storefront, accent: "sunflower", plural: "Otros negocios" },
-};
-
-const kindOf = (entry: DirectoryEntry): BusinessKind =>
-  entry.business_type in KIND_LOOK ? (entry.business_type as BusinessKind) : "generic";
-
-/** Only the kinds that have businesses, so no button ever leads to an empty list. */
-function kindsIn(entries: DirectoryEntry[]): BusinessKind[] {
-  const present = new Set(entries.map(kindOf));
-  return (Object.keys(KIND_LOOK) as BusinessKind[]).filter((kind) => present.has(kind));
+/** Only the categories that have businesses, in the order of the list, so no button leads to an empty list (D129). */
+function categoriesIn(entries: DirectoryEntry[]): Category[] {
+  const present = new Set(entries.map(categoryOf));
+  return CATEGORIES.filter((category) => present.has(category));
 }
 
 function CategoryButton({
@@ -61,7 +51,7 @@ function CategoryButton({
 
 function BusinessCard({ business, index }: { business: DirectoryEntry; index: number }) {
   const tone = TONES[index % TONES.length]!;
-  const kind = kindOf(business);
+  const label = categoryLabel(business);
   const initial = business.name.trim().charAt(0).toUpperCase();
 
   return (
@@ -95,9 +85,9 @@ function BusinessCard({ business, index }: { business: DirectoryEntry; index: nu
       </span>
 
       <span className="grid content-start gap-1.5 px-4 pb-4 pt-9">
-        <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide">
-          {KIND_LABEL[kind]}
-        </span>
+        {label && (
+          <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide">{label}</span>
+        )}
         <span className="font-display text-2xl font-bold leading-tight">{business.name}</span>
         {business.description && <span className="line-clamp-2 text-muted">{business.description}</span>}
         {business.address && (
@@ -115,10 +105,10 @@ function BusinessCard({ business, index }: { business: DirectoryEntry; index: nu
   );
 }
 
-/** The businesses that chose to appear, as cards, with a filter by kind. It stays out of the way when there are none. */
+/** The businesses that chose to appear, as cards, with a filter by category (D129). It stays out of the way when there are none. */
 export function BusinessDirectory() {
   const directory = useDirectory();
-  const [kind, setKind] = useState<BusinessKind | null>(null);
+  const [category, setCategory] = useState<Category | null>(null);
 
   if (directory.isPending) {
     return (
@@ -133,8 +123,8 @@ export function BusinessDirectory() {
   const businesses = directory.data?.results ?? [];
   if (businesses.length === 0) return null;
 
-  const kinds = kindsIn(businesses);
-  const shown = kind ? businesses.filter((entry) => kindOf(entry) === kind) : businesses;
+  const categories = categoriesIn(businesses);
+  const shown = category ? businesses.filter((entry) => categoryOf(entry) === category) : businesses;
 
   return (
     <section aria-labelledby="directory-title" className="mt-16">
@@ -143,17 +133,17 @@ export function BusinessDirectory() {
       </h2>
       <p className="mt-3 max-w-[40ch] text-lg text-muted">Estos negocios ya reciben reservas por MiReserva. Elige uno.</p>
 
-      {kinds.length > 1 && (
-        <div role="group" aria-label="Ver por tipo de negocio" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
-          <CategoryButton label="Todos" icon={SquaresFour} accent="brand" pressed={kind === null} onPress={() => setKind(null)} />
-          {kinds.map((each) => (
+      {categories.length > 1 && (
+        <div role="group" aria-label="Ver por rubro" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+          <CategoryButton label="Todos" icon={SquaresFour} accent="brand" pressed={category === null} onPress={() => setCategory(null)} />
+          {categories.map((each) => (
             <CategoryButton
               key={each}
-              label={KIND_LOOK[each].plural}
-              icon={KIND_LOOK[each].icon}
-              accent={KIND_LOOK[each].accent}
-              pressed={kind === each}
-              onPress={() => setKind(each)}
+              label={CATEGORY_LOOK[each].label}
+              icon={CATEGORY_LOOK[each].icon}
+              accent={CATEGORY_LOOK[each].accent}
+              pressed={category === each}
+              onPress={() => setCategory(each)}
             />
           ))}
         </div>
