@@ -1,6 +1,6 @@
 import { TicketIcon, Trash, UserCircle } from "@phosphor-icons/react";
-import { useQueries } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Box } from "../components/Box";
@@ -12,7 +12,8 @@ import { forgetRemembered, readRemembered } from "../lib/remembered";
 import { STATUS_LABEL, LIVE_STATUSES } from "../lib/status";
 import { DEFAULT_TIME_ZONE, forgetBooking, listSavedBookings } from "../lib/storage";
 import type { SavedBooking } from "../lib/storage";
-import type { BookingDetails } from "../lib/types";
+import type { AccountBooking, BookingDetails } from "../lib/types";
+import { useAccount } from "../lib/customerSession";
 
 interface Entry {
   saved: SavedBooking;
@@ -35,9 +36,62 @@ function order(entries: Entry[], now = Date.now()): Entry[] {
   ];
 }
 
+/** The bookings of the signed-in account, from any business and device (D130). */
+function AccountBookings({ onLoaded }: { onLoaded: (bookings: AccountBooking[]) => void }) {
+  const bookings = useQuery({ queryKey: ["account", "bookings"], queryFn: api.myBookings });
+  useEffect(() => {
+    if (bookings.data) onLoaded(bookings.data);
+  }, [bookings.data, onLoaded]);
+
+  if (bookings.isPending) return <Skeleton className="h-[104px]" />;
+  if (bookings.isError) return <p className="text-muted">No pudimos traer las reservas de tu cuenta ahora.</p>;
+  if (bookings.data.length === 0) {
+    return <p className="text-muted">Todavía no reservaste con tu cuenta. Cuando reserves con la sesión iniciada, aparecen aquí en cualquier celular.</p>;
+  }
+
+  const now = Date.now();
+  const upcoming = (item: AccountBooking) => LIVE_STATUSES.includes(item.status) && new Date(item.ends_at).getTime() >= now;
+  const time = (item: AccountBooking) => new Date(item.starts_at).getTime();
+  const ordered = [
+    ...bookings.data.filter(upcoming).sort((a, b) => time(a) - time(b)),
+    ...bookings.data.filter((item) => !upcoming(item)).sort((a, b) => time(b) - time(a)),
+  ];
+
+  return (
+    <ul className="grid gap-4">
+      {ordered.map((item) => (
+        <li key={item.id}>
+          <Link
+            to={`/mis-reservas/${item.id}`}
+            className="press flex items-center justify-between gap-4 rounded-box border border-edge bg-surface p-4 shadow-card"
+          >
+            <span className="grid gap-1">
+              <span className="font-display text-xl font-bold leading-tight">{item.business.name}</span>
+              <span className="text-sm text-muted">{item.service.name}</span>
+              <span className="font-mono text-base font-bold">
+                {formatShortDate(item.starts_at, item.timezone)} {formatTime(item.starts_at, item.timezone)}
+              </span>
+            </span>
+            <span className="shrink-0 rounded-xl border border-current px-2 py-1 font-display text-sm font-bold">
+              {STATUS_LABEL[item.status]}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function MyBookingsPage() {
-  const [saved, setSaved] = useState(listSavedBookings);
-  const [me, setMe] = useState(readRemembered);
+  const account = useAccount();
+  const [inAccount, setInAccount] = useState<AccountBooking[]>([]);
+  const [allSaved, setSaved] = useState(listSavedBookings);
+  // Read on every render: signing in or out, or forgetting, changes it.
+  const [, redraw] = useState(0);
+  const me = readRemembered();
+  // A ticket on this device that the account already lists is shown once, from the account.
+  const accountCodes = new Set(account ? inAccount.map((item) => `${item.business.slug}/${item.code}`) : []);
+  const saved = allSaved.filter((item) => !item.code || !accountCodes.has(`${item.slug}/${item.code}`));
 
   const results = useQueries({
     queries: saved.map((item) => ({
@@ -70,17 +124,43 @@ export function MyBookingsPage() {
         Mis reservas
       </h1>
 
-      {entries.length === 0 && (
+      {account ? (
+        <section aria-labelledby="in-account" className="grid gap-4">
+          <h2 id="in-account" className="font-display text-xl font-bold">
+            En tu cuenta
+          </h2>
+          <AccountBookings onLoaded={setInAccount} />
+        </section>
+      ) : (
+        <Box className="grid gap-3 p-5">
+          <p className="flex items-center gap-2 font-display text-lg font-bold">
+            <UserCircle aria-hidden="true" size={26} />
+            ¿Reservaste desde otro celular?
+          </p>
+          <p className="text-muted">
+            Entra con Google y ves tus reservas, tus favoritos y tus datos en cualquier celular. Es opcional.
+          </p>
+          <Link to="/entrar?volver=/mis-reservas" className={buttonClass("plain", "w-fit")}>
+            Entrar con Google
+          </Link>
+        </Box>
+      )}
+
+      {!account && entries.length === 0 && (
         <Box className="grid gap-4 p-6">
           <TicketIcon size={40} weight="bold" aria-hidden="true" />
           <p className="font-display text-2xl font-bold leading-tight">Aquí aparecerán tus boletos.</p>
           <p className="text-muted">
-            Se guardan solo en este celular. Si reservas desde otro, abre el link de tu boleto para verlo aquí.
+            Sin cuenta, se guardan solo en este celular. Si reservas desde otro, abre el link de tu boleto para verlo aquí.
           </p>
           <Link to="/" className={buttonClass("primary", "w-fit")}>
             Ir al inicio
           </Link>
         </Box>
+      )}
+
+      {account && entries.length > 0 && (
+        <h2 className="font-display text-xl font-bold">Solo en este celular</h2>
       )}
 
       <ul className="grid gap-4">
@@ -136,16 +216,22 @@ export function MyBookingsPage() {
             <UserCircle aria-hidden="true" size={26} />
             Mis datos
           </h2>
-          <p className="text-muted">Los guardaste en este celular para no escribirlos en cada reserva. Solo se quedan aquí.</p>
+          <p className="text-muted">
+            {account
+              ? "Están en tu cuenta: tu próxima reserva empieza con ellos en cualquier celular."
+              : "Los guardaste en este celular para no escribirlos en cada reserva. Solo se quedan aquí."}
+          </p>
           <dl className="grid gap-1">
             <div className="flex flex-wrap gap-x-2">
               <dt className="text-muted">Nombre:</dt>
               <dd className="font-semibold">{me.name}</dd>
             </div>
-            <div className="flex flex-wrap gap-x-2">
-              <dt className="text-muted">Celular:</dt>
-              <dd className="font-semibold">{me.phone}</dd>
-            </div>
+            {me.phone && (
+              <div className="flex flex-wrap gap-x-2">
+                <dt className="text-muted">Celular:</dt>
+                <dd className="font-semibold">{me.phone}</dd>
+              </div>
+            )}
             {me.email && (
               <div className="flex flex-wrap gap-x-2">
                 <dt className="text-muted">Correo:</dt>
@@ -157,7 +243,7 @@ export function MyBookingsPage() {
             type="button"
             onClick={() => {
               forgetRemembered();
-              setMe(null);
+              redraw((count) => count + 1);
             }}
             className="inline-flex min-h-[44px] w-fit items-center gap-2 px-1 text-sm font-semibold underline underline-offset-4"
           >

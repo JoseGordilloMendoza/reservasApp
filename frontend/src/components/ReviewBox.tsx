@@ -3,6 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api } from "../lib/api";
+import { bookingKey } from "../lib/bookingRef";
+import type { BookingRef } from "../lib/bookingRef";
 import { RATING_WORDS } from "../lib/reviews";
 import type { BookingDetails } from "../lib/types";
 import { Box } from "./Box";
@@ -42,7 +44,9 @@ function StarChoice({ value, onChange }: { value: number; onChange: (value: numb
  * booking as completed, and only by the Google account that made it: Google is asked again on publishing,
  * so a forwarded ticket link is not enough.
  */
-export function ReviewBox({ booking, token }: { booking: BookingDetails; token: string }) {
+export function ReviewBox({ booking, bookingRef }: { booking: BookingDetails; bookingRef: BookingRef }) {
+  // Opened with the session, the account already proved who it is: Google is not asked again (D130).
+  const signedIn = bookingRef.kind === "account";
   const queryClient = useQueryClient();
   const review = booking.review ?? null;
   const [editing, setEditing] = useState(!review);
@@ -53,20 +57,21 @@ export function ReviewBox({ booking, token }: { booking: BookingDetails; token: 
   const [googleError, setGoogleError] = useState("");
 
   const done = (updated: BookingDetails, message: string) => {
-    queryClient.setQueryData(["booking", token], updated);
+    queryClient.setQueryData(bookingKey(bookingRef), updated);
     // The business page shows the reviews too.
     void queryClient.invalidateQueries({ queryKey: ["business", booking.business.slug] });
     setSaid(message);
   };
   const write = useMutation({
-    mutationFn: (credential: string) => api.writeReview(token, { google_credential: credential, rating, comment: comment.trim() }),
+    mutationFn: (credential?: string) =>
+      api.writeReviewAt(bookingRef, { ...(credential ? { google_credential: credential } : {}), rating, comment: comment.trim() }),
     onSuccess: (updated) => {
       setEditing(false);
       done(updated, "Gracias. Tu reseña ya está publicada.");
     },
   });
   const remove = useMutation({
-    mutationFn: (credential: string) => api.deleteReview(token, credential),
+    mutationFn: (credential?: string) => api.deleteReviewAt(bookingRef, credential),
     onSuccess: (updated) => {
       setDeleting(false);
       setRating(0);
@@ -76,7 +81,7 @@ export function ReviewBox({ booking, token }: { booking: BookingDetails; token: 
     },
   });
 
-  if (!googleClientId()) return null;
+  if (!signedIn && !googleClientId()) return null;
   if (!booking.can_review && !review) return null;
   const error = write.error ?? remove.error;
 
@@ -112,8 +117,16 @@ export function ReviewBox({ booking, token }: { booking: BookingDetails; token: 
           )}
           {deleting && (
             <div className="grid gap-3 rounded-box border border-edge p-3">
-              <p className="font-semibold">Para borrarla, entra con la misma cuenta de Google con la que reservaste.</p>
-              <GoogleSignInButton onCredential={(credential) => remove.mutate(credential)} onError={setGoogleError} />
+              <p className="font-semibold">
+                {signedIn ? "¿Borrar tu reseña? Deja de verse en la página del negocio." : "Para borrarla, entra con la misma cuenta de Google con la que reservaste."}
+              </p>
+              {signedIn ? (
+                <Button variant="ink" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
+                  Sí, borrar
+                </Button>
+              ) : (
+                <GoogleSignInButton onCredential={(credential) => remove.mutate(credential)} onError={setGoogleError} />
+              )}
               <Button variant="plain" onClick={() => setDeleting(false)}>
                 No borrar
               </Button>
@@ -134,11 +147,17 @@ export function ReviewBox({ booking, token }: { booking: BookingDetails; token: 
             onChange={(event) => setComment(event.target.value)}
           />
           <p className="text-sm text-muted">
-            Se publica con tu nombre y la inicial de tu apellido. Para publicarla, entra con la misma cuenta de Google con la
-            que reservaste.
+            Se publica con tu nombre y la inicial de tu apellido.
+            {signedIn ? "" : " Para publicarla, entra con la misma cuenta de Google con la que reservaste."}
           </p>
           {rating > 0 ? (
-            <GoogleSignInButton onCredential={(credential) => write.mutate(credential)} onError={setGoogleError} />
+            signedIn ? (
+              <Button disabled={write.isPending} onClick={() => write.mutate(undefined)}>
+                {write.isPending ? "Publicando" : "Publicar reseña"}
+              </Button>
+            ) : (
+              <GoogleSignInButton onCredential={(credential) => write.mutate(credential)} onError={setGoogleError} />
+            )
           ) : (
             <p className="text-sm font-semibold">Elige de 1 a 5 estrellas para publicar.</p>
           )}

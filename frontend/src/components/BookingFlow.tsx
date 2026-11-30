@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import { ApiError, api } from "../lib/api";
 import { validateCustomer } from "../lib/customer";
+import { useAccount } from "../lib/customerSession";
 import { forgetRemembered, readRemembered, saveRemembered } from "../lib/remembered";
 import type { CustomerErrors, CustomerValues } from "../lib/customer";
 import { formatShortDate, formatTime, groupSlotsByDay, upcomingDays } from "../lib/dates";
@@ -94,6 +95,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         : nearest;
 
   // What this person typed on an earlier booking, if they asked to keep it. The terms are never kept.
+  const account = useAccount();
   const [remembered, setRemembered] = useState(readRemembered);
   const [remember, setRemember] = useState(true);
   const [form, setForm] = useState<CustomerValues>(() =>
@@ -282,11 +284,14 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
               <div className="grid gap-5">
                 {remembered && (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-edge p-3">
-                    <p className="text-sm font-semibold">Usamos los datos que guardaste en este celular.</p>
+                    <p className="text-sm font-semibold">
+                      {account ? "Usamos los datos de tu cuenta." : "Usamos los datos que guardaste en este celular."}
+                    </p>
                     <button
                       type="button"
                       onClick={() => {
-                        forgetRemembered();
+                        // Signed in, the account keeps its data: this booking just starts empty.
+                        if (!account) forgetRemembered();
                         setRemembered(null);
                         setForm((current) => ({ ...current, name: "", phone: "", email: "" }));
                       }}
@@ -296,7 +301,13 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                     </button>
                   </div>
                 )}
-                {googleClientId() && (
+                {account && (
+                  // Signed in on the site (D130): the booking is verified without asking Google again.
+                  <p role="status" className="rounded-box border border-dashed border-edge p-4 font-semibold">
+                    Reservas con tu cuenta ({account.email}). Tu reserva queda verificada.
+                  </p>
+                )}
+                {!account && googleClientId() && (
                   <div className="grid gap-3 rounded-box border border-dashed border-edge p-4">
                     {google ? (
                       <>
@@ -347,12 +358,16 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                   autoComplete="email"
                   value={form.email}
                   error={errors.email}
-                  readOnly={Boolean(google?.profile)}
-                  hint={google?.profile ? "Es el de tu cuenta de Google." : undefined}
+                  readOnly={Boolean(google?.profile) || Boolean(account)}
+                  hint={google?.profile || account ? "Es el de tu cuenta de Google." : undefined}
                   onChange={(event) => setForm({ ...form, email: event.target.value })}
                 />
                 <CheckField
-                  label="Recordar mis datos en este celular, para no escribirlos otra vez."
+                  label={
+                    account
+                      ? "Guardar mis datos en mi cuenta, para no escribirlos otra vez."
+                      : "Recordar mis datos en este celular, para no escribirlos otra vez."
+                  }
                   checked={remember}
                   onChange={(event) => setRemember(event.target.checked)}
                 />

@@ -2,7 +2,7 @@ import { ArrowLeft, CheckCircle, Clock, Receipt, ShareNetwork, WarningCircle, Wh
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { Box } from "../components/Box";
 import { Button, ButtonLink, buttonClass } from "../components/Button";
@@ -10,6 +10,9 @@ import { Skeleton } from "../components/Skeleton";
 import { ReviewBox } from "../components/ReviewBox";
 import { Ticket } from "../components/Ticket";
 import { ApiError, api } from "../lib/api";
+import { accountRef, bookingKey, linkRef } from "../lib/bookingRef";
+import type { BookingRef } from "../lib/bookingRef";
+import { useAccount } from "../lib/customerSession";
 import { clockLabel, formatLongDate, formatTime } from "../lib/dates";
 import { useAccent, useBooking, useBusiness } from "../lib/queries";
 import { DEFAULT_TIME_ZONE, saveBooking } from "../lib/storage";
@@ -39,45 +42,61 @@ function statusNote(booking: BookingDetails, timeZone: string): string {
   }
 }
 
+/** A ticket opened by its secret link: the one the customer got when booking. */
 export function TicketPage() {
   const { slug = "", token = "" } = useParams();
+  return <TicketView bookingRef={linkRef(token)} slug={slug} />;
+}
+
+/** A ticket opened from "Mis reservas" with the customer's session (D130). */
+export function AccountTicketPage() {
+  const { id = "" } = useParams();
+  const account = useAccount();
+  if (!account) return <Navigate to={`/entrar?volver=/mis-reservas/${id}`} replace />;
+  return <TicketView bookingRef={accountRef(Number(id))} slug="" />;
+}
+
+function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string }) {
   const fresh = (useLocation().state as { fresh?: boolean } | null)?.fresh === true;
   const queryClient = useQueryClient();
+  const key = bookingKey(bookingRef);
 
-  const booking = useBooking(token);
+  const booking = useBooking(bookingRef);
   const business = useBusiness(booking.data?.business.slug ?? slug);
   useAccent(business.data?.accent);
 
   const timeZone = business.data?.timezone ?? DEFAULT_TIME_ZONE;
 
-  // Opening a ticket link on a new device adds it to that device's list.
+  // Opening a ticket link on a new device adds it to that device's list. One opened with the session is the
+  // account's already, and has no link to keep.
   useEffect(() => {
-    if (!booking.data) return;
+    if (!booking.data || bookingRef.kind !== "link") return;
     saveBooking({
       slug: booking.data.business.slug,
-      token,
+      token: bookingRef.token,
+      code: booking.data.code,
       businessName: booking.data.business.name,
       timeZone: business.data?.timezone,
     });
-  }, [booking.data, business.data?.timezone, token]);
+  }, [booking.data, business.data?.timezone, bookingRef]);
 
   // "I am coming": it only tells the business, so it needs no question first.
   const attend = useMutation({
-    mutationFn: () => api.confirmAttendance(token),
-    onSuccess: (updated) => queryClient.setQueryData(["booking", token], updated),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["booking", token] }),
+    mutationFn: () => api.confirmAttendanceAt(bookingRef),
+    onSuccess: (updated) => queryClient.setQueryData(key, updated),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
 
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
-    mutationFn: () => api.cancelBooking(token),
+    mutationFn: () => api.cancelBookingAt(bookingRef),
     onSuccess: (updated) => {
-      queryClient.setQueryData(["booking", token], updated);
+      queryClient.setQueryData(key, updated);
       setConfirming(false);
     },
     onError: () => setConfirming(false),
     // The server may also have moved the booking on its own (for example it expired).
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["booking", token] }),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
 
   if (booking.isPending || (booking.isSuccess && business.isPending)) {
@@ -141,7 +160,7 @@ export function TicketPage() {
       </p>
 
       {/* After a visit, telling how it went is what is left to do: it comes first. */}
-      <ReviewBox booking={data} token={token} />
+      <ReviewBox booking={data} bookingRef={bookingRef} />
 
       {data.status === "confirmed" && data.attendance_confirmed && (
         <p role="status" className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 text-lg font-semibold">
