@@ -100,6 +100,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "maps_url",
             "house_rules",
             "business_type",
+            "category",
             "timezone",
             "accepting_bookings",
             "resources",
@@ -119,7 +120,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
 class BusinessSearchResultSerializer(LogoUrlMixin, serializers.ModelSerializer):
     class Meta:
         model = Business
-        fields = ["name", "slug", "logo_url", "business_type", "accent", "address"]
+        fields = ["name", "slug", "logo_url", "business_type", "category", "accent", "address"]
 
 
 class BusinessCardSerializer(LogoUrlMixin, serializers.ModelSerializer):
@@ -129,7 +130,7 @@ class BusinessCardSerializer(LogoUrlMixin, serializers.ModelSerializer):
 
     class Meta:
         model = Business
-        fields = ["name", "slug", "logo_url", "cover_url", "business_type", "accent", "address", "description"]
+        fields = ["name", "slug", "logo_url", "cover_url", "business_type", "category", "accent", "address", "description"]
 
     def get_cover_url(self, business) -> str | None:
         return public_url(business.cover)

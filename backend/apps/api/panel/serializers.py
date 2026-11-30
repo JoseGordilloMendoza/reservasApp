@@ -15,6 +15,7 @@ from apps.availability.models import AvailabilityRule, Block
 from apps.billing.services import standing
 from apps.bookings.models import Booking, BookingEvent, BookingStatus, PaymentMethod, PaymentStatus
 from apps.bookings.phone import InvalidPhone, normalize_phone
+from apps.businesses.categories import CATEGORIES
 from apps.businesses.features import FEATURES
 from apps.businesses.links import clean_facebook, clean_instagram, clean_maps_url, clean_tiktok, clean_website
 from apps.businesses.models import Business
@@ -59,6 +60,7 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
             "maps_url",
             "house_rules",
             "business_type",
+            "category",
             "timezone",
             "status",
             "subscription",
@@ -161,7 +163,15 @@ class BusinessUpdateSerializer(serializers.ModelSerializer):
             "maps_url",
             "house_rules",
             "settings",
+            "category",
         ]
+
+    category = serializers.ChoiceField(
+        choices=CATEGORIES,
+        required=False,
+        error_messages={"invalid_choice": "Elige un rubro de la lista."},
+        help_text="What customers look for it as (D129).",
+    )
 
     features = serializers.ListField(
         child=serializers.ChoiceField(choices=FEATURES, error_messages={"invalid_choice": "Esa característica no existe."}),

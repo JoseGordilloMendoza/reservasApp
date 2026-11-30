@@ -163,6 +163,7 @@ SPECTACULAR_SETTINGS = {
     # Several fields are called "status" with different choices; without names the schema
     # invents ones with hashes in them.
     "ENUM_NAME_OVERRIDES": {
+        "BusinessCategoryEnum": "apps.businesses.categories.CATEGORIES",
         "BookingStatusEnum": "apps.bookings.models.BookingStatus",
         "BusinessStatusEnum": "apps.businesses.models.Business.Status",
         "BookingPaymentStatusEnum": "apps.bookings.models.PaymentStatus",

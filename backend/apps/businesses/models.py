@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 from django.db import models
 from django.utils import timezone
 
+from .categories import CATEGORIES, DEFAULT_FOR_TYPE
 from .features import validate_features
 from .presets import preset_settings
 from .search import normalize_for_search
@@ -46,6 +47,8 @@ class Business(models.Model):
     business_type = models.CharField(
         max_length=20, choices=BusinessType.choices, default=BusinessType.GENERIC
     )
+    # What customers look for (D129): set from the type when created, then chosen by the owner.
+    category = models.CharField(max_length=20, choices=CATEGORIES, blank=True)
     timezone = models.CharField(max_length=64, default="America/Lima")
     settings = models.JSONField(default=dict, blank=True, validators=[validate_settings])
     status = models.CharField(
@@ -88,6 +91,8 @@ class Business(models.Model):
         # A new business starts from its type's preset unless settings were given.
         if self._state.adding and not self.settings:
             self.settings = preset_settings(self.business_type)
+        if self._state.adding and not self.category:
+            self.category = DEFAULT_FOR_TYPE.get(self.business_type, "otros")
 
         self.search_name = normalize_for_search(self.name)
         # A save that names its fields must carry the search name along when the name is among them.
