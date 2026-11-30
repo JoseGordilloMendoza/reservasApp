@@ -99,6 +99,7 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "website",
             "maps_url",
             "house_rules",
+            "payment_methods",
             "business_type",
             "category",
             "timezone",
@@ -248,6 +249,7 @@ class BookingPublicSerializer(serializers.ModelSerializer):
         help_text="Whether they can say it now: a confirmed booking, in the day before it starts."
     )
     payment_instructions = serializers.CharField(source="business.payment_instructions")
+    payment_methods = serializers.JSONField(source="business.payment_methods", help_text="How the business gets paid (D132).")
     can_review = serializers.SerializerMethodField(
         help_text="Whether a review can be written or changed now: completed, booked with Google, within 30 days."
     )
@@ -259,6 +261,7 @@ class BookingPublicSerializer(serializers.ModelSerializer):
             "code",
             "payment_status",
             "payment_instructions",
+            "payment_methods",
             "status",
             "starts_at",
             "ends_at",

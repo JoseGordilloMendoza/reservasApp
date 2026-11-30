@@ -16,6 +16,7 @@ from apps.billing.services import standing
 from apps.bookings.models import Booking, BookingEvent, BookingStatus, PaymentMethod, PaymentStatus
 from apps.bookings.phone import InvalidPhone, normalize_phone
 from apps.businesses.categories import CATEGORIES
+from apps.businesses.payments import clean_payment_methods
 from apps.businesses.features import FEATURES
 from apps.businesses.links import clean_facebook, clean_instagram, clean_maps_url, clean_tiktok, clean_website
 from apps.businesses.models import Business
@@ -52,6 +53,7 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
             "accent",
             "listed",
             "payment_instructions",
+            "payment_methods",
             "features",
             "instagram",
             "facebook",
@@ -164,7 +166,22 @@ class BusinessUpdateSerializer(serializers.ModelSerializer):
             "house_rules",
             "settings",
             "category",
+            "payment_methods",
         ]
+
+    payment_methods = serializers.JSONField(
+        required=False,
+        help_text=(
+            'Yape, Plin, transfer and cash (D132): {"yape": {"phone", "holder"}, "plin": {...}, '
+            '"transfer": {"bank", "account", "cci", "holder"}, "cash": true}. A method without its data is dropped.'
+        ),
+    )
+
+    def validate_payment_methods(self, value):
+        try:
+            return clean_payment_methods(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.message_dict if hasattr(error, "error_dict") else error.messages)
 
     category = serializers.ChoiceField(
         choices=CATEGORIES,

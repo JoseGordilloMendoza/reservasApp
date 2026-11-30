@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 
 from apps.bookings.codes import pretty
+from apps.businesses.payments import payment_text
 
 WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MONTHS = [
@@ -68,8 +69,10 @@ def _customer_mail(booking, intro, *, token=None, closing="", payment=False):
     parts = [f"Hola {booking.customer.name},", intro, _details(booking)]
     if payment:
         parts.append("Al llegar, muestra tu código o di tu nombre.")
-        if business.payment_instructions:
-            parts.append(f"Cómo pagar:\n{business.payment_instructions}")
+        # The methods in order (D132) and the owner's own words, together.
+        how = payment_text(business.payment_methods, business.payment_instructions)
+        if how:
+            parts.append(f"Cómo pagar:\n{how}")
     if token:
         parts.append(
             "Aquí puedes ver tu reserva o cancelarla (guarda este correo, el enlace no se envía otra vez):\n"

@@ -58,6 +58,8 @@ class Business(models.Model):
     listed = models.BooleanField(default=True)
     # How a customer pays this business (a Yape number, an account). Shown on the booking, never used by the platform.
     payment_instructions = models.CharField(max_length=300, blank=True)
+    # Yape, Plin, transfer and cash, each with its data (D132); see payments.py.
+    payment_methods = models.JSONField(default=dict, blank=True)
     # What the place has, from the fixed list in features.py; shown as chips on the public page.
     features = models.JSONField(default=list, blank=True, validators=[validate_features])
     # Links the page shows, already cleaned by links.py (https only, on the right site).
