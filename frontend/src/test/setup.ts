@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { createElement, type ComponentType } from "react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 
+import { endSession } from "../lib/customerSession";
 import { clearSession } from "../lib/session";
 
 // The app loads each screen when it is first opened (React.lazy). Tests look for what a screen shows
@@ -41,6 +42,8 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
 beforeEach(() => {
   localStorage.clear();
   clearSession();
+  // Nobody is signed in as a customer unless a test says so (D130).
+  endSession();
   // The dev container defines a Google client id; tests decide for themselves.
   vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
 

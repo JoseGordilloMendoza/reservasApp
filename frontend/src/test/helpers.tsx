@@ -89,7 +89,7 @@ type Responder = Reply | ((init: RequestInit | undefined, query: URLSearchParams
  * Every call is recorded in `calls`.
  */
 export function mockApi(routes: Record<string, Responder>) {
-  const calls: { method: string; path: string; body: unknown }[] = [];
+  const calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[] = [];
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input).replace(/^\/api\/v1/, "");
@@ -97,7 +97,7 @@ export function mockApi(routes: Record<string, Responder>) {
     const method = init?.method ?? "GET";
     // A file goes as FormData; everything else is JSON text.
     const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ method, path, body });
+    calls.push({ method, path, body, headers: { ...(init?.headers as Record<string, string> | undefined) } });
 
     const route = routes[`${method} ${path}`];
     if (!route) return { ok: false, status: 404, text: async () => JSON.stringify({ code: "not_found", detail: "No existe" }) };
