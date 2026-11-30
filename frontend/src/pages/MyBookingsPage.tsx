@@ -58,7 +58,7 @@ function AccountBookings({ onLoaded }: { onLoaded: (bookings: AccountBooking[]) 
   ];
 
   return (
-    <ul className="grid gap-4">
+    <ul className="grid gap-4 md:grid-cols-2">
       {ordered.map((item) => (
         <li key={item.id}>
           <Link
@@ -119,7 +119,7 @@ export function MyBookingsPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-[40rem] gap-6 pt-4">
+    <div className="mx-auto grid max-w-[40rem] gap-6 pt-4 lg:max-w-[60rem]">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
         Mis reservas
       </h1>
@@ -163,7 +163,7 @@ export function MyBookingsPage() {
         <h2 className="font-display text-xl font-bold">Solo en este celular</h2>
       )}
 
-      <ul className="grid gap-4">
+      <ul className="grid gap-4 md:grid-cols-2">
         {entries.map(({ saved: item, booking, loading, gone }) => {
           const timeZone = item.timeZone ?? DEFAULT_TIME_ZONE;
           return (

@@ -130,9 +130,9 @@ function Poster({ business }: { business: PublicBusiness }) {
 
 function PageSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-12" aria-busy="true" aria-label="Cargando">
-      <Skeleton className="h-[320px] md:col-span-7" />
-      <Skeleton className="h-[420px] md:col-span-5" />
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12" aria-busy="true" aria-label="Cargando">
+      <Skeleton className="h-[320px] lg:col-span-7" />
+      <Skeleton className="h-[420px] lg:col-span-5" />
     </div>
   );
 }
@@ -190,13 +190,13 @@ export function BusinessPage() {
 
   return (
     // A column on a phone (a flex column, so the tabs can stay stuck while the whole page scrolls), a grid on a desk.
-    <div className="flex flex-col gap-8 pt-4 md:grid md:grid-cols-12 md:grid-rows-[auto_1fr] md:items-start md:gap-x-8 md:gap-y-10">
-      <div className="min-w-0 md:col-span-7">
+    <div className="flex flex-col gap-8 pt-4 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-10">
+      <div className="min-w-0 lg:col-span-7">
         <Poster business={business} />
       </div>
       {/* On a phone the sections are one under the other: tabs jump between them. On a desk they are in view. */}
       <SectionNav
-        className="-my-2 md:hidden"
+        className="-my-2 lg:hidden"
         sections={[
           { id: "reservar", label: business.accepting_bookings ? "Reservar" : "Reservas" },
           ...(hasPlaceDetails(business) ? [{ id: "sobre-el-lugar", label: "El lugar" }] : []),
@@ -205,7 +205,7 @@ export function BusinessPage() {
       />
       <motion.div
         id="reservar"
-        className="min-w-0 scroll-mt-20 md:col-span-5 md:row-span-2"
+        className="min-w-0 scroll-mt-20 lg:col-span-5 lg:row-span-2"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 140, damping: 20, delay: 0.08 }}
@@ -213,7 +213,7 @@ export function BusinessPage() {
         {business.accepting_bookings ? <BookingFlow business={business} /> : <NotAccepting business={business} />}
       </motion.div>
       {/* After the booking on a phone, so the way to book stays near the top; under the poster on a desk. */}
-      <div className="grid min-w-0 gap-8 md:col-span-7">
+      <div className="grid min-w-0 gap-8 lg:col-span-7">
         <PlaceDetails business={business} />
         <ReviewsSection business={business} />
       </div>

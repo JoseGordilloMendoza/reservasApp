@@ -1,4 +1,12 @@
-import { ArrowLeft, CheckCircle, Clock, Receipt, ShareNetwork, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  CheckCircle,
+  Clock,
+  Receipt,
+  ShareNetwork,
+  WarningCircle,
+  WhatsappLogo,
+} from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -53,12 +61,20 @@ export function TicketPage() {
 export function AccountTicketPage() {
   const { id = "" } = useParams();
   const account = useAccount();
-  if (!account) return <Navigate to={`/entrar?volver=/mis-reservas/${id}`} replace />;
+  if (!account)
+    return <Navigate to={`/entrar?volver=/mis-reservas/${id}`} replace />;
   return <TicketView bookingRef={accountRef(Number(id))} slug="" />;
 }
 
-function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string }) {
-  const fresh = (useLocation().state as { fresh?: boolean } | null)?.fresh === true;
+function TicketView({
+  bookingRef,
+  slug,
+}: {
+  bookingRef: BookingRef;
+  slug: string;
+}) {
+  const fresh =
+    (useLocation().state as { fresh?: boolean } | null)?.fresh === true;
   const queryClient = useQueryClient();
   const key = bookingKey(bookingRef);
 
@@ -102,7 +118,11 @@ function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string
 
   if (booking.isPending || (booking.isSuccess && business.isPending)) {
     return (
-      <div className="mx-auto grid max-w-[28rem] gap-6 pt-4" aria-busy="true" aria-label="Cargando">
+      <div
+        className="mx-auto grid max-w-[28rem] gap-6 pt-4"
+        aria-busy="true"
+        aria-label="Cargando"
+      >
         <Skeleton className="h-12" />
         <Skeleton className="h-[460px]" />
       </div>
@@ -110,11 +130,22 @@ function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string
   }
 
   if (booking.isError) {
-    const missing = booking.error instanceof ApiError && booking.error.status === 404;
+    const missing =
+      booking.error instanceof ApiError && booking.error.status === 404;
     return (
       <NotFoundPage
-        title={missing ? "No encontramos esta reserva" : "No pudimos cargar tu reserva"}
-        hint={missing ? "Revisa que el link esté completo." : booking.error instanceof Error ? booking.error.message : undefined}
+        title={
+          missing
+            ? "No encontramos esta reserva"
+            : "No pudimos cargar tu reserva"
+        }
+        hint={
+          missing
+            ? "Revisa que el link esté completo."
+            : booking.error instanceof Error
+              ? booking.error.message
+              : undefined
+        }
       />
     );
   }
@@ -132,127 +163,204 @@ function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string
   const live = data.status === "pending" || data.status === "confirmed";
   const cancelError = cancel.error instanceof ApiError ? cancel.error : null;
   // The receipt goes to the business while something is owed and there is something to pay (D124).
-  const owes = data.payment_status !== "paid" && (Boolean(data.price) || Boolean(data.payment_instructions) || hasMethods(data.payment_methods));
-  const receipt = live && owes && business.data ? receiptLink(data, business.data.whatsapp, timeZone) : null;
+  const owes =
+    data.payment_status !== "paid" &&
+    (Boolean(data.price) ||
+      Boolean(data.payment_instructions) ||
+      hasMethods(data.payment_methods));
+  const receipt =
+    live && owes && business.data
+      ? receiptLink(data, business.data.whatsapp, timeZone)
+      : null;
   const share = live ? shareLink(data, timeZone, window.location.origin) : null;
 
   return (
-    <div className="mx-auto grid max-w-[28rem] gap-6 pt-4">
-      <Link to={`/${data.business.slug}`} className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
-        <ArrowLeft aria-hidden="true" />
-        {data.business.name}
-      </Link>
+    // One column on a phone, the ticket kept narrow like a real one; on a computer, what to do sits beside it.
+    <div className="mx-auto grid max-w-[28rem] gap-6 pt-4 lg:max-w-[62rem] lg:grid-cols-[28rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+      <div className="grid gap-6">
+        <Link
+          to={`/${data.business.slug}`}
+          className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
+        >
+          <ArrowLeft aria-hidden="true" />
+          {data.business.name}
+        </Link>
 
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-        {STATUS_HEADLINE[data.status]}
-      </h1>
+        <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
+          {STATUS_HEADLINE[data.status]}
+        </h1>
 
-      <motion.div
-        initial={fresh ? { opacity: 0, y: -60, rotate: -3 } : false}
-        animate={{ opacity: 1, y: 0, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 160, damping: 14, delay: 0.1 }}
-      >
-        <Ticket booking={data} timeZone={timeZone} logo={business.data?.logo_url} />
-      </motion.div>
+        <motion.div
+          initial={fresh ? { opacity: 0, y: -60, rotate: -3 } : false}
+          animate={{ opacity: 1, y: 0, rotate: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 160,
+            damping: 14,
+            delay: 0.1,
+          }}
+        >
+          <Ticket
+            booking={data}
+            timeZone={timeZone}
+            logo={business.data?.logo_url}
+          />
+        </motion.div>
+      </div>
 
-      <p className="flex items-start gap-3 text-lg leading-snug" role="status">
-        {data.status === "pending" && <Clock aria-hidden="true" className="mt-1 shrink-0" size={22} />}
-        {note}
-      </p>
-
-      {/* After a visit, telling how it went is what is left to do: it comes first. */}
-      <ReviewBox booking={data} bookingRef={bookingRef} />
-
-      {data.status === "confirmed" && data.attendance_confirmed && (
-        <p role="status" className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 text-lg font-semibold">
-          <CheckCircle aria-hidden="true" className="mt-0.5 shrink-0" size={24} weight="bold" />
-          Avisaste que vas. {data.business.name} te espera a las {formatTime(data.starts_at, timeZone)}.
+      <div className="grid content-start gap-6 lg:pt-[6.5rem]">
+        <p
+          className="flex items-start gap-3 text-lg leading-snug"
+          role="status"
+        >
+          {data.status === "pending" && (
+            <Clock aria-hidden="true" className="mt-1 shrink-0" size={22} />
+          )}
+          {note}
         </p>
-      )}
 
-      <div className="grid gap-3">
-        {data.can_confirm_attendance && !data.attendance_confirmed && (
-          <Button onClick={() => attend.mutate()} disabled={attend.isPending}>
-            <CheckCircle aria-hidden="true" />
-            {attend.isPending ? "Avisando" : "Confirmo que voy"}
-          </Button>
-        )}
+        {/* After a visit, telling how it went is what is left to do: it comes first. */}
+        <ReviewBox booking={data} bookingRef={bookingRef} />
 
-        {chat && (
-          <ButtonLink href={chat} target="_blank" rel="noreferrer" variant={data.status === "pending" ? "primary" : "plain"}>
-            <WhatsappLogo aria-hidden="true" />
-            Avisar por WhatsApp
-          </ButtonLink>
-        )}
-
-        {receipt && (
-          <div className="grid gap-1.5">
-            <ButtonLink href={receipt} target="_blank" rel="noreferrer" variant="plain">
-              <Receipt aria-hidden="true" />
-              Enviar comprobante
-            </ButtonLink>
-            <p className="text-center text-sm text-muted">Se abre WhatsApp con el mensaje listo. Adjunta ahí la foto de tu comprobante.</p>
-          </div>
-        )}
-
-        {share && (
-          <ButtonLink href={share} target="_blank" rel="noreferrer" variant="plain">
-            <ShareNetwork aria-hidden="true" />
-            Compartir por WhatsApp
-          </ButtonLink>
-        )}
-
-        {live && data.can_cancel && !confirming && (
-          <Button variant="plain" onClick={() => setConfirming(true)}>
-            Cancelar reserva
-          </Button>
-        )}
-
-        {live && !data.can_cancel && data.status === "confirmed" && (
-          <p className="rounded-box border border-dashed border-edge p-4 text-sm">
-            Ya pasó el plazo para cancelar por aquí. Si no puedes ir, avísale al negocio por WhatsApp.
+        {data.status === "confirmed" && data.attendance_confirmed && (
+          <p
+            role="status"
+            className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 text-lg font-semibold"
+          >
+            <CheckCircle
+              aria-hidden="true"
+              className="mt-0.5 shrink-0"
+              size={24}
+              weight="bold"
+            />
+            Avisaste que vas. {data.business.name} te espera a las{" "}
+            {formatTime(data.starts_at, timeZone)}.
           </p>
         )}
 
-        {!live && (
-          <Link to={`/${data.business.slug}`} className={buttonClass("primary")}>
-            Reservar de nuevo
+        <div className="grid gap-3">
+          {data.can_confirm_attendance && !data.attendance_confirmed && (
+            <Button onClick={() => attend.mutate()} disabled={attend.isPending}>
+              <CheckCircle aria-hidden="true" />
+              {attend.isPending ? "Avisando" : "Confirmo que voy"}
+            </Button>
+          )}
+
+          {chat && (
+            <ButtonLink
+              href={chat}
+              target="_blank"
+              rel="noreferrer"
+              variant={data.status === "pending" ? "primary" : "plain"}
+            >
+              <WhatsappLogo aria-hidden="true" />
+              Avisar por WhatsApp
+            </ButtonLink>
+          )}
+
+          {receipt && (
+            <div className="grid gap-1.5">
+              <ButtonLink
+                href={receipt}
+                target="_blank"
+                rel="noreferrer"
+                variant="plain"
+              >
+                <Receipt aria-hidden="true" />
+                Enviar comprobante
+              </ButtonLink>
+              <p className="text-center text-sm text-muted">
+                Se abre WhatsApp con el mensaje listo. Adjunta ahí la foto de tu
+                comprobante.
+              </p>
+            </div>
+          )}
+
+          {share && (
+            <ButtonLink
+              href={share}
+              target="_blank"
+              rel="noreferrer"
+              variant="plain"
+            >
+              <ShareNetwork aria-hidden="true" />
+              Compartir por WhatsApp
+            </ButtonLink>
+          )}
+
+          {live && data.can_cancel && !confirming && (
+            <Button variant="plain" onClick={() => setConfirming(true)}>
+              Cancelar reserva
+            </Button>
+          )}
+
+          {live && !data.can_cancel && data.status === "confirmed" && (
+            <p className="rounded-box border border-dashed border-edge p-4 text-sm">
+              Ya pasó el plazo para cancelar por aquí. Si no puedes ir, avísale
+              al negocio por WhatsApp.
+            </p>
+          )}
+
+          {!live && (
+            <Link
+              to={`/${data.business.slug}`}
+              className={buttonClass("primary")}
+            >
+              Reservar de nuevo
+            </Link>
+          )}
+
+          <Link
+            to="/mis-reservas"
+            className="mx-auto inline-flex min-h-[44px] items-center font-display font-bold underline decoration-2 underline-offset-4"
+          >
+            Ver mis reservas
           </Link>
+        </div>
+
+        {confirming && (
+          <Box className="grid gap-4 p-5">
+            <p className="font-display text-xl font-bold leading-tight">
+              ¿Cancelar esta reserva?
+            </p>
+            <p className="text-muted">
+              El horario se libera para otra persona.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                variant="ink"
+                onClick={() => cancel.mutate()}
+                disabled={cancel.isPending}
+              >
+                Sí, cancelar
+              </Button>
+              <Button variant="plain" onClick={() => setConfirming(false)}>
+                Mantenerla
+              </Button>
+            </div>
+          </Box>
         )}
 
-        <Link to="/mis-reservas" className="mx-auto inline-flex min-h-[44px] items-center font-display font-bold underline decoration-2 underline-offset-4">
-          Ver mis reservas
-        </Link>
+        {attend.error && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger"
+          >
+            <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
+            {attend.error.message}
+          </p>
+        )}
+
+        {cancelError && (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger"
+          >
+            <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
+            {cancelError.message}
+          </p>
+        )}
       </div>
-
-      {confirming && (
-        <Box className="grid gap-4 p-5">
-          <p className="font-display text-xl font-bold leading-tight">¿Cancelar esta reserva?</p>
-          <p className="text-muted">El horario se libera para otra persona.</p>
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="ink" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
-              Sí, cancelar
-            </Button>
-            <Button variant="plain" onClick={() => setConfirming(false)}>
-              Mantenerla
-            </Button>
-          </div>
-        </Box>
-      )}
-
-      {attend.error && (
-        <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
-          <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
-          {attend.error.message}
-        </p>
-      )}
-
-      {cancelError && (
-        <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
-          <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
-          {cancelError.message}
-        </p>
-      )}
     </div>
   );
 }

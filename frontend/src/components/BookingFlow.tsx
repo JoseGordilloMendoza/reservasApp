@@ -389,7 +389,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           </p>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 md:static md:border-0 md:bg-transparent md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
           <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
             <p className="min-w-0 text-sm leading-tight">
               {slot ? (
@@ -403,7 +403,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 <span className="text-muted">Elige un horario para continuar.</span>
               )}
             </p>
-            <Button type="submit" disabled={!slot || create.isPending} className="md:min-w-[200px]">
+            <Button type="submit" disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
               {create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar"}
             </Button>
           </div>

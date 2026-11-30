@@ -54,11 +54,11 @@ export function Layout() {
           </nav>
         </header>
 
-        <main className="flex-1 pb-28 md:pb-16">
+        <main className="flex-1 pb-28 lg:pb-16">
           <Outlet />
         </main>
 
-        <footer className="pb-24 pt-6 text-sm text-muted md:pb-8">
+        <footer className="pb-24 pt-6 text-sm text-muted lg:pb-8">
           Reservas hechas con <span className="font-bold text-text">{BRAND}</span>
           {" · "}
           <Link to="/panel/entrar" className="font-semibold underline decoration-2 underline-offset-4">

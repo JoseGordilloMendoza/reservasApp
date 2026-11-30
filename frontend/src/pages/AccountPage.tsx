@@ -24,8 +24,8 @@ export function AccountPage() {
   if (!account) return <Navigate to="/entrar?volver=/mi-cuenta" replace />;
 
   return (
-    <div className="mx-auto grid max-w-[28rem] gap-6 pt-4">
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Mi cuenta</h1>
+    <div className="mx-auto grid max-w-[28rem] gap-6 pt-4 lg:max-w-[60rem] lg:grid-cols-2 lg:items-start">
+      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl lg:col-span-2">Mi cuenta</h1>
 
       <Box className="grid gap-4 p-6">
         <p className="flex items-center gap-3">
