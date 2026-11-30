@@ -1,3 +1,5 @@
+import { endSession, sessionToken } from "./customerSession";
+
 export const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "/api/v1";
 
 /** A failed API call. `code` is stable; `detail` is already in Spanish when it comes from a rule. */
@@ -37,10 +39,16 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   // A file goes as multipart: the browser writes that Content-Type itself, with the boundary it chose.
   const isUpload = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  // The customer's session goes with every call of the public site, never to the panel (D130).
+  const session = path.startsWith("/public/") ? sessionToken() : null;
   try {
     response = await fetch(`${BASE}${path}`, {
       ...init,
-      headers: { ...(isUpload ? {} : { "Content-Type": "application/json" }), ...init?.headers },
+      headers: {
+        ...(isUpload ? {} : { "Content-Type": "application/json" }),
+        ...(session ? { "X-Customer-Session": session } : {}),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ApiError(0, "network", "No hay conexión. Revisa tu internet e inténtalo otra vez.");
@@ -57,6 +65,8 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (response.ok) return body as T;
 
   const data = (body ?? {}) as { code?: string; detail?: string };
+  // The session expired or is no longer valid: the person is simply signed out.
+  if (data.code === "not_signed_in" && session) endSession();
   if (response.status === 429) {
     throw new ApiError(429, "throttled", "Hiciste muchos intentos seguidos. Espera un momento.");
   }

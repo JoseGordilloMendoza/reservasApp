@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { ApiError, api } from "./api";
+import { bookingKey } from "./bookingRef";
+import type { BookingRef } from "./bookingRef";
 import { MIN_LETTERS } from "./search";
 import type { Accent } from "./types";
 
@@ -58,10 +60,10 @@ export function useAvailability(
   });
 }
 
-export function useBooking(token: string) {
+export function useBooking(ref: BookingRef) {
   return useQuery({
-    queryKey: ["booking", token],
-    queryFn: () => api.booking(token),
+    queryKey: bookingKey(ref),
+    queryFn: () => api.bookingAt(ref),
     // A pending booking is waiting for the business, so keep checking while it is open.
     refetchInterval: (query) => (query.state.data?.status === "pending" ? 30_000 : false),
   });

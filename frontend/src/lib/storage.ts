@@ -5,6 +5,8 @@ const KEY = "separa.bookings.v1";
 export interface SavedBooking {
   slug: string;
   token: string;
+  /** Its code, so a booking already listed from the account is not shown twice (D130). */
+  code?: string;
   businessName: string;
   /** Timezone of the business, so the saved list can show local times. */
   timeZone?: string;

@@ -1,6 +1,10 @@
+import { bookingPath } from "./bookingRef";
+import type { BookingRef } from "./bookingRef";
+import type { Account } from "./customerSession";
 import { ApiError, flattenFieldErrors, request } from "./http";
 import type {
   Availability,
+  AccountBooking,
   BookingDetails,
   BusinessReviews,
   CreatedBooking,
@@ -42,6 +46,40 @@ export const api = {
     request<BookingDetails>(`/public/bookings/${encodeURIComponent(token)}/cancel/`, {
       method: "POST",
     }),
+
+  /** A booking and its actions, reached by its link or by the session (D130). */
+  bookingAt: (ref: BookingRef) => request<BookingDetails>(bookingPath(ref)),
+
+  confirmAttendanceAt: (ref: BookingRef) =>
+    request<BookingDetails>(`${bookingPath(ref)}attendance/`, { method: "POST" }),
+
+  cancelBookingAt: (ref: BookingRef) => request<BookingDetails>(`${bookingPath(ref)}cancel/`, { method: "POST" }),
+
+  /** Signed in, the account already proved who it is: no Google token is needed (D130). */
+  writeReviewAt: (ref: BookingRef, review: { google_credential?: string; rating: number; comment: string }) =>
+    request<BookingDetails>(`${bookingPath(ref)}review/`, { method: "PUT", body: JSON.stringify(review) }),
+
+  deleteReviewAt: (ref: BookingRef, googleCredential?: string) =>
+    request<BookingDetails>(`${bookingPath(ref)}review/`, {
+      method: "DELETE",
+      body: JSON.stringify(googleCredential ? { google_credential: googleCredential } : {}),
+    }),
+
+  signIn: (googleCredential: string) =>
+    request<{ token: string; account: Account }>("/public/me/session/", {
+      method: "POST",
+      body: JSON.stringify({ google_credential: googleCredential }),
+    }),
+
+  account: () => request<Account>("/public/me/"),
+
+  updateAccount: (changes: { name?: string; phone?: string }) =>
+    request<Account>("/public/me/", { method: "PATCH", body: JSON.stringify(changes) }),
+
+  setFavorites: (slugs: string[]) =>
+    request<Account>("/public/me/favorites/", { method: "PUT", body: JSON.stringify({ slugs }) }),
+
+  myBookings: () => request<AccountBooking[]>("/public/me/bookings/"),
 
   reviews: (slug: string) => request<BusinessReviews>(`/public/businesses/${slug}/reviews/`),
 

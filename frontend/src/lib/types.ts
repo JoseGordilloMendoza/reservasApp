@@ -162,3 +162,16 @@ export interface ReviewsSummary {
 export interface BusinessReviews extends ReviewsSummary {
   results: PublicReview[];
 }
+
+/** One booking of the signed-in customer, from any business (D130); it opens by its id. */
+export interface AccountBooking {
+  id: number;
+  code: string;
+  status: BookingStatus;
+  starts_at: string;
+  ends_at: string;
+  business: { name: string; slug: string; address: string; maps_url: string; house_rules: string };
+  service: { id: number; name: string };
+  resource: { id: number; name: string };
+  timezone: string;
+}
