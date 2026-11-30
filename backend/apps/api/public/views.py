@@ -16,6 +16,9 @@ from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.search import normalize_for_search
 from apps.reviews import services as reviews
+from apps.customers import session as customer_session
+from apps.customers.models import CustomerAccount
+from apps.bookings.models import Booking
 from apps.bookings import services
 from apps.businesses.models import Business
 from apps.catalog.models import Resource, Service
@@ -141,6 +144,9 @@ class CreateBookingView(PublicAPIView):
                     raise GoogleEmailNotVerified()
             except GoogleSignInError as error:
                 return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
+        else:
+            # Signed in on the site (D130): the account already proved its Google identity.
+            identity = account_identity(customer_session.account_of(request))
 
         try:
             booking, token = services.create_booking(
@@ -161,7 +167,16 @@ class CreateBookingView(PublicAPIView):
         return Response(s.BookingCreatedSerializer(booking).data, status=status.HTTP_201_CREATED)
 
 
+def account_identity(account):
+    """The Google identity an account proved when it signed in, as booking and reviews expect it."""
+    if account is None:
+        return None
+    return {"sub": account.google_sub, "email": account.email, "email_verified": True}
+
+
 class ManagedBookingView(PublicAPIView):
+    """A booking reached through the secret link of its ticket. AccountBookingMixin reaches it by the session."""
+
     throttle_scope = "public_manage"
 
     def booking_or_404(self, token):
@@ -169,6 +184,18 @@ class ManagedBookingView(PublicAPIView):
         if booking is None:
             return None
         return services.refresh_if_stale(booking)
+
+    def reload(self, token):
+        return services.find_booking_by_token(token)
+
+    def identity(self, request, credential):
+        """Who is asking, for what needs the Google account of the booking: checked with Google now."""
+        if not credential:
+            raise GoogleSignInError("Entra con Google para continuar.")
+        identity = verify_google_credential(credential)
+        if identity.get("email_verified") is not True:
+            raise GoogleEmailNotVerified()
+        return identity
 
 
 class BookingDetailView(ManagedBookingView):
@@ -204,7 +231,7 @@ class CancelBookingView(ManagedBookingView):
             booking = services.cancel_booking_by_customer(booking, now=timezone.now())
         except services.BookingError as error:
             return error_response(error)
-        booking = services.find_booking_by_token(token)
+        booking = self.reload(token)
         return Response(s.BookingPublicSerializer(booking).data)
 
 
@@ -230,7 +257,7 @@ class ConfirmAttendanceView(ManagedBookingView):
             services.confirm_attendance(booking, now=timezone.now())
         except services.BookingError as error:
             return error_response(error)
-        booking = services.find_booking_by_token(token)
+        booking = self.reload(token)
         return Response(s.BookingPublicSerializer(booking).data)
 
 
@@ -330,12 +357,6 @@ class BusinessReviewsView(PublicAPIView):
 class BookingReviewView(ManagedBookingView):
     """The review of one booking, written from its ticket by the Google account that made it (RN-99)."""
 
-    def _identity(self, credential):
-        identity = verify_google_credential(credential)
-        if identity.get("email_verified") is not True:
-            raise GoogleEmailNotVerified()
-        return identity
-
     @extend_schema(
         summary="Write or change the review of a booking",
         description=(
@@ -352,7 +373,7 @@ class BookingReviewView(ManagedBookingView):
         body = s.WriteReviewSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         try:
-            identity = self._identity(body.validated_data["google_credential"])
+            identity = self.identity(request, body.validated_data.get("google_credential"))
             reviews.save_review(
                 booking,
                 identity,
@@ -364,8 +385,7 @@ class BookingReviewView(ManagedBookingView):
             return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
         except reviews.ReviewError as error:
             return Response({"code": error.code, "detail": error.message}, status=error.status)
-        booking.refresh_from_db()
-        return Response(s.BookingPublicSerializer(services.find_booking_by_token(token)).data)
+        return Response(s.BookingPublicSerializer(self.reload(token)).data)
 
     @extend_schema(
         summary="Remove the review of a booking",
@@ -380,9 +400,156 @@ class BookingReviewView(ManagedBookingView):
         body = s.DeleteReviewSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         try:
-            reviews.delete_review(booking, self._identity(body.validated_data["google_credential"]))
+            reviews.delete_review(booking, self.identity(request, body.validated_data.get("google_credential")))
         except GoogleSignInError as error:
             return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
         except reviews.ReviewError as error:
             return Response({"code": error.code, "detail": error.message}, status=error.status)
-        return Response(s.BookingPublicSerializer(services.find_booking_by_token(token)).data)
+        return Response(s.BookingPublicSerializer(self.reload(token)).data)
+
+
+# --- the customer's account (D130) ---------------------------------------------------
+
+NOT_SIGNED_IN = {"code": "not_signed_in", "detail": "Entra con Google para ver tu cuenta."}
+
+
+class SignInView(PublicAPIView):
+    throttle_scope = "public_manage"
+
+    @extend_schema(
+        summary="Sign in as a customer",
+        description=(
+            "Checks the Google token and returns a session of the public site, apart from the panel's, with the "
+            "account. The account is created the first time."
+        ),
+        request=s.SignInSerializer,
+        responses={200: s.CustomerSessionSerializer, 400: s.ErrorSerializer},
+    )
+    def post(self, request):
+        body = s.SignInSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            identity = verify_google_credential(body.validated_data["google_credential"])
+            if identity.get("email_verified") is not True:
+                raise GoogleEmailNotVerified()
+        except GoogleSignInError as error:
+            return Response({"code": error.code, "detail": error.message}, status=status.HTTP_400_BAD_REQUEST)
+
+        account, _ = CustomerAccount.objects.get_or_create(google_sub=identity["sub"])
+        account.email = identity.get("email", "")
+        # The name Google gives is a start; once the person changes it, theirs stays.
+        if not account.name:
+            account.name = (identity.get("name") or "").strip()[:120]
+        account.last_seen_at = timezone.now()
+        account.save()
+        return Response(s.CustomerSessionSerializer({"token": customer_session.issue(account), "account": account}).data)
+
+
+class AccountView(PublicAPIView):
+    throttle_scope = "public_manage"
+
+    @extend_schema(summary="Your account", responses={200: s.AccountSerializer, 401: s.ErrorSerializer})
+    def get(self, request):
+        account = customer_session.account_of(request)
+        if account is None:
+            return Response(NOT_SIGNED_IN, status=status.HTTP_401_UNAUTHORIZED)
+        return Response(s.AccountSerializer(account).data)
+
+    @extend_schema(
+        summary="Change the data remembered for your bookings",
+        request=s.AccountUpdateSerializer,
+        responses={200: s.AccountSerializer, 400: OpenApiResponse(description="Invalid data."), 401: s.ErrorSerializer},
+    )
+    def patch(self, request):
+        account = customer_session.account_of(request)
+        if account is None:
+            return Response(NOT_SIGNED_IN, status=status.HTTP_401_UNAUTHORIZED)
+        body = s.AccountUpdateSerializer(data=request.data, partial=True)
+        body.is_valid(raise_exception=True)
+        for field, value in body.validated_data.items():
+            setattr(account, field, value)
+        account.save()
+        return Response(s.AccountSerializer(account).data)
+
+
+class AccountFavoritesView(PublicAPIView):
+    throttle_scope = "public_manage"
+
+    @extend_schema(
+        summary="Replace your saved businesses",
+        description="All of them, newest first, at most 30. Unknown links are dropped.",
+        request=s.FavoritesUpdateSerializer,
+        responses={200: s.AccountSerializer, 401: s.ErrorSerializer},
+    )
+    def put(self, request):
+        account = customer_session.account_of(request)
+        if account is None:
+            return Response(NOT_SIGNED_IN, status=status.HTTP_401_UNAUTHORIZED)
+        body = s.FavoritesUpdateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        account.favorites = body.validated_data["slugs"]
+        account.save(update_fields=["favorites"])
+        return Response(s.AccountSerializer(account).data)
+
+
+def account_bookings(account):
+    """The bookings made with this account's Google identity, at any business (D130)."""
+    return Booking.objects.filter(customer__google_sub=account.google_sub, verified=True).select_related(
+        "business", "resource", "service", "customer"
+    )
+
+
+class AccountBookingsView(PublicAPIView):
+    throttle_scope = "public_manage"
+
+    @extend_schema(
+        summary="Your bookings",
+        description="The bookings you made signed in with Google, at any business, the latest first (up to 100).",
+        responses={200: s.AccountBookingSerializer(many=True), 401: s.ErrorSerializer},
+    )
+    def get(self, request):
+        account = customer_session.account_of(request)
+        if account is None:
+            return Response(NOT_SIGNED_IN, status=status.HTTP_401_UNAUTHORIZED)
+        bookings = account_bookings(account).order_by("-starts_at")[:100]
+        return Response(s.AccountBookingSerializer(bookings, many=True).data)
+
+
+class AccountBookingMixin:
+    """Reaches a booking by its id with the session, instead of the ticket's secret link.
+
+    The `token` in the address is the booking id here. The Google identity is the account's, proven when it
+    signed in, so a review needs no new Google token.
+    """
+
+    def _account(self):
+        return customer_session.account_of(self.request)
+
+    def booking_or_404(self, token):
+        account = self._account()
+        if account is None:
+            return None
+        booking = account_bookings(account).filter(pk=token).first()
+        return services.refresh_if_stale(booking) if booking else None
+
+    def reload(self, token):
+        return account_bookings(self._account()).get(pk=token)
+
+    def identity(self, request, credential):
+        return account_identity(self._account())
+
+
+class AccountBookingDetailView(AccountBookingMixin, BookingDetailView):
+    pass
+
+
+class AccountCancelBookingView(AccountBookingMixin, CancelBookingView):
+    pass
+
+
+class AccountConfirmAttendanceView(AccountBookingMixin, ConfirmAttendanceView):
+    pass
+
+
+class AccountBookingReviewView(AccountBookingMixin, BookingReviewView):
+    pass

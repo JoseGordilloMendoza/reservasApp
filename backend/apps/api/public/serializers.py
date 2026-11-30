@@ -320,7 +320,9 @@ class BusinessReviewsSerializer(ReviewsSummarySerializer):
 
 
 class WriteReviewSerializer(serializers.Serializer):
-    google_credential = serializers.CharField(help_text="The ID token of the Google account the booking was made with.")
+    google_credential = serializers.CharField(
+        required=False, help_text="The ID token of the Google account the booking was made with. Not needed signed in."
+    )
     rating = serializers.IntegerField(min_value=1, max_value=5)
     comment = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
@@ -330,4 +332,80 @@ class WriteReviewSerializer(serializers.Serializer):
 
 
 class DeleteReviewSerializer(serializers.Serializer):
-    google_credential = serializers.CharField()
+    google_credential = serializers.CharField(required=False, help_text="Not needed signed in.")
+
+
+# --- the customer's account (D130) ---------------------------------------------------
+
+MAX_FAVORITES = 30
+
+
+class SignInSerializer(serializers.Serializer):
+    google_credential = serializers.CharField(help_text="The ID token Google gave the customer.")
+
+
+class FavoriteBusinessSerializer(LogoUrlMixin, serializers.ModelSerializer):
+    """A saved business, with what a list of favorites shows of it."""
+
+    class Meta:
+        model = Business
+        fields = ["slug", "name", "accent", "business_type", "category", "address", "logo_url"]
+
+
+class AccountSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    email = serializers.EmailField()
+    phone = serializers.CharField(help_text="The phone remembered for the next booking; empty when none.")
+    favorites = serializers.SerializerMethodField(help_text="The saved businesses, newest first.")
+
+    @extend_schema_field(FavoriteBusinessSerializer(many=True))
+    def get_favorites(self, account):
+        found = {business.slug: business for business in Business.objects.filter(slug__in=account.favorites)}
+        # In the order saved; a business that no longer exists is left out.
+        return FavoriteBusinessSerializer([found[slug] for slug in account.favorites if slug in found], many=True).data
+
+
+class CustomerSessionSerializer(serializers.Serializer):
+    token = serializers.CharField(help_text="Send it in the X-Customer-Session header. It lasts 30 days.")
+    account = AccountSerializer()
+
+
+class AccountUpdateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
+
+    def validate_name(self, value):
+        return " ".join(value.split())
+
+    def validate_phone(self, value):
+        if not value.strip():
+            return ""
+        try:
+            return normalize_phone(value)
+        except InvalidPhone as error:
+            raise serializers.ValidationError(str(error))
+
+
+class FavoritesUpdateSerializer(serializers.Serializer):
+    slugs = serializers.ListField(
+        child=serializers.SlugField(max_length=60), max_length=MAX_FAVORITES, help_text="All of them, newest first."
+    )
+
+    def validate_slugs(self, value):
+        # Once each, in the order given, only businesses that exist.
+        unique = list(dict.fromkeys(value))
+        existing = set(Business.objects.filter(slug__in=unique).values_list("slug", flat=True))
+        return [slug for slug in unique if slug in existing]
+
+
+class AccountBookingSerializer(serializers.ModelSerializer):
+    """One booking in "Mis reservas", opened by its id with the session."""
+
+    business = BusinessRefSerializer()
+    service = ServiceRefSerializer()
+    resource = ResourceRefSerializer()
+    timezone = serializers.CharField(source="business.timezone")
+
+    class Meta:
+        model = Booking
+        fields = ["id", "code", "status", "starts_at", "ends_at", "business", "service", "resource", "timezone"]
