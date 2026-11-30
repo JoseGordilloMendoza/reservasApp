@@ -177,7 +177,7 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOWED_ORIGINS = [
     origin.strip() for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()
 ]
-CORS_ALLOW_HEADERS = (*default_headers, "x-business")
+CORS_ALLOW_HEADERS = (*default_headers, "x-business", "x-customer-session")
 
 # OAuth client id of the web app, from Google Cloud Console. Empty disables Google sign-in.
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
