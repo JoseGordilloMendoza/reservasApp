@@ -177,6 +177,14 @@ La misma identidad que el panel del negocio, pero con la prioridad de quien admi
 - **Anchos:** una regla global da una columna que puede encogerse a toda cuadrícula sin columnas propias. Antes, una fila con texto que no se parte (`truncate`) ensanchaba la página más que el celular, y se corregía pantalla por pantalla; ahora se comprobaron 22 pantallas a 390 px exactos.
 - **Una página nueva abre arriba**, no donde estaba la anterior.
 
+## 10b. La cuenta del cliente (D130)
+
+- **"Entrar"** en la cabecera, junto a "Mis reservas"; con sesión, el nombre de pila lleva a **"Mi cuenta"**. En un celular angosto "Mis reservas" queda solo como ícono (el texto sigue para el lector de pantalla), para que entren los dos.
+- **`/entrar`**: "Con tu cuenta de Google, sin contraseña. Es opcional", para qué sirve en cinco líneas, el botón de Google, que lo guardado en el celular pasa a la cuenta y que al salir el celular queda como estaba, y abajo "¿Tienes un negocio? Entra a tu panel".
+- **"Mi cuenta"**: nombre, correo, celular recordado (con "Olvidar mi celular"), cuántos favoritos, "Ver mis reservas" y "Salir", que explica qué pasa al salir.
+- **"Mis reservas"** con sesión: primero "En tu cuenta" (de cualquier celular, abren en `/mis-reservas/{número}`) y luego "Solo en este celular" con los boletos que no están en la cuenta. Sin sesión, una invitación a entrar.
+- **Al reservar** con sesión: "Reservas con tu cuenta (correo). Tu reserva queda verificada", sin botón de Google, con los datos de la cuenta puestos y "Guardar mis datos en mi cuenta".
+
 ## 11. El inicio y su buscador
 
 > Desde D85 el negocio aparece por defecto, y desde D86 el inicio también lista negocios.

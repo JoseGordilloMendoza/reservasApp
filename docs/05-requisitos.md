@@ -67,7 +67,8 @@ Cada valor tiene un **valor por defecto de la plataforma**, se ajusta por negoci
 | CL-01 | Ver la página pública del negocio: datos, recursos y servicios | MVP |
 | CL-02 | Ver horarios disponibles por recurso y fecha | MVP |
 | CL-03 | Reservar indicando nombre y celular, sin cuenta | MVP |
-| CL-09 | Entrar con Google al reservar, para ser un cliente verificado (sin contraseña) | MVP (D97). Recuperar sus reservas en otro dispositivo: después |
+| CL-09 | Entrar con Google al reservar, para ser un cliente verificado (sin contraseña) | MVP (D97) |
+| CL-18 | Entrar con Google en el sitio (opcional) y ver sus reservas, favoritos y datos en cualquier dispositivo; salir deja el aparato como estaba | MVP (D130) |
 | CL-13 | Ver en la página del negocio qué tiene el lugar, cómo llegar, sus reglas y sus redes; y llevar la dirección y las reglas en el boleto | MVP (D111, D114) |
 | CL-14 | Guardar negocios en favoritos y verlos en el inicio, sin cuenta (en su celular) | MVP (D115) |
 | CL-15 | Recordar su nombre, celular y correo para no escribirlos en la siguiente reserva, y poder borrarlos | MVP (D116) |
