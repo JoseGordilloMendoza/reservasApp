@@ -19,6 +19,7 @@ import { DEFAULT_TIME_ZONE, saveBooking } from "../lib/storage";
 import { formatCode } from "../lib/payment";
 import { STATUS_HEADLINE } from "../lib/status";
 import { receiptLink, shareLink } from "../lib/ticketMessages";
+import { hasMethods } from "../lib/paymentMethods";
 import type { BookingDetails } from "../lib/types";
 import { whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
@@ -131,7 +132,7 @@ function TicketView({ bookingRef, slug }: { bookingRef: BookingRef; slug: string
   const live = data.status === "pending" || data.status === "confirmed";
   const cancelError = cancel.error instanceof ApiError ? cancel.error : null;
   // The receipt goes to the business while something is owed and there is something to pay (D124).
-  const owes = data.payment_status !== "paid" && (Boolean(data.price) || Boolean(data.payment_instructions));
+  const owes = data.payment_status !== "paid" && (Boolean(data.price) || Boolean(data.payment_instructions) || hasMethods(data.payment_methods));
   const receipt = live && owes && business.data ? receiptLink(data, business.data.whatsapp, timeZone) : null;
   const share = live ? shareLink(data, timeZone, window.location.origin) : null;
 

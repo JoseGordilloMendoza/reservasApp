@@ -1,8 +1,9 @@
-import { Clock, FacebookLogo, Globe, InstagramLogo, ListChecks, NavigationArrow, TiktokLogo } from "@phosphor-icons/react";
+import { Clock, FacebookLogo, Globe, InstagramLogo, ListChecks, NavigationArrow, TiktokLogo, Wallet } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
 import { featuresOf } from "../lib/features";
 import { WEEKDAYS, windowsText } from "../lib/hours";
+import { methodNames } from "../lib/paymentMethods";
 import { directionsLink, networksOf, rulesOf } from "../lib/places";
 import type { Network } from "../lib/places";
 import type { PublicBusiness } from "../lib/types";
@@ -72,6 +73,7 @@ const hasHours = (business: PublicBusiness) => (business.opening_hours ?? []).so
 export function hasPlaceDetails(business: PublicBusiness): boolean {
   return (
     hasHours(business) ||
+    methodNames(business.payment_methods).length > 0 ||
     featuresOf(business.features).length > 0 ||
     rulesOf(business.house_rules).length > 0 ||
     networksOf(business).length > 0 ||
@@ -113,6 +115,23 @@ export function PlaceDetails({ business }: { business: PublicBusiness }) {
           Cómo llegar
           {NEW_TAB}
         </a>
+      )}
+
+      {methodNames(business.payment_methods).length > 0 && (
+        <div className="grid gap-3">
+          <h3 className="flex items-center gap-2 font-display text-lg font-bold">
+            <Wallet aria-hidden="true" size={22} />
+            Formas de pago
+          </h3>
+          <ul className="flex flex-wrap gap-2">
+            {methodNames(business.payment_methods).map((name) => (
+              <li key={name} className={CHIP}>
+                {name}
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">Los datos para pagar te llegan con tu reserva.</p>
+        </div>
       )}
 
       {rules.length > 0 && (

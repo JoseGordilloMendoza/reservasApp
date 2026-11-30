@@ -1,9 +1,11 @@
 import { formatLongDate, formatTime } from "../lib/dates";
 import { formatDuration, formatPrice } from "../lib/format";
 import { formatCode } from "../lib/payment";
+import { hasMethods } from "../lib/paymentMethods";
 import { directionsLink, rulesOf } from "../lib/places";
 import { STATUS_LABEL } from "../lib/status";
 import type { BookingDetails, BookingStatus } from "../lib/types";
+import { PaymentMethodsCard } from "./PaymentMethodsCard";
 import { Picture } from "./Picture";
 
 /** Decorative bars derived from the code, like the stub of a real ticket. */
@@ -76,7 +78,7 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
   const price = formatPrice(booking.price);
   const dead = booking.status === "cancelled" || booking.status === "expired";
   // Whether paying is part of this booking at all: something registered, a price or a way to pay.
-  const showsPayment = !dead && (booking.payment_status !== "unpaid" || Boolean(price) || Boolean(booking.payment_instructions));
+  const showsPayment = !dead && (booking.payment_status !== "unpaid" || Boolean(price) || Boolean(booking.payment_instructions) || hasMethods(booking.payment_methods));
   const directions = directionsLink(booking.business);
   const rules = rulesOf(booking.business.house_rules);
 
@@ -179,11 +181,8 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
           </p>
         </div>
         <p className="text-sm text-muted">Al llegar, muestra este código o di tu nombre. No reemplaza un comprobante de pago.</p>
-        {booking.payment_instructions && booking.payment_status !== "paid" && !dead && (
-          <div className="rounded-box border border-dashed border-edge p-3">
-            <p className="font-display font-bold">Cómo pagar</p>
-            <p className="mt-1 whitespace-pre-line">{booking.payment_instructions}</p>
-          </div>
+        {booking.payment_status !== "paid" && !dead && (
+          <PaymentMethodsCard methods={booking.payment_methods} instructions={booking.payment_instructions} />
         )}
       </div>
     </article>
