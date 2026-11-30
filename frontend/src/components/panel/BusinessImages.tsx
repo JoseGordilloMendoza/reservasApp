@@ -68,7 +68,7 @@ function ImageSlot({ kind, url }: { kind: ImageKind; url: string | null }) {
   }
 
   return (
-    <div role="group" aria-labelledby={headingId} className="grid gap-3 rounded-box border border-edge bg-surface p-4">
+    <div role="group" aria-labelledby={headingId} className="grid gap-3 rounded-box border border-edge bg-paper p-4">
       <h3 id={headingId} className="font-display text-base font-bold">
         {text.title}
       </h3>
@@ -133,13 +133,18 @@ function ImageSlot({ kind, url }: { kind: ImageKind; url: string | null }) {
 /** The logo and the cover of the business page. Each one saves by itself, with no need for the form's button. */
 export function BusinessImages({ business }: { business: PanelBusiness }) {
   return (
-    <section aria-labelledby="imagenes" className="grid gap-3">
-      <h2 id="imagenes" className="font-display text-base font-bold">
-        Imágenes
-      </h2>
-      <p className="text-sm text-muted">JPG, PNG o WebP de hasta 8 MB. Las achicamos y les quitamos los datos de la cámara, como el lugar donde se tomó la foto.</p>
-      <ImageSlot kind="logo" url={business.logo_url} />
-      <ImageSlot kind="cover" url={business.cover_url} />
+    <section aria-labelledby="imagenes" className="grid gap-4 rounded-box border border-edge bg-surface p-4 shadow-card-sm sm:p-6">
+      <div className="grid gap-1">
+        <h2 id="imagenes" className="font-display text-xl font-bold leading-tight">
+          Imágenes
+        </h2>
+        <p className="text-sm text-muted">JPG, PNG o WebP de hasta 8 MB. Las achicamos y les quitamos los datos de la cámara, como el lugar donde se tomó la foto.</p>
+      </div>
+      {/* The cover is wide, so it gets the wider column when both fit side by side. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <ImageSlot kind="logo" url={business.logo_url} />
+        <ImageSlot kind="cover" url={business.cover_url} />
+      </div>
     </section>
   );
 }

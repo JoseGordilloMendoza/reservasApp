@@ -12,8 +12,14 @@ export interface PaymentForm {
 
 export function paymentForm(methods: PaymentMethods | undefined): PaymentForm {
   return {
-    yape: { phone: methods?.yape ? localPhone(methods.yape.phone) : "", holder: methods?.yape?.holder ?? "" },
-    plin: { phone: methods?.plin ? localPhone(methods.plin.phone) : "", holder: methods?.plin?.holder ?? "" },
+    yape: {
+      phone: methods?.yape ? localPhone(methods.yape.phone) : "",
+      holder: methods?.yape?.holder ?? "",
+    },
+    plin: {
+      phone: methods?.plin ? localPhone(methods.plin.phone) : "",
+      holder: methods?.plin?.holder ?? "",
+    },
     transfer: {
       bank: methods?.transfer?.bank ?? "",
       account: methods?.transfer?.account ?? "",
@@ -28,11 +34,20 @@ export function paymentForm(methods: PaymentMethods | undefined): PaymentForm {
 export function paymentInput(form: PaymentForm): PaymentMethods {
   const methods: PaymentMethods = {};
   for (const wallet of WALLETS) {
-    if (form[wallet].phone.trim()) methods[wallet] = { phone: form[wallet].phone.trim(), holder: form[wallet].holder.trim() };
+    if (form[wallet].phone.trim())
+      methods[wallet] = {
+        phone: form[wallet].phone.trim(),
+        holder: form[wallet].holder.trim(),
+      };
   }
   const { bank, account, cci, holder } = form.transfer;
   if (account.trim() || cci.trim()) {
-    methods.transfer = { bank: bank.trim(), account: account.trim(), cci: cci.trim(), holder: holder.trim() };
+    methods.transfer = {
+      bank: bank.trim(),
+      account: account.trim(),
+      cci: cci.trim(),
+      holder: holder.trim(),
+    };
   }
   if (form.cash) methods.cash = true;
   return methods;
@@ -45,47 +60,78 @@ interface Props {
   errors: Record<string, string>;
 }
 
-const error = (errors: Record<string, string>, path: string) => errors[`payment_methods.${path}`];
+const error = (errors: Record<string, string>, path: string) =>
+  errors[`payment_methods.${path}`];
 
 /** The ways a business gets paid, each in its own box (D132). What is left empty is simply not offered. */
 export function PaymentMethodsFields({ value, onChange, errors }: Props) {
-  const set = <K extends keyof PaymentForm>(key: K, changes: Partial<PaymentForm[K]> | boolean) =>
-    onChange({ ...value, [key]: typeof changes === "boolean" ? changes : { ...(value[key] as object), ...changes } });
+  const set = <K extends keyof PaymentForm>(
+    key: K,
+    changes: Partial<PaymentForm[K]> | boolean,
+  ) =>
+    onChange({
+      ...value,
+      [key]:
+        typeof changes === "boolean"
+          ? changes
+          : { ...(value[key] as object), ...changes },
+    });
 
   return (
     <fieldset className="grid gap-4">
-      <legend className="font-display text-base font-bold">Formas de pago</legend>
+      <legend className="font-display text-base font-bold">
+        Formas de pago
+      </legend>
       <p className="text-sm text-muted">
-        Llena solo las que usas. Tus clientes las ven en su boleto y en el correo, con un botón para copiar el número. La
-        plataforma no cobra: el pago es entre ustedes.
+        Llena solo las que usas. Tus clientes las ven en su boleto y en el
+        correo, con un botón para copiar el número. La plataforma no cobra: el
+        pago es entre ustedes.
       </p>
 
-      {WALLETS.map((wallet) => (
-        <div key={wallet} role="group" aria-label={WALLET_LABEL[wallet]} className="grid gap-3 rounded-box border border-edge p-3 sm:grid-cols-2">
-          <p aria-hidden="true" className="font-display font-bold sm:col-span-2">{WALLET_LABEL[wallet]}</p>
-          <Field
-            label={`Celular de ${WALLET_LABEL[wallet]}`}
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="987 654 321"
-            value={value[wallet].phone}
-            error={error(errors, `${wallet}.phone`)}
-            onChange={(event) => set(wallet, { phone: event.target.value })}
-          />
-          <Field
-            label={`A nombre de (${WALLET_LABEL[wallet]})`}
-            autoComplete="off"
-            placeholder="Rosa Quispe"
-            value={value[wallet].holder}
-            error={error(errors, `${wallet}.holder`)}
-            onChange={(event) => set(wallet, { holder: event.target.value })}
-          />
-        </div>
-      ))}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {WALLETS.map((wallet) => (
+          <div
+            key={wallet}
+            role="group"
+            aria-label={WALLET_LABEL[wallet]}
+            className="grid gap-3 rounded-box border border-edge p-3 sm:grid-cols-2"
+          >
+            <p
+              aria-hidden="true"
+              className="font-display font-bold sm:col-span-2"
+            >
+              {WALLET_LABEL[wallet]}
+            </p>
+            <Field
+              label={`Celular de ${WALLET_LABEL[wallet]}`}
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              placeholder="987 654 321"
+              value={value[wallet].phone}
+              error={error(errors, `${wallet}.phone`)}
+              onChange={(event) => set(wallet, { phone: event.target.value })}
+            />
+            <Field
+              label={`A nombre de (${WALLET_LABEL[wallet]})`}
+              autoComplete="off"
+              placeholder="Rosa Quispe"
+              value={value[wallet].holder}
+              error={error(errors, `${wallet}.holder`)}
+              onChange={(event) => set(wallet, { holder: event.target.value })}
+            />
+          </div>
+        ))}
+      </div>
 
-      <div role="group" aria-label="Transferencia" className="grid gap-3 rounded-box border border-edge p-3 sm:grid-cols-2">
-        <p aria-hidden="true" className="font-display font-bold sm:col-span-2">Transferencia bancaria</p>
+      <div
+        role="group"
+        aria-label="Transferencia"
+        className="grid gap-3 rounded-box border border-edge p-3 sm:grid-cols-2"
+      >
+        <p aria-hidden="true" className="font-display font-bold sm:col-span-2">
+          Transferencia bancaria
+        </p>
         <Field
           label="Banco"
           autoComplete="off"
@@ -120,7 +166,11 @@ export function PaymentMethodsFields({ value, onChange, errors }: Props) {
         />
       </div>
 
-      <CheckField label="Recibo efectivo en el local" checked={value.cash} onChange={(event) => set("cash", event.target.checked)} />
+      <CheckField
+        label="Recibo efectivo en el local"
+        checked={value.cash}
+        onChange={(event) => set("cash", event.target.checked)}
+      />
     </fieldset>
   );
 }
