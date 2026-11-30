@@ -184,14 +184,14 @@ function ScheduleScreen({ id }: { id: number }) {
   }
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Link to="/panel/ajustes/espacios" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Espacios
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Horario</h1>
       {resource && <p className="font-display text-xl font-bold">{resource.name}</p>}
-      <p className="text-muted">Los días y horas en que este espacio recibe reservas.</p>
+      <p className="max-w-[65ch] text-muted">Los días y horas en que este espacio recibe reservas.</p>
 
       {schedule.isError && (
         <div role="alert" className="grid gap-3 rounded-box border border-danger p-4">

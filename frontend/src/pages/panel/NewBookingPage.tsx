@@ -92,7 +92,7 @@ function Done({ booking, business, slug, timeZone, onAnother }: {
   }
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Reserva anotada</h1>
 
       <div className="grid gap-2 rounded-box border border-edge bg-surface p-5 text-text shadow-card">
@@ -160,7 +160,7 @@ export function NewBookingPage() {
 
   if (business.isPending || services.isPending || !timeZone || !business.data) {
     return (
-      <div className="grid max-w-[34rem] gap-4" aria-busy="true" aria-label="Cargando">
+      <div className="grid gap-4" aria-busy="true" aria-label="Cargando">
         <Skeleton className="h-12 w-64" />
         <Skeleton className="h-[420px]" />
       </div>
@@ -222,13 +222,13 @@ export function NewBookingPage() {
   }
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Link to="/panel" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Inicio
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Anotar reserva</h1>
-      <p className="text-muted">Para las que te piden por llamada o por WhatsApp. Queda confirmada al instante.</p>
+      <p className="max-w-[65ch] text-muted">Para las que te piden por llamada o por WhatsApp. Queda confirmada al instante.</p>
 
       {active.length === 0 ? (
         <p className="rounded-box border border-dashed border-edge p-5 font-display text-xl font-bold leading-tight">

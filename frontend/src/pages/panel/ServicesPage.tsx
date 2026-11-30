@@ -329,7 +329,7 @@ function NewService({
 
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)}>
+      <Button className="sm:justify-self-start sm:px-8" onClick={() => setOpen(true)}>
         <Plus aria-hidden="true" />
         Nuevo servicio
       </Button>
@@ -364,7 +364,7 @@ function SpaceGroup({ space, services, examples }: { space: PanelResource | null
         En {name}
         {space && !space.is_active && <span className="text-sm font-semibold text-muted">(espacio inactivo)</span>}
       </h2>
-      <ul className="grid gap-4">
+      <ul className="grid items-start gap-4 xl:grid-cols-2">
         {services.map((service) => (
           <ServiceRow key={service.id} service={service} examples={examples} />
         ))}
@@ -393,13 +393,13 @@ export function ServicesPage() {
   });
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Servicios</h1>
-      <p className="text-muted">
+      <p className="max-w-[65ch] text-muted">
         Un servicio es lo que tu cliente reserva: cómo se llama, cuánto dura y cuánto cuesta. Cada uno se atiende en un
         espacio; si lo ofreces en dos canchas, agrégalo en cada una.
       </p>

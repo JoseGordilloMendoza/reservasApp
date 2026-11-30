@@ -46,7 +46,7 @@ function StepCard({
       aria-current={here ? "step" : undefined}
       className={`grid content-start gap-2 rounded-box p-4 ${here ? "border-2 border-line bg-surface shadow-card-sm" : "border border-edge bg-paper"}`}
     >
-      <span className="flex items-center justify-between gap-2">
+      <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
@@ -146,7 +146,7 @@ export function SetupGuide({ current }: { current?: "spaces" | "services" }) {
         donde se atiende, según su{" "}
         <strong className="text-text">horario</strong>.
       </p>
-      <ol className="grid gap-3 sm:grid-cols-3">
+      <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 sm:[&>li:last-child]:col-span-2 xl:[&>li:last-child]:col-span-1">
         {steps.map((step) => (
           <StepCard
             key={step.key}
@@ -176,7 +176,7 @@ export function SetupGuide({ current }: { current?: "spaces" | "services" }) {
             <CheckCircle aria-hidden="true" weight="fill" />
             Todo listo: tus clientes ya pueden reservar.
           </p>
-          <details className="group grid gap-4">
+          <details className="group">
             <summary className="flex min-h-[44px] cursor-pointer items-center font-display font-bold underline decoration-2 underline-offset-4">
               Ver cómo funciona
             </summary>

@@ -105,7 +105,7 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
         </dl>
       )}
 
-      <div className="grid gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Link
           to={`/panel/ajustes/espacios/${space.id}/horario`}
           className={buttonClass(space.is_active && space.has_hours === false ? "primary" : "plain")}
@@ -142,27 +142,30 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
         </form>
       )}
 
-      {space.is_active ? (
-        <ConfirmAction
-          label="Desactivar"
-          question="¿Desactivar este espacio? Deja de recibir reservas, pero conservas su historial."
-          confirmLabel="Sí, desactivar"
-          busy={update.isPending}
-          onConfirm={() => update.mutate({ id: space.id, is_active: false })}
-        />
-      ) : (
-        <Button variant="plain" disabled={update.isPending} onClick={() => update.mutate({ id: space.id, is_active: true })}>
-          Activar
-        </Button>
-      )}
+      {/* The rarer actions side by side when there is room; each opens its own question below itself. */}
+      <div className="grid items-start gap-3 sm:grid-cols-2">
+        {space.is_active ? (
+          <ConfirmAction
+            label="Desactivar"
+            question="¿Desactivar este espacio? Deja de recibir reservas, pero conservas su historial."
+            confirmLabel="Sí, desactivar"
+            busy={update.isPending}
+            onConfirm={() => update.mutate({ id: space.id, is_active: false })}
+          />
+        ) : (
+          <Button variant="plain" disabled={update.isPending} onClick={() => update.mutate({ id: space.id, is_active: true })}>
+            Activar
+          </Button>
+        )}
 
-      <ConfirmAction
-        label="Eliminar"
-        question="¿Eliminar este espacio para siempre?"
-        confirmLabel="Sí, eliminar"
-        busy={remove.isPending}
-        onConfirm={() => remove.mutate(space.id)}
-      />
+        <ConfirmAction
+          label="Eliminar"
+          question="¿Eliminar este espacio para siempre?"
+          confirmLabel="Sí, eliminar"
+          busy={remove.isPending}
+          onConfirm={() => remove.mutate(space.id)}
+        />
+      </div>
       {remove.error && (
         <Problem
           message={
@@ -194,7 +197,7 @@ function NewSpace({ placeholder, hint }: { placeholder: string; hint: string }) 
 
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)}>
+      <Button className="sm:justify-self-start sm:px-8" onClick={() => setOpen(true)}>
         <Plus aria-hidden="true" />
         Nuevo espacio
       </Button>
@@ -234,13 +237,13 @@ export function SpacesPage() {
     (services.data?.results ?? []).filter((service) => service.resource.id === space.id && service.is_active);
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Espacios</h1>
-      <p className="text-muted">
+      <p className="max-w-[65ch] text-muted">
         Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Si
         tienes dos canchas, son dos espacios.
       </p>
@@ -275,7 +278,7 @@ export function SpacesPage() {
       )}
 
       {resources.isSuccess && resources.data.results.length > 0 && (
-        <ul className="grid gap-4">
+        <ul className="grid items-start gap-4 xl:grid-cols-2">
           {resources.data.results.map((space) => (
             <SpaceRow key={space.id} space={space} services={servicesOf(space)} />
           ))}

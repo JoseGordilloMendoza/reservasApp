@@ -47,7 +47,7 @@ export function PanelHome() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-10">
+    <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:items-start xl:gap-x-8 xl:[&>*:not(.half)]:col-span-2">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
         {first ? `Hola, ${first}` : "Hola"}
       </h1>
@@ -56,7 +56,7 @@ export function PanelHome() {
 
       <VerifyBooking timeZone={timeZone} />
 
-      <section aria-labelledby="por-confirmar" className="grid gap-4">
+      <section aria-labelledby="por-confirmar" className="half grid gap-4">
         <Heading id="por-confirmar" count={pending.data?.count}>
           Por confirmar
         </Heading>
@@ -80,7 +80,7 @@ export function PanelHome() {
         )}
       </section>
 
-      <section aria-labelledby="hoy" className="grid gap-4">
+      <section aria-labelledby="hoy" className="half grid gap-4">
         <Heading id="hoy">Hoy</Heading>
 
         {(today.isPending || !timeZone) && <ListSkeleton rows={3} />}

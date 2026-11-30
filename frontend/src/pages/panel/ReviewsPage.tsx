@@ -101,9 +101,9 @@ export function ReviewsPage() {
   const timeZone = business.data?.timezone ?? "America/Lima";
 
   return (
-    <div className="grid max-w-[40rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Reseñas</h1>
-      <p className="text-muted">
+      <p className="max-w-[65ch] text-muted">
         Solo dejan reseña quienes reservaron entrando con Google y ya fueron, una por reserva. Puedes responder cada una en
         público; no se pueden borrar. El promedio aparece en tu página desde 3 reseñas.
       </p>
@@ -133,7 +133,7 @@ export function ReviewsPage() {
       )}
 
       {reviews.isSuccess && reviews.data.results.length > 0 && (
-        <ul className="grid gap-4">
+        <ul className="grid items-start gap-4 xl:grid-cols-2">
           {reviews.data.results.map((review) => (
             <ReviewItem key={review.id} review={review} timeZone={timeZone} />
           ))}

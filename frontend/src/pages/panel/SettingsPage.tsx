@@ -54,7 +54,7 @@ export function SettingsPage() {
   const business = usePanelBusiness();
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Ajustes</h1>
       {business.data && <PublicLink slug={business.data.slug} />}
       <MenuList entries={SECTIONS} />

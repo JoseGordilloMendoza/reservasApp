@@ -30,7 +30,7 @@ function Done({ business, delivery, ownerName, onAnother }: { business: CreatedB
   }
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid max-w-3xl grid-cols-1 gap-6">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Negocio abierto</h1>
 
       <div className="grid gap-2 rounded-box border border-edge bg-surface p-5 text-text shadow-card">
@@ -174,7 +174,7 @@ export function NewBusinessPage() {
   }
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid max-w-3xl grid-cols-1 gap-6">
       <Link to="/plataforma/negocios" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Negocios

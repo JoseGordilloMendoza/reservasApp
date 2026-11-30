@@ -152,13 +152,13 @@ export function RulesSettingsPage() {
   const business = usePanelBusiness();
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Reglas de reserva</h1>
-      <p className="text-muted">Valen para todo tu negocio. Los cambios no afectan a las reservas que ya existen.</p>
+      <p className="max-w-[65ch] text-muted">Valen para todo tu negocio. Los cambios no afectan a las reservas que ya existen.</p>
 
       {business.isPending && (
         <div className="grid gap-4" aria-busy="true" aria-label="Cargando">

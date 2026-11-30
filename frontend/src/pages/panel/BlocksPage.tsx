@@ -188,9 +188,9 @@ export function BlocksPage() {
   const [last, setLast] = useState<CreatedBlock | null>(null);
 
   return (
-    <div className="grid max-w-[34rem] grid-cols-1 gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Bloqueos</h1>
-      <p className="text-muted">Cierra un horario cuando no atiendes: mantenimiento, feriados o vacaciones. Nadie podrá reservar ahí.</p>
+      <p className="max-w-[65ch] text-muted">Cierra un horario cuando no atiendes: mantenimiento, feriados o vacaciones. Nadie podrá reservar ahí.</p>
 
       {last && timeZone && <Conflicts block={last} timeZone={timeZone} onClose={() => setLast(null)} />}
 
