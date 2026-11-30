@@ -60,7 +60,7 @@ export function ActivityPage() {
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Actividad</h1>
       <p className="text-muted">Lo que el equipo hizo sobre los negocios: altas, suspensiones, pagos, personas y sesiones de soporte.</p>
 
-      <div role="tablist" aria-label="Filtrar actividad" className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] md:mx-0 md:px-0">
+      <div role="tablist" aria-label="Filtrar actividad" className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         {KINDS.map(({ id, label }) => (
           <button
             key={id}

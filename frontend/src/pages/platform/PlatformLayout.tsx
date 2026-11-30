@@ -26,7 +26,7 @@ const ITEMS: Item[] = [
 function tabClass(active: boolean, highlight?: boolean) {
   const base =
     "press flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-box border border-edge " +
-    "px-2 py-1 font-display text-sm font-bold leading-none md:flex-row md:justify-start md:gap-3 md:px-4 md:text-lg ";
+    "px-2 py-1 font-display text-sm font-bold leading-none lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-lg ";
   if (highlight) return base + "bg-accent text-on-accent shadow-card-sm";
   return base + (active ? "bg-line text-paper" : "bg-surface text-text shadow-card-sm");
 }
@@ -38,8 +38,8 @@ export function PlatformLayout() {
 
   return (
     <IconContext.Provider value={{ weight: "bold", size: 22 }}>
-      <div className="mx-auto min-h-dvh max-w-[1120px] md:grid md:grid-cols-[15rem_1fr] md:gap-8 md:px-6">
-        <aside className="relative px-4 pt-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:px-0 md:py-6">
+      <div className="mx-auto min-h-dvh max-w-2xl lg:grid lg:max-w-[1200px] lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
+        <aside className="relative px-4 pt-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-0 lg:py-6">
           <p>
             <Logo />
           </p>
@@ -47,7 +47,7 @@ export function PlatformLayout() {
 
           <nav
             aria-label="Plataforma"
-            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-3 border-t border-edge bg-paper px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:static md:mt-8 md:grid-cols-1 md:border-0 md:bg-transparent md:p-0"
+            className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-3 border-t border-edge bg-paper px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-8 lg:grid-cols-1 lg:border-0 lg:bg-transparent lg:p-0"
           >
             {ITEMS.map(({ to, label, icon: Glyph, end, highlight, covers }) => (
               <NavLink
@@ -67,14 +67,14 @@ export function PlatformLayout() {
           <button
             type="button"
             onClick={() => void auth.logout()}
-            className="absolute right-4 top-4 inline-flex min-h-[44px] items-center gap-2 rounded-box px-2 font-display text-sm font-bold underline decoration-[3px] underline-offset-4 md:static md:mt-auto md:justify-start md:px-0"
+            className="absolute right-4 top-4 inline-flex min-h-[44px] items-center gap-2 rounded-box px-2 font-display text-sm font-bold underline decoration-[3px] underline-offset-4 lg:static lg:mt-auto lg:justify-start lg:px-0"
           >
             <SignOut aria-hidden="true" size={18} />
             Salir
           </button>
         </aside>
 
-        <main className="min-w-0 px-4 pb-32 pt-6 md:max-w-[46rem] md:px-0 md:pb-16 md:pt-6">
+        <main className="min-w-0 px-4 pb-32 pt-6 sm:px-6 lg:px-0 lg:pb-16 lg:pt-6">
           <Outlet />
         </main>
       </div>
