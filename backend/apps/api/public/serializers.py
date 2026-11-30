@@ -118,9 +118,16 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
 
 
 class BusinessSearchResultSerializer(LogoUrlMixin, serializers.ModelSerializer):
+    matched_service = serializers.SerializerMethodField(
+        help_text="The service it was found by, when the name did not match (D131); null otherwise."
+    )
+
     class Meta:
         model = Business
-        fields = ["name", "slug", "logo_url", "business_type", "category", "accent", "address"]
+        fields = ["name", "slug", "logo_url", "business_type", "category", "accent", "address", "matched_service"]
+
+    def get_matched_service(self, business) -> str | None:
+        return getattr(business, "matched_service", None)
 
 
 class BusinessCardSerializer(LogoUrlMixin, serializers.ModelSerializer):

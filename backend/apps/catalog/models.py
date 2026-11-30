@@ -1,5 +1,6 @@
 from django.db import models
 
+from apps.businesses.search import normalize_for_search
 from apps.businesses.settings_schema import validate_settings
 
 
@@ -40,6 +41,8 @@ class Service(models.Model):
     # What the customer reads before choosing it (D128): a few words, and what it includes, one item per line.
     description = models.CharField(max_length=300, blank=True)
     includes = models.CharField(max_length=600, blank=True)
+    # The name as the search compares it: lowercase, no accents (D131). Kept up to date by save().
+    search_name = models.CharField(max_length=120, blank=True, editable=False, db_index=True)
 
     class Meta:
         constraints = [
@@ -48,6 +51,13 @@ class Service(models.Model):
                 name="service_duration_positive",
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        self.search_name = normalize_for_search(self.name)
+        fields = kwargs.get("update_fields")
+        if fields is not None and "name" in fields:
+            kwargs["update_fields"] = {*fields, "search_name"}
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.resource} - {self.name}"

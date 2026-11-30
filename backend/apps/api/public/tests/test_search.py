@@ -131,7 +131,8 @@ class TestWhatIsNotOffered:
 
         item = api.get(reverse("public-search"), {"q": "andes"}).json()["results"][0]
 
-        assert set(item) == {"name", "slug", "logo_url", "business_type", "category", "accent", "address"}
+        assert set(item) == {"name", "slug", "logo_url", "business_type", "category", "accent", "address", "matched_service"}
+        assert item["matched_service"] is None
         assert item["address"] == "Av. Ejército 123"
 
     def test_needs_no_login(self, db):

@@ -273,9 +273,10 @@ class BusinessSearchView(PublicAPIView):
     throttle_scope = "public_search"
 
     @extend_schema(
-        summary="Find a business by name",
+        summary="Find a business by its name or a service it offers",
         description=(
-            "For the home page. Only businesses that chose to appear (`listed`) and are taking "
+            "For the home page. A business matches by its name or by an active service it offers (D131), "
+            "which then comes as `matched_service`. Only businesses that chose to appear (`listed`) and are taking "
             "bookings show up, and only when at least two letters are typed: there is no way to "
             "list them all. Case and accents do not matter. Names that start with what was typed "
             "come first. At most eight results."
@@ -288,13 +289,43 @@ class BusinessSearchView(PublicAPIView):
         if len(typed) < SEARCH_MIN_LETTERS:
             return Response({"results": []})
 
-        candidates = (
+        by_name = list(
             Business.objects.filter(listed=True, status=Business.Status.ACTIVE, search_name__contains=typed)
             .select_related("subscription")
             .order_by("search_name")[:SEARCH_CANDIDATES]
         )
-        ordered = sorted(candidates, key=lambda item: (not item.search_name.startswith(typed), item.search_name))
+        for business in by_name:
+            business.matched_service = None
 
+        # Also the businesses that offer what was typed (D131): "hydrafacial" finds the spa that offers it.
+        offering = (
+            Service.objects.filter(
+                is_active=True,
+                resource__is_active=True,
+                search_name__contains=typed,
+                business__listed=True,
+                business__status=Business.Status.ACTIVE,
+            )
+            .exclude(business__in=by_name)
+            .select_related("business__subscription")
+            .order_by("business__search_name", "search_name")[: SEARCH_CANDIDATES * 3]
+        )
+        by_service = {}
+        for service in offering:
+            current = by_service.get(service.business_id)
+            # The service whose name starts with what was typed says it best.
+            if current is None or (service.search_name.startswith(typed) and not current.matched_service_key.startswith(typed)):
+                business = service.business
+                business.matched_service = service.name
+                business.matched_service_key = service.search_name
+                by_service[service.business_id] = business
+
+        def rank(item):
+            if item.matched_service is None:
+                return (0 if item.search_name.startswith(typed) else 1, item.search_name)
+            return (2, item.search_name)
+
+        ordered = sorted([*by_name, *by_service.values()], key=rank)
         return Response({"results": s.BusinessSearchResultSerializer(taking_bookings(ordered, SEARCH_RESULTS), many=True).data})
 
 
