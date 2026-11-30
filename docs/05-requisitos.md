@@ -21,7 +21,7 @@
 | ID | Requisito | Prioridad |
 |---|---|---|
 | NG-01 | Iniciar sesión con email y contraseña, y recuperar la contraseña | MVP |
-| NG-02 | Editar el perfil público: nombre, descripción, dirección, teléfono, WhatsApp, rubro, logo y portada | MVP (D120, D129) |
+| NG-02 | Editar el perfil público: nombre, descripción, dirección, teléfono, WhatsApp, rubro, formas de pago, logo y portada | MVP (D120, D129, D132) |
 | NG-03 | Gestionar recursos (crear, editar, desactivar) | MVP |
 | NG-04 | Gestionar servicios o tipos de reserva por espacio: nombre, duración, precio referencial, descripción y qué incluye | MVP (D128) |
 | NG-22 | Ver en el panel cómo se relacionan espacios, horarios y servicios, y qué le falta a cada espacio para poder reservarse | MVP (D128) |

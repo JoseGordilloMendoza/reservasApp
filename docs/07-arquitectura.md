@@ -198,7 +198,7 @@ Cada petición actúa sobre **un** negocio del usuario: automático si tiene uno
 
 | Ruta | Qué hace | Quién |
 |---|---|---|
-| `GET` y `PATCH /panel/business/` | Ver y editar el negocio: rubro (`category`, D129), nombre, descripción, dirección, teléfono, WhatsApp y opciones (se fusionan: solo cambian las enviadas) | Miembros |
+| `GET` y `PATCH /panel/business/` | Ver y editar el negocio: rubro (`category`, D129), formas de pago (`payment_methods`, D132: `yape` y `plin` con `phone` y `holder`, `transfer` con `bank`, `account`, `cci` y `holder`, y `cash: true`; las que quedan sin datos se descartan), nombre, descripción, dirección, teléfono, WhatsApp y opciones (se fusionan: solo cambian las enviadas) | Miembros |
 | `PUT` y `DELETE /panel/business/logo/` y `/cover/` | Subir o reemplazar (multipart, campo `file`) y quitar el logo o la portada. Responde con el negocio. Errores: 400 `invalid_image`, 503 `images_unavailable`, 429 al pasar de 30 por hora | Miembros |
 | `GET /panel/reviews/` y `PUT /panel/reviews/{id}/reply/` | Las reseñas del negocio (también las ocultas, marcadas) con la reserva a la que corresponden, y la respuesta pública del dueño (`{"reply": ""}` la quita). No se pueden borrar ni ocultar desde el panel | Miembros |
 | `PUT /panel/business/open-now/` | `{"mode": "auto" | "open" | "closed"}`: lo que la página dice hoy sobre estar abierto (D127). "open" y "closed" valen hasta el fin del día del negocio. Responde con el negocio, con `open_override` | Miembros |
