@@ -49,6 +49,8 @@ export interface PublicBusiness {
   /** One rule per line. */
   house_rules: string;
   business_type: string;
+  /** What customers look for it as (D129); missing in answers saved before categories existed. */
+  category?: string;
   timezone: string;
   /** False when the business is suspended or past due: it offers nothing to book. */
   accepting_bookings: boolean;
@@ -76,6 +78,7 @@ export interface SearchResult {
   slug: string;
   logo_url: string | null;
   business_type: string;
+  category?: string;
   accent: Accent;
   address: string;
 }

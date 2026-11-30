@@ -66,6 +66,8 @@ export interface PanelBusiness {
   /** One rule per line. */
   house_rules: string;
   business_type: string;
+  /** What customers look for it as (D129). */
+  category?: string;
   timezone: string;
   status: "active" | "suspended";
   /** Null when the business has no subscription, which never expires. */
@@ -220,6 +222,7 @@ export interface NewBlock {
 
 export interface BusinessChanges {
   name?: string;
+  category?: string;
   description?: string;
   address?: string;
   phone?: string;
