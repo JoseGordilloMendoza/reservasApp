@@ -190,7 +190,7 @@ La misma identidad que el panel del negocio, pero con la prioridad de quien admi
 > Desde D85 el negocio aparece por defecto, y desde D86 el inicio también lista negocios.
 
 - **Titular genérico.** "Reserva tu hora. Sin llamadas." y, debajo, "Canchas, consultorios y más". El primer titular hablaba solo de canchas y la plataforma sirve a más rubros.
-- **Buscar es opcional para el negocio y simple para el cliente.** Una caja que espera a que se deje de escribir (no pide en cada letra), pide 2 letras, y muestra nombre, tipo y dirección de cada resultado. Si no hay coincidencias lo dice, y debajo siempre queda el recordatorio de pedirle su link al negocio.
+- **Buscar es opcional para el negocio y simple para el cliente.** Una caja que espera a que se deje de escribir (no pide en cada letra), pide 2 letras, y muestra nombre, rubro y dirección de cada resultado; si lo encontró por un servicio, también "Ofrece: ..." (D131). La caja dice "Negocio o servicio: cancha, masaje...". Si no hay coincidencias lo dice, y debajo siempre queda el recordatorio de pedirle su link al negocio.
 - **El dueño decide** si aparece, con una casilla en "Mi página" que explica qué significa.
 
 ### El camino de los negocios

@@ -152,7 +152,7 @@ API REST en `/api/v1/`, dividida por audiencia:
 | `PUT /api/v1/public/me/favorites/` | Reemplaza los favoritos: `{slugs}` del más nuevo al más viejo, hasta 30; los links que no existen se descartan | 401 |
 | `GET /api/v1/public/me/bookings/` | Las reservas hechas con la cuenta de Google en cualquier negocio (solo las verificadas), hasta 100 | 401 |
 | `GET`, y `POST .../cancel/`, `.../attendance/`, `PUT`/`DELETE .../review/` en `/api/v1/public/me/bookings/{id}/` | Lo mismo que por el link del boleto, por número y con la sesión. La reseña no pide Google | 404 si no es de la cuenta |
-| `GET /api/v1/public/search/?q=` | Busca negocios por nombre entre los que aceptaron aparecer y están recibiendo reservas (RN-47 a RN-50) | Vacío con menos de 2 letras; 429 demasiadas solicitudes |
+| `GET /api/v1/public/search/?q=` | Busca negocios por nombre o por un servicio activo que ofrecen (D131; ese servicio viene en `matched_service`), entre los que aceptaron aparecer y están recibiendo reservas (RN-47 a RN-50) | Vacío con menos de 2 letras; 429 demasiadas solicitudes |
 
 Las rutas usan `businesses/{slug}` y `bookings/{token}` para que un negocio nunca pueda chocar con la ruta de reservas por su nombre. Los errores de reglas devuelven `{"code": "...", "detail": "..."}`; `code` es estable para el frontend y `detail` está en español.
 
