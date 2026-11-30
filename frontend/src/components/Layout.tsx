@@ -1,7 +1,8 @@
-import { IconContext, Ticket } from "@phosphor-icons/react";
+import { IconContext, Ticket, UserCircle } from "@phosphor-icons/react";
 import { Link, Outlet } from "react-router-dom";
 
 import { BRAND } from "../lib/brand";
+import { firstName, useAccount } from "../lib/customerSession";
 import { Logo } from "./Logo";
 
 /** The mark and the name of the platform, which also lead home. */
@@ -13,19 +14,44 @@ function Logotype() {
   );
 }
 
+/** "Entrar" for a customer who has not signed in; their first name once they have (D130). Owners use the panel. */
+function AccountLink() {
+  const account = useAccount();
+  const chip =
+    "press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-surface px-3 py-1.5 font-display text-base font-bold text-text shadow-card-sm";
+  if (!account) {
+    return (
+      <Link to="/entrar" className={chip}>
+        <UserCircle aria-hidden="true" />
+        Entrar
+      </Link>
+    );
+  }
+  return (
+    <Link to="/mi-cuenta" className={chip} aria-label={`Mi cuenta, ${account.name || account.email}`}>
+      <UserCircle aria-hidden="true" weight="fill" />
+      <span className="max-w-[7rem] truncate">{firstName(account)}</span>
+    </Link>
+  );
+}
+
 export function Layout() {
   return (
     <IconContext.Provider value={{ weight: "bold", size: 20 }}>
       <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col px-4 sm:px-6">
-        <header className="flex h-16 items-center justify-between">
+        <header className="flex h-16 items-center justify-between gap-2">
           <Logotype />
-          <Link
-            to="/mis-reservas"
-            className="inline-flex items-center gap-2 rounded-box px-2 py-2 font-display text-base font-bold underline decoration-[3px] underline-offset-4 hover:decoration-accent"
-          >
-            <Ticket aria-hidden="true" />
-            Mis reservas
-          </Link>
+          <nav aria-label="Tu cuenta" className="flex items-center gap-1 sm:gap-3">
+            <Link
+              to="/mis-reservas"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-box px-2 py-2 font-display text-base font-bold underline decoration-[3px] underline-offset-4 hover:decoration-accent"
+            >
+              <Ticket aria-hidden="true" />
+              {/* On a narrow phone the icon says it, so the account fits beside it; a screen reader still hears it. */}
+              <span className="whitespace-nowrap max-[400px]:sr-only">Mis reservas</span>
+            </Link>
+            <AccountLink />
+          </nav>
         </header>
 
         <main className="flex-1 pb-28 md:pb-16">

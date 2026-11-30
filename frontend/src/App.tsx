@@ -30,6 +30,9 @@ const SchedulePage = lazy(() => import("./pages/panel/SchedulePage").then((m) =>
 const ServicesPage = lazy(() => import("./pages/panel/ServicesPage").then((m) => ({ default: m.ServicesPage })));
 const SettingsPage = lazy(() => import("./pages/panel/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const SpacesPage = lazy(() => import("./pages/panel/SpacesPage").then((m) => ({ default: m.SpacesPage })));
+const SignInPage = lazy(() => import("./pages/SignInPage").then((m) => ({ default: m.SignInPage })));
+const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
+const AccountTicketPage = lazy(() => import("./pages/TicketPage").then((m) => ({ default: m.AccountTicketPage })));
 const ReviewsPage = lazy(() => import("./pages/panel/ReviewsPage").then((m) => ({ default: m.ReviewsPage })));
 const ActivityPage = lazy(() => import("./pages/platform/ActivityPage").then((m) => ({ default: m.ActivityPage })));
 const BusinessAdminPage = lazy(() => import("./pages/platform/BusinessAdminPage").then((m) => ({ default: m.BusinessAdminPage })));
@@ -48,6 +51,9 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="mis-reservas" element={<MyBookingsPage />} />
+        <Route path="mis-reservas/:id" element={<AccountTicketPage />} />
+        <Route path="entrar" element={<SignInPage />} />
+        <Route path="mi-cuenta" element={<AccountPage />} />
         <Route path=":slug" element={<BusinessPage />} />
         <Route path=":slug/reserva/:token" element={<TicketPage />} />
         <Route path="*" element={<NotFoundPage />} />
