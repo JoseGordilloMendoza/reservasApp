@@ -58,7 +58,7 @@ describe("finding a business by name", () => {
     expect(searched(api)).toBe(0);
   });
 
-  it("shows the businesses that match, with their type and address, each leading to its page", async () => {
+  it("shows the businesses that match, with their category and address, each leading to its page", async () => {
     mockApi({ "GET /public/search/": { status: 200, body: { results: [LUCIA] } } });
     const user = userEvent.setup();
     renderApp("/");
@@ -67,7 +67,7 @@ describe("finding a business by name", () => {
 
     const result = await screen.findByRole("link", { name: /Consultorio Lucía Quispe/ });
     expect(result).toHaveAttribute("href", "/consultorio-lucia");
-    expect(result).toHaveTextContent("Psicólogo · Calle Mercaderes 100, Cercado");
+    expect(result).toHaveTextContent("Psicología · Calle Mercaderes 100, Cercado");
     expect(screen.queryByText("Escribe al menos 2 letras.")).not.toBeInTheDocument();
   });
 
@@ -288,5 +288,29 @@ describe("for businesses", () => {
     expect(within(band).getByRole("link", { name: /Escríbenos por WhatsApp/ }).getAttribute("href")).toMatch(/^https:\/\/wa\.me\/51914659295\?text=/);
     expect(within(band).getByRole("link", { name: /Escríbenos por correo/ })).toBeInTheDocument();
     expect(within(band).getByRole("link", { name: /Ya tengo cuenta/ })).toBeInTheDocument();
+  });
+});
+
+describe("finding a business by a service it offers (D131)", () => {
+  it("says which service matched, under the name", async () => {
+    mockApi({
+      "GET /public/directory/": { status: 200, body: { results: [] } },
+      "GET /public/search/": {
+        status: 200,
+        body: {
+          results: [
+            { name: "Spa Luna", slug: "spa-luna", logo_url: null, business_type: "generic", category: "spa", accent: "mint", address: "Calle Mercaderes 1", matched_service: "Hydrafacial" },
+          ],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/");
+
+    await user.type(await screen.findByRole("searchbox"), "hydra");
+
+    const result = await screen.findByRole("link", { name: /Spa Luna/ });
+    expect(result).toHaveTextContent("Ofrece: Hydrafacial");
+    expect(result).toHaveTextContent("Spa y masajes · Calle Mercaderes 1");
   });
 });

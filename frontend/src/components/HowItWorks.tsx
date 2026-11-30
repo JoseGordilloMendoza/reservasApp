@@ -25,7 +25,7 @@ const STEPS: Step[] = [
     scene: FindScene,
     float: "motion-safe:animate-[float_6s_ease-in-out_infinite]",
     title: "Busca tu negocio",
-    text: "Escribe su nombre o abre el link que te compartió.",
+    text: "Escribe su nombre o lo que buscas, o abre el link que te compartió.",
   },
   {
     number: "2",

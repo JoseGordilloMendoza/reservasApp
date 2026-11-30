@@ -2,14 +2,13 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { KIND_LABEL } from "../lib/kinds";
-import type { BusinessKind } from "../lib/platformTypes";
+import { categoryLabel } from "../lib/categories";
 import { useBusinessSearch } from "../lib/queries";
 import { isSearchable } from "../lib/search";
 import { useDebounced } from "../lib/useDebounced";
 import { Skeleton } from "./Skeleton";
 
-/** Finds a business by name, among the ones that chose to appear. Everything else needs its link. */
+/** Finds a business by its name or by a service it offers (D131), among the ones that chose to appear. Everything else needs its link. */
 export function BusinessSearch() {
   const [typed, setTyped] = useState("");
   const settled = useDebounced(typed, 300);
@@ -22,14 +21,14 @@ export function BusinessSearch() {
   return (
     <div className="grid grid-cols-1 gap-3">
       <label className="relative block">
-        <span className="sr-only">Busca tu negocio por su nombre</span>
+        <span className="sr-only">Busca un negocio por su nombre o por un servicio</span>
         <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={22} />
         <input
           type="search"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"
-          placeholder="Canchas, consultorio..."
+          placeholder="Negocio o servicio: cancha, masaje..."
           className="min-h-[52px] w-full rounded-box border border-edge-strong bg-paper pl-12 pr-4 text-lg text-text placeholder:text-muted/70 focus:border-accent-deep focus:ring-4 focus:ring-accent/25 focus:outline-none"
         />
       </label>
@@ -51,7 +50,7 @@ export function BusinessSearch() {
 
         {ready && !waiting && search.isSuccess && results.length === 0 && (
           <p className="rounded-box border border-dashed border-edge p-4 font-semibold">
-            No encontramos ese negocio.
+            No encontramos ese negocio ni ese servicio.
           </p>
         )}
 
@@ -64,8 +63,11 @@ export function BusinessSearch() {
                   className="press grid gap-0.5 rounded-box border border-edge bg-surface p-3 text-text shadow-card-sm"
                 >
                   <span className="truncate font-display text-lg font-bold leading-tight">{business.name}</span>
+                  {business.matched_service && (
+                    <span className="truncate text-sm font-semibold">Ofrece: {business.matched_service}</span>
+                  )}
                   <span className="truncate text-sm text-muted">
-                    {KIND_LABEL[business.business_type as BusinessKind] ?? "Negocio"}
+                    {categoryLabel(business) ?? "Negocio"}
                     {business.address ? ` · ${business.address}` : ""}
                   </span>
                 </Link>

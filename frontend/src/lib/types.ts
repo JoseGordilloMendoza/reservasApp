@@ -81,6 +81,8 @@ export interface SearchResult {
   category?: string;
   accent: Accent;
   address: string;
+  /** The service it was found by, when its name did not match (D131). */
+  matched_service?: string | null;
 }
 
 /** One business in the home page showcase: the search result plus a line about it. */
