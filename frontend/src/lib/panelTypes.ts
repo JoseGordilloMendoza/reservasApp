@@ -1,5 +1,6 @@
 // Shapes of the business panel API (see /api/docs/ on the backend).
 import type { Accent, BookingStatus, OpenOverride } from "./types";
+import type { PaymentMethods } from "./paymentMethods";
 
 export type Role = "owner" | "staff";
 
@@ -54,6 +55,7 @@ export interface PanelBusiness {
   listed: boolean;
   /** How a customer pays this business; it goes on their booking. */
   payment_instructions: string;
+  payment_methods?: PaymentMethods;
   /** What the place has, from the fixed list of keys; see lib/features.ts. */
   features: string[];
   /** Cleaned https links, or empty. */
@@ -230,6 +232,7 @@ export interface BusinessChanges {
   accent?: Accent;
   listed?: boolean;
   payment_instructions?: string;
+  payment_methods?: PaymentMethods;
   features?: string[];
   instagram?: string;
   facebook?: string;

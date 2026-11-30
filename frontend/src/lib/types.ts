@@ -1,3 +1,5 @@
+import type { PaymentMethods } from "./paymentMethods";
+
 // Shapes of the public API (see /api/docs/ on the backend).
 
 export type Accent = "brand" | "tangerine" | "sunflower" | "mint" | "sky" | "rose";
@@ -48,6 +50,8 @@ export interface PublicBusiness {
   maps_url: string;
   /** One rule per line. */
   house_rules: string;
+  /** How it gets paid (D132). */
+  payment_methods?: PaymentMethods;
   business_type: string;
   /** What customers look for it as (D129); missing in answers saved before categories existed. */
   category?: string;
@@ -107,6 +111,8 @@ export interface BookingDetails {
   code: string;
   payment_status: "unpaid" | "deposit" | "paid";
   payment_instructions: string;
+  /** Yape, Plin, transfer and cash (D132). Missing in answers saved before they existed. */
+  payment_methods?: PaymentMethods;
   status: BookingStatus;
   starts_at: string;
   ends_at: string;
