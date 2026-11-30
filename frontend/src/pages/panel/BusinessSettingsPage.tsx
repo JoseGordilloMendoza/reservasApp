@@ -7,8 +7,11 @@ import { Button } from "../../components/Button";
 import { CheckField, Field } from "../../components/Field";
 import { AccentPicker } from "../../components/panel/AccentPicker";
 import { BusinessImages } from "../../components/panel/BusinessImages";
+import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { TextAreaField } from "../../components/TextAreaField";
+import { CATEGORIES, CATEGORY_LOOK, categoryOf } from "../../lib/categories";
+import type { Category } from "../../lib/categories";
 import { FEATURES } from "../../lib/features";
 import { ApiError } from "../../lib/http";
 import type { PanelBusiness } from "../../lib/panelTypes";
@@ -16,10 +19,13 @@ import { usePanelBusiness, useUpdateBusiness } from "../../lib/panelQueries";
 
 const FIELDS = ["name", "description", "address", "phone", "whatsapp"] as const;
 const DETAILS = ["features", "instagram", "facebook", "tiktok", "website", "maps_url", "house_rules"] as const;
-type Values = Pick<PanelBusiness, (typeof FIELDS)[number] | (typeof DETAILS)[number] | "accent" | "listed" | "payment_instructions">;
+type Values = Pick<PanelBusiness, (typeof FIELDS)[number] | (typeof DETAILS)[number] | "accent" | "listed" | "payment_instructions"> & {
+  category: Category;
+};
 
 const valuesOf = (business: PanelBusiness): Values => ({
   name: business.name,
+  category: categoryOf(business),
   description: business.description,
   address: business.address,
   phone: business.phone,
@@ -62,6 +68,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
     update.mutate(
       {
         name: values.name.trim(),
+        category: values.category,
         description: values.description.trim(),
         address: values.address.trim(),
         phone: values.phone.trim(),
@@ -105,6 +112,19 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
         error={errors.description}
         onChange={(event) => set({ description: event.target.value })}
       />
+      <SelectField
+        label="Rubro"
+        hint="Así te encuentran en la página de inicio, junto a los negocios como el tuyo."
+        value={values.category}
+        error={errors.category}
+        onChange={(event) => set({ category: event.target.value as Category })}
+      >
+        {CATEGORIES.map((category) => (
+          <option key={category} value={category}>
+            {CATEGORY_LOOK[category].label}
+          </option>
+        ))}
+      </SelectField>
       <Field label="Dirección" autoComplete="off" value={values.address} error={errors.address} onChange={(event) => set({ address: event.target.value })} />
       <Field
         label="Link de Google Maps"

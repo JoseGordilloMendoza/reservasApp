@@ -338,3 +338,18 @@ describe("appearing in the home page search", () => {
     });
   });
 });
+
+describe("the category of the business (D129)", () => {
+  it("is chosen from the list and sent with the page", async () => {
+    const api = signedInRoutes({ "PATCH /panel/business/": { status: 200, body: { ...PANEL_BUSINESS, category: "spa" } } });
+    const user = userEvent.setup();
+    renderApp("/panel/ajustes/negocio");
+
+    const select = await screen.findByLabelText("Rubro");
+    expect(select).toHaveValue("canchas");
+    await user.selectOptions(select, "Spa y masajes");
+    await user.click(screen.getByRole("button", { name: /Guardar/ }));
+
+    await waitFor(() => expect(api.calls.find((call) => call.method === "PATCH")?.body).toMatchObject({ category: "spa" }));
+  });
+});
