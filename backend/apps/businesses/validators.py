@@ -6,6 +6,7 @@ RESERVED_SLUGS = frozenset(
         "admin",
         "api",
         "bookings",
+        "buscar",
         "docs",
         "entrar",
         "health",
