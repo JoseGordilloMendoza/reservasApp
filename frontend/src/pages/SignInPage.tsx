@@ -51,15 +51,16 @@ export function SignInPage() {
   return (
     // On a computer, why to sign in on one side and the way in on the other; one column on a phone.
     <div className="mx-auto grid max-w-[28rem] gap-6 pt-4 lg:max-w-[60rem] lg:grid-cols-2 lg:items-start lg:gap-x-12">
-      <div className="grid gap-5">
-        <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl lg:text-5xl">
+      {/* On a phone both columns melt into one, in the order a person needs: what it is, the button, why. */}
+      <div className="grid gap-5 max-lg:contents">
+        <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] max-lg:order-1 sm:text-4xl lg:text-5xl">
           Entra a tu cuenta
         </h1>
-        <p className="text-lg">
+        <p className="text-lg max-lg:order-2">
           Con tu cuenta de Google, <strong>sin contraseña</strong>. Es opcional:
           puedes reservar sin entrar.
         </p>
-        <ul className="grid gap-2">
+        <ul className="grid gap-2 max-lg:order-4">
           {WHY.map((reason) => (
             <li key={reason} className="flex items-start gap-2">
               <Check
@@ -73,8 +74,8 @@ export function SignInPage() {
         </ul>
       </div>
 
-      <div className="grid gap-6 lg:pt-16">
-        <Box className="grid gap-5 p-6">
+      <div className="grid gap-6 max-lg:contents lg:pt-16">
+        <Box className="grid gap-5 p-6 max-lg:order-3">
           {googleClientId() ? (
             <GoogleSignInButton
               onCredential={(credential) => void enter(credential)}
@@ -108,7 +109,7 @@ export function SignInPage() {
 
         <Link
           to="/panel/entrar"
-          className="flex items-center gap-3 rounded-box border border-edge bg-surface p-4 font-semibold text-text shadow-card-sm"
+          className="flex items-center gap-3 rounded-box border border-edge bg-surface p-4 font-semibold text-text shadow-card-sm max-lg:order-5"
         >
           <Storefront aria-hidden="true" size={26} />
           <span>
