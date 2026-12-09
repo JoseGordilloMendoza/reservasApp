@@ -1,8 +1,9 @@
 import { IconContext, Ticket, UserCircle } from "@phosphor-icons/react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 
 import { BRAND } from "../lib/brand";
 import { firstName, useAccount } from "../lib/customerSession";
+import { CustomerTabBar, isTabScreen } from "./CustomerTabBar";
 import { Logo } from "./Logo";
 
 /** The mark and the name of the platform, which also lead home. */
@@ -36,12 +37,14 @@ function AccountLink() {
 }
 
 export function Layout() {
+  // On a phone, the screens of the bottom bar leave the header to the logo: the bar has the rest (D133).
+  const tabs = isTabScreen(useLocation().pathname);
   return (
     <IconContext.Provider value={{ weight: "bold", size: 20 }}>
       <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col px-4 sm:px-6">
         <header className="flex h-16 items-center justify-between gap-2">
           <Logotype />
-          <nav aria-label="Tu cuenta" className="flex items-center gap-1 sm:gap-3">
+          <nav aria-label="Tu cuenta" className={`flex items-center gap-1 sm:gap-3 ${tabs ? "max-md:hidden" : ""}`}>
             <Link
               to="/mis-reservas"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-box px-2 py-2 font-display text-base font-bold underline decoration-[3px] underline-offset-4 hover:decoration-accent"
@@ -65,6 +68,7 @@ export function Layout() {
             Soy un negocio
           </Link>
         </footer>
+        <CustomerTabBar />
       </div>
     </IconContext.Provider>
   );
