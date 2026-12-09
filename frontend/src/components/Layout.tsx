@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 
 import { BRAND } from "../lib/brand";
 import { firstName, useAccount } from "../lib/customerSession";
+import { AccountSync } from "./AccountSync";
 import { CustomerTabBar, isTabScreen } from "./CustomerTabBar";
 import { Logo } from "./Logo";
 
@@ -72,6 +73,7 @@ export function Layout() {
           </Link>
         </footer>
         <CustomerTabBar />
+        <AccountSync />
       </div>
     </IconContext.Provider>
   );
