@@ -9,7 +9,7 @@ import { useDebounced } from "../lib/useDebounced";
 import { Skeleton } from "./Skeleton";
 
 /** Finds a business by its name or by a service it offers (D131), among the ones that chose to appear. Everything else needs its link. */
-export function BusinessSearch() {
+export function BusinessSearch({ autoFocus = false }: { autoFocus?: boolean } = {}) {
   const [typed, setTyped] = useState("");
   const settled = useDebounced(typed, 300);
   const search = useBusinessSearch(settled);
@@ -25,6 +25,8 @@ export function BusinessSearch() {
         <MagnifyingGlass aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={22} />
         <input
           type="search"
+          // Only on the search page, where typing is the one thing to do.
+          autoFocus={autoFocus}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"

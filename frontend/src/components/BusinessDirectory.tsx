@@ -12,7 +12,7 @@ import { Picture } from "./Picture";
 import { Skeleton } from "./Skeleton";
 
 /** Only the categories that have businesses, in the order of the list, so no button leads to an empty list (D129). */
-function categoriesIn(entries: DirectoryEntry[]): Category[] {
+export function categoriesIn(entries: DirectoryEntry[]): Category[] {
   const present = new Set(entries.map(categoryOf));
   return CATEGORIES.filter((category) => present.has(category));
 }
@@ -49,7 +49,7 @@ function CategoryButton({
   );
 }
 
-function BusinessCard({ business, index }: { business: DirectoryEntry; index: number }) {
+export function BusinessCard({ business, index }: { business: DirectoryEntry; index: number }) {
   const tone = TONES[index % TONES.length]!;
   const label = categoryLabel(business);
   const initial = business.name.trim().charAt(0).toUpperCase();
@@ -127,14 +127,15 @@ export function BusinessDirectory() {
   const shown = category ? businesses.filter((entry) => categoryOf(entry) === category) : businesses;
 
   return (
-    <section aria-labelledby="directory-title" className="mt-16">
-      <h2 id="directory-title" className="font-display text-4xl font-bold leading-none tracking-[-0.02em] md:text-5xl">
+    <section aria-labelledby="directory-title" className="mt-16 max-md:mt-10">
+      <h2 id="directory-title" className="font-display text-2xl font-bold leading-none tracking-[-0.02em] sm:text-4xl md:text-5xl">
         Reserva en un toque
       </h2>
       <p className="mt-3 max-w-[40ch] text-lg text-muted">Estos negocios ya reciben reservas por MiReserva. Elige uno.</p>
 
+      {/* On a phone the rubros are a grid of their own, above (MobileHome); here they are chips for wider screens. */}
       {categories.length > 1 && (
-        <div role="group" aria-label="Ver por rubro" className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+        <div role="group" aria-label="Ver por rubro" className="-mx-4 mt-6 flex max-md:hidden gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
           <CategoryButton label="Todos" icon={SquaresFour} accent="brand" pressed={category === null} onPress={() => setCategory(null)} />
           {categories.map((each) => (
             <CategoryButton

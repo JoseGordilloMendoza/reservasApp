@@ -214,6 +214,7 @@ describe("the session", () => {
     await user.click(await screen.findByRole("button", { name: "Salir" }));
 
     expect(currentAccount()).toBeNull();
-    expect(await screen.findByRole("link", { name: "Entrar" })).toBeInTheDocument();
+    const header = within(await screen.findByRole("navigation", { name: "Tu cuenta" }));
+    expect(header.getByRole("link", { name: "Entrar" })).toBeInTheDocument();
   });
 });

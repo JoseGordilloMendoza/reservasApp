@@ -16,10 +16,11 @@ const PROMISES: { icon: Icon; accent: Accent; title: string; text: string }[] = 
 
 export function Promises() {
   return (
-    <section aria-label="Lo que te prometemos" className="mt-8">
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Lo que te prometemos" className="mt-8 max-md:mt-12">
+      {/* On a phone they slide sideways, so they take one row instead of a whole screen. */}
+      <ul tabIndex={0} aria-label="Promesas" className="grid grid-cols-1 gap-3 focus-visible:outline-2 focus-visible:outline-line max-md:-mx-4 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:px-4 max-md:pb-2 max-md:[scrollbar-width:none] sm:grid-cols-2 lg:grid-cols-4">
         {PROMISES.map(({ icon: Glyph, accent, title, text }) => (
-          <li key={title} className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 shadow-card-sm">
+          <li key={title} className="flex items-start gap-3 rounded-box border border-edge bg-surface p-4 shadow-card-sm max-md:w-[78%] max-md:shrink-0 max-md:snap-start">
             <span aria-hidden="true" data-accent={accent} className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent">
               <Glyph size={24} weight="bold" />
             </span>

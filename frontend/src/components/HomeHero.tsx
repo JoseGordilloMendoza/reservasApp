@@ -44,7 +44,7 @@ export function HomeHero() {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 140, damping: 20 }}
-      className="relative mt-2 overflow-hidden rounded-box bg-[linear-gradient(135deg,#1238c9_0%,#052ff7_100%)] text-white shadow-card md:grid md:grid-cols-12 md:items-center"
+      className="relative mt-2 overflow-hidden rounded-box bg-[linear-gradient(135deg,#1238c9_0%,#052ff7_100%)] text-white shadow-card max-md:hidden md:grid md:grid-cols-12 md:items-center"
     >
       {/* Soft rings behind everything, from the brand's graphic elements. */}
       <svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" preserveAspectRatio="xMaxYMin slice" className="pointer-events-none absolute inset-0 h-full w-full">
