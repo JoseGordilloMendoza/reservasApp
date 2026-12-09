@@ -1,15 +1,17 @@
 import { TicketIcon, Trash, UserCircle } from "@phosphor-icons/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
+import { BookingTile, splitByTime } from "../components/BookingTile";
 import { Box } from "../components/Box";
 import { buttonClass } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { ApiError, api } from "../lib/api";
-import { formatShortDate, formatTime } from "../lib/dates";
+
 import { forgetRemembered, readRemembered } from "../lib/remembered";
-import { STATUS_LABEL, LIVE_STATUSES } from "../lib/status";
+import { LIVE_STATUSES } from "../lib/status";
 import { DEFAULT_TIME_ZONE, forgetBooking, listSavedBookings } from "../lib/storage";
 import type { SavedBooking } from "../lib/storage";
 import type { AccountBooking, BookingDetails } from "../lib/types";
@@ -49,36 +51,44 @@ function AccountBookings({ onLoaded }: { onLoaded: (bookings: AccountBooking[]) 
     return <p className="text-muted">Todavía no reservaste con tu cuenta. Cuando reserves con la sesión iniciada, aparecen aquí en cualquier celular.</p>;
   }
 
-  const now = Date.now();
-  const upcoming = (item: AccountBooking) => LIVE_STATUSES.includes(item.status) && new Date(item.ends_at).getTime() >= now;
-  const time = (item: AccountBooking) => new Date(item.starts_at).getTime();
-  const ordered = [
-    ...bookings.data.filter(upcoming).sort((a, b) => time(a) - time(b)),
-    ...bookings.data.filter((item) => !upcoming(item)).sort((a, b) => time(b) - time(a)),
-  ];
-
-  return (
-    <ul className="grid gap-4 md:grid-cols-2">
-      {ordered.map((item) => (
+  const { upcoming, past } = splitByTime(
+    bookings.data,
+    (item) => item.starts_at,
+    (item) => item.ends_at,
+    (item) => LIVE_STATUSES.includes(item.status),
+  );
+  const list = (items: AccountBooking[]) => (
+    <ul className="grid gap-3 md:grid-cols-2">
+      {items.map((item) => (
         <li key={item.id}>
-          <Link
+          <BookingTile
             to={`/mis-reservas/${item.id}`}
-            className="press flex items-center justify-between gap-4 rounded-box border border-edge bg-surface p-4 shadow-card"
-          >
-            <span className="grid gap-1">
-              <span className="font-display text-xl font-bold leading-tight">{item.business.name}</span>
-              <span className="text-sm text-muted">{item.service.name}</span>
-              <span className="font-mono text-base font-bold">
-                {formatShortDate(item.starts_at, item.timezone)} {formatTime(item.starts_at, item.timezone)}
-              </span>
-            </span>
-            <span className="shrink-0 rounded-xl border border-current px-2 py-1 font-display text-sm font-bold">
-              {STATUS_LABEL[item.status]}
-            </span>
-          </Link>
+            business={item.business.name}
+            service={item.service.name}
+            startsAt={item.starts_at}
+            timeZone={item.timezone}
+            status={item.status}
+          />
         </li>
       ))}
     </ul>
+  );
+
+  return (
+    <div className="grid gap-5">
+      {upcoming.length > 0 && <TimeGroup title="Próximas">{list(upcoming)}</TimeGroup>}
+      {past.length > 0 && <TimeGroup title="Anteriores">{list(past)}</TimeGroup>}
+    </div>
+  );
+}
+
+/** "Próximas" or "Anteriores", as a small heading over its cards. */
+function TimeGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h3>
+      {children}
+    </div>
   );
 }
 
@@ -124,26 +134,13 @@ export function MyBookingsPage() {
         Mis reservas
       </h1>
 
-      {account ? (
+      {account && (
         <section aria-labelledby="in-account" className="grid gap-4">
           <h2 id="in-account" className="font-display text-xl font-bold">
             En tu cuenta
           </h2>
           <AccountBookings onLoaded={setInAccount} />
         </section>
-      ) : (
-        <Box className="grid gap-3 p-5">
-          <p className="flex items-center gap-2 font-display text-lg font-bold">
-            <UserCircle aria-hidden="true" size={26} />
-            ¿Reservaste desde otro celular?
-          </p>
-          <p className="text-muted">
-            Entra con Google y ves tus reservas, tus favoritos y tus datos en cualquier celular. Es opcional.
-          </p>
-          <Link to="/entrar?volver=/mis-reservas" className={buttonClass("plain", "w-fit")}>
-            Entrar con Google
-          </Link>
-        </Box>
       )}
 
       {!account && entries.length === 0 && (
@@ -171,21 +168,14 @@ export function MyBookingsPage() {
               {loading && <Skeleton className="h-[104px]" />}
 
               {!loading && booking && (
-                <Link
+                <BookingTile
                   to={`/${item.slug}/reserva/${item.token}`}
-                  className="press flex items-center justify-between gap-4 rounded-box border border-edge bg-surface p-4 shadow-card"
-                >
-                  <span className="grid gap-1">
-                    <span className="font-display text-xl font-bold leading-tight">{booking.business.name}</span>
-                    <span className="text-sm text-muted">{booking.service.name}</span>
-                    <span className="font-mono text-base font-bold">
-                      {formatShortDate(booking.starts_at, timeZone)} {formatTime(booking.starts_at, timeZone)}
-                    </span>
-                  </span>
-                  <span className="shrink-0 rounded-xl border border-current px-2 py-1 font-display text-sm font-bold">
-                    {STATUS_LABEL[booking.status]}
-                  </span>
-                </Link>
+                  business={booking.business.name}
+                  service={booking.service.name}
+                  startsAt={booking.starts_at}
+                  timeZone={timeZone}
+                  status={booking.status}
+                />
               )}
 
               {!loading && !booking && (
@@ -209,6 +199,22 @@ export function MyBookingsPage() {
           );
         })}
       </ul>
+
+      {/* After the bookings, not before: whoever has some on this phone sees them first. */}
+      {!account && (
+        <Box className="grid gap-3 p-5">
+          <p className="flex items-center gap-2 font-display text-lg font-bold">
+            <UserCircle aria-hidden="true" size={26} />
+            ¿Reservaste desde otro celular?
+          </p>
+          <p className="text-muted">
+            Entra con Google y ves tus reservas, tus favoritos y tus datos en cualquier celular. Es opcional.
+          </p>
+          <Link to="/entrar?volver=/mis-reservas" className={buttonClass("plain", "w-fit")}>
+            Entrar con Google
+          </Link>
+        </Box>
+      )}
 
       {me && (
         <section aria-labelledby="my-data" className="grid gap-3 rounded-box border border-edge bg-surface p-5 shadow-card-sm">
