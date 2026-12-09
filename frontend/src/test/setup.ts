@@ -50,7 +50,8 @@ beforeEach(() => {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: (query: string) => ({
-      matches: query.includes("reduce"),
+      // A computer by default (min-width 1024): the tests of the phone steps say so themselves.
+      matches: query.includes("reduce") || query.includes("min-width: 1024px"),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},

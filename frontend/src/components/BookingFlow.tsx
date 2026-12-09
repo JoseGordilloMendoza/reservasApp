@@ -1,9 +1,9 @@
-import { CalendarX, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CalendarX, WarningCircle, X } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPortal } from "react-dom";
 
 import { ApiError, api } from "../lib/api";
@@ -12,7 +12,7 @@ import { useAccount } from "../lib/customerSession";
 import { forgetRemembered, readRemembered, saveRemembered } from "../lib/remembered";
 import type { CustomerErrors, CustomerValues } from "../lib/customer";
 import { formatShortDate, formatTime, groupSlotsByDay, upcomingDays } from "../lib/dates";
-import { formatPrice } from "../lib/format";
+import { formatDuration, formatPrice } from "../lib/format";
 import { readGoogleProfile } from "../lib/google";
 import type { GoogleProfile } from "../lib/google";
 import { useAvailability } from "../lib/queries";
@@ -26,6 +26,7 @@ import { CheckField, Field } from "./Field";
 import { GoogleSignInButton, googleClientId } from "./GoogleSignInButton";
 import { ServiceDetails, hasDetails } from "./ServiceDetails";
 import { ServicePicker, bookableOptions, optionId } from "./ServicePicker";
+import type { BookableOption } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
 import { SlotGrid } from "./SlotGrid";
 
@@ -60,6 +61,47 @@ const SERVER_FIELDS: Record<string, keyof CustomerValues> = {
 
 /** Lets the booking button, drawn outside the form on a phone, still send it. */
 const FORM_ID = "reserva-form";
+
+/** The steps of booking on a phone: what, when, and who. */
+type StepKey = "que" | "cuando" | "datos";
+
+const STEP_TITLE: Record<StepKey, string> = {
+  que: "¿Qué reservas?",
+  cuando: "¿Cuándo?",
+  datos: "¿A nombre de quién?",
+};
+
+/**
+ * The services on the business page of a phone, each with its own "Reservar", as in the mockups: choosing one
+ * opens the steps on its days and hours.
+ */
+function ServiceList({ options, onBook }: { options: BookableOption[]; onBook: (key: string) => void }) {
+  const severalResources = new Set(options.map((option) => option.resource.id)).size > 1;
+  return (
+    <ul className="grid gap-3">
+      {options.map((option) => {
+        const key = optionId(option);
+        const price = formatPrice(option.service.reference_price);
+        const name = severalResources ? `${option.resource.name} · ${option.service.name}` : option.service.name;
+        return (
+          <li key={key} className="grid gap-3 rounded-box border border-edge bg-paper p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-display text-lg font-bold leading-tight">{name}</p>
+                <p className="text-sm text-muted">{formatDuration(option.service.duration_minutes)}</p>
+              </div>
+              {price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
+            </div>
+            {option.service.description && <p className="line-clamp-2 text-sm">{option.service.description}</p>}
+            <Button onClick={() => onBook(key)} aria-label={`Reservar ${name}`}>
+              Reservar
+            </Button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function BookingFlow({ business }: { business: PublicBusiness }) {
   const navigate = useNavigate();
@@ -101,6 +143,87 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   // What this person typed on an earlier booking, if they asked to keep it. The terms are never kept.
   const account = useAccount();
   const wide = useWide();
+
+  // On a phone or a tablet the booking goes in full-screen steps (D133). The step is in the address (?paso=), so
+  // the phone's own "back" goes to the previous step, and nothing typed is lost on the way.
+  const [params, setParams] = useSearchParams();
+  const flowSteps: StepKey[] = options.length > 1 ? ["que", "cuando", "datos"] : ["cuando", "datos"];
+  const asked = params.get("paso") as StepKey | null;
+  const current = !wide && asked && flowSteps.includes(asked) ? asked : null;
+  // The last step needs an hour: without one (it was taken, or the address was typed), back to choosing it.
+  const shown: StepKey | null = current === "datos" && !slot ? "cuando" : current;
+  // Where the steps were opened, to close them with as many "backs" as steps were walked.
+  const openedAt = useRef<number | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const open = shown !== null;
+
+  useEffect(() => {
+    if (!shown) {
+      openedAt.current = null;
+      return;
+    }
+    // Each step is a new screen: a screen reader starts at its title.
+    titleRef.current?.focus();
+  }, [shown]);
+
+  useEffect(() => {
+    if (!open) return;
+    // The page behind does not scroll while the steps cover it.
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, [open]);
+
+  function setStep(step: StepKey | null, replace = false) {
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (step) next.set("paso", step);
+        else next.delete("paso");
+        return next;
+      },
+      { replace },
+    );
+  }
+
+  function openAt(step: StepKey) {
+    openedAt.current = flowSteps.indexOf(step);
+    setStep(step);
+  }
+
+  function closeFlow() {
+    const opened = openedAt.current;
+    const index = shown ? flowSteps.indexOf(shown) : 0;
+    openedAt.current = null;
+    if (opened === null) setStep(null, true);
+    else navigate(-(index - opened + 1));
+  }
+
+  function goTo(target: StepKey) {
+    const index = shown ? flowSteps.indexOf(shown) : 0;
+    const wanted = flowSteps.indexOf(target);
+    const opened = openedAt.current;
+    // A step before where they started (the service, chosen on the page) is on the page: close to it.
+    if (wanted === -1 || (opened !== null && wanted < opened)) closeFlow();
+    else if (opened === null) setStep(target, true);
+    else if (wanted < index) navigate(wanted - index);
+  }
+
+  function stepBack() {
+    const index = shown ? flowSteps.indexOf(shown) : 0;
+    const opened = openedAt.current;
+    if (opened !== null && index > opened) navigate(-1);
+    else if (opened === null && index > 0) setStep(flowSteps[index - 1]!, true);
+    else closeFlow();
+  }
+
+  function stepForward() {
+    const index = shown ? flowSteps.indexOf(shown) : 0;
+    const next = flowSteps[index + 1];
+    if (next) setStep(next);
+  }
   const [remembered, setRemembered] = useState(readRemembered);
   const [remember, setRemember] = useState(true);
   const [form, setForm] = useState<CustomerValues>(() =>
@@ -168,6 +291,8 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         // Someone else took it: forget the choice and show what is free now.
         setPickedSlot(null);
         void queryClient.invalidateQueries({ queryKey: ["availability", business.slug] });
+        // In steps, back to the hours, where the message is read next to what is free now.
+        if (current === "datos" && openedAt.current !== null) navigate(-1);
       }
     },
   });
@@ -199,231 +324,377 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   const contact = whatsappLink(business.whatsapp, `Hola, quisiera reservar ${option.service.name}.`);
   const noSlotsAtAll = availability.isSuccess && availableDays.size === 0;
 
-  // What is chosen and the button to book: in the form on a wide screen, fixed at the bottom below that.
-  const bar = (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
-        <p className="min-w-0 text-sm leading-tight">
-          {slot ? (
+  // --- The pieces, the same on every screen. ---
+
+  const serviceStep = (
+    <>
+      <ServicePicker options={options} selected={optionId(option)} onSelect={chooseOption} />
+      {(option.service.includes?.length ?? 0) > 0 && (
+        <section aria-label={`Sobre ${option.service.name}`} className="rounded-box border border-edge bg-paper p-4">
+          <ServiceDetails service={{ ...option.service, description: "" }} />
+        </section>
+      )}
+    </>
+  );
+
+  const whenStep = (
+    <>
+      {availability.isPending && (
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-3 overflow-hidden">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-[88px] w-[68px] shrink-0" />
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <Skeleton key={index} className="h-[60px]" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {availability.isError && (
+        <div role="alert" className="flex flex-col gap-3 rounded-box border border-danger p-4">
+          <p className="flex items-center gap-2 font-semibold text-danger">
+            <WarningCircle aria-hidden="true" />
+            No pudimos cargar los horarios.
+          </p>
+          <Button variant="plain" onClick={() => void availability.refetch()}>
+            Intentar otra vez
+          </Button>
+        </div>
+      )}
+
+      {noSlotsAtAll && (
+        <div className="flex flex-col items-start gap-4 rounded-box border border-dashed border-edge p-5">
+          <CalendarX size={36} aria-hidden="true" />
+          <p className="font-display text-xl font-bold leading-tight">No hay horarios libres en los próximos {DAYS_SHOWN} días.</p>
+          {contact && (
+            <ButtonLink href={contact} target="_blank" rel="noreferrer" variant="plain">
+              Preguntar por WhatsApp
+            </ButtonLink>
+          )}
+        </div>
+      )}
+
+      {availability.isSuccess && !noSlotsAtAll && (
+        <>
+          <DateStrip
+            days={days}
+            available={availableDays}
+            selected={day}
+            onSelect={(next) => {
+              setPickedDay(next);
+              setPickedSlot(null);
+            }}
+          />
+          <SlotGrid
+            slots={daySlots}
+            timeZone={timeZone}
+            selected={slot}
+            nearest={nearest}
+            onSelect={(startsAt) => {
+              setPickedDay(day);
+              setPickedSlot(startsAt);
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+
+  const whoStep = (
+    <div className="grid gap-5">
+      {remembered && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-edge p-3">
+          <p className="text-sm font-semibold">
+            {account ? "Usamos los datos de tu cuenta." : "Usamos los datos que guardaste en este celular."}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              // Signed in, the account keeps its data: this booking just starts empty.
+              if (!account) forgetRemembered();
+              setRemembered(null);
+              setForm((current) => ({ ...current, name: "", phone: "", email: "" }));
+            }}
+            className="min-h-[44px] px-1 text-sm font-semibold underline underline-offset-4"
+          >
+            Usar otros datos
+          </button>
+        </div>
+      )}
+      {account && (
+        // Signed in on the site (D130): the booking is verified without asking Google again.
+        <p role="status" className="rounded-box border border-dashed border-edge p-4 font-semibold">
+          Reservas con tu cuenta ({account.email}). Tu reserva queda verificada.
+        </p>
+      )}
+      {!account && googleClientId() && (
+        <div className="grid gap-3 rounded-box border border-dashed border-edge p-4">
+          {google ? (
             <>
-              <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
-              <span className="font-mono text-sm">
-                {formatShortDate(slot, timeZone)} {formatTime(slot, timeZone)}
-              </span>
+              <p role="status" className="font-semibold">
+                Entraste con Google{google.profile ? ` como ${google.profile.email}` : ""}. Tu reserva queda verificada.
+              </p>
+              <Button variant="plain" onClick={() => setGoogle(null)}>
+                Quitar
+              </Button>
             </>
           ) : (
-            <span className="text-muted">Elige un horario para continuar.</span>
+            <>
+              <GoogleSignInButton
+                onCredential={(credential) => {
+                  const profile = readGoogleProfile(credential);
+                  setGoogle({ credential, profile });
+                  if (profile) setForm((current) => ({ ...current, name: current.name || profile.name, email: profile.email }));
+                }}
+                onError={setFormError}
+              />
+              <p className="text-sm text-muted">Opcional. Con Google, el negocio sabe que eres tú y puede confirmarte más rápido.</p>
+            </>
           )}
-        </p>
-        <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
-          {create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar"}
-        </Button>
-      </div>
+        </div>
+      )}
+      <Field
+        label="Tu nombre"
+        autoComplete="name"
+        value={form.name}
+        error={errors.name}
+        onChange={(event) => setForm({ ...form, name: event.target.value })}
+      />
+      <Field
+        label="Tu celular"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        placeholder="987 654 321"
+        hint="Para avisarte si algo cambia."
+        value={form.phone}
+        error={errors.phone}
+        onChange={(event) => setForm({ ...form, phone: event.target.value })}
+      />
+      <Field
+        label="Correo (opcional)"
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={form.email}
+        error={errors.email}
+        readOnly={Boolean(google?.profile) || Boolean(account)}
+        hint={google?.profile || account ? "Es el de tu cuenta de Google." : undefined}
+        onChange={(event) => setForm({ ...form, email: event.target.value })}
+      />
+      <CheckField
+        label={
+          account
+            ? "Guardar mis datos en mi cuenta, para no escribirlos otra vez."
+            : "Recordar mis datos en este celular, para no escribirlos otra vez."
+        }
+        checked={remember}
+        onChange={(event) => setRemember(event.target.checked)}
+      />
+      <CheckField
+        label={`Acepto que ${business.name} use mis datos para gestionar esta reserva.`}
+        checked={form.accepted}
+        error={errors.accepted}
+        onChange={(event) => setForm({ ...form, accepted: event.target.checked })}
+      />
     </div>
   );
 
-  return (
-    <Box className="p-5 sm:p-6">
-      <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-8">
-        {options.length > 1 && (
-          <Step number={1} title="¿Qué reservas?">
-            <ServicePicker options={options} selected={optionId(option)} onSelect={chooseOption} />
-            {(option.service.includes?.length ?? 0) > 0 && (
-              <section aria-label={`Sobre ${option.service.name}`} className="rounded-box border border-edge bg-paper p-4">
-                <ServiceDetails service={{ ...option.service, description: "" }} />
-              </section>
-            )}
-          </Step>
-        )}
+  const errorBox = formError && (
+    <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
+      <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
+      {formError}
+    </p>
+  );
 
-        {/* With a single service there is nothing to choose, but what it is and includes is still worth saying. */}
-        {options.length === 1 && hasDetails(option.service) && (
-          <section aria-label={`Sobre ${option.service.name}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
-            <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
-            <ServiceDetails service={option.service} />
-          </section>
-        )}
+  const bookLabel = create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar";
+  const chosenWhen = slot ? `${formatShortDate(slot, timeZone)} ${formatTime(slot, timeZone)}` : null;
 
-        <Step number={options.length > 1 ? 2 : 1} title="¿Cuándo?">
-          {availability.isPending && (
-            <div className="flex flex-col gap-4">
-              <div className="flex gap-3 overflow-hidden">
-                {Array.from({ length: 5 }, (_, index) => (
-                  <Skeleton key={index} className="h-[88px] w-[68px] shrink-0" />
-                ))}
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <Skeleton key={index} className="h-[60px]" />
-                ))}
-              </div>
-            </div>
-          )}
+  // --- A computer: everything in view, one form with its steps one under the other. ---
 
-          {availability.isError && (
-            <div role="alert" className="flex flex-col gap-3 rounded-box border border-danger p-4">
-              <p className="flex items-center gap-2 font-semibold text-danger">
-                <WarningCircle aria-hidden="true" />
-                No pudimos cargar los horarios.
-              </p>
-              <Button variant="plain" onClick={() => void availability.refetch()}>
-                Intentar otra vez
-              </Button>
-            </div>
-          )}
-
-          {noSlotsAtAll && (
-            <div className="flex flex-col items-start gap-4 rounded-box border border-dashed border-edge p-5">
-              <CalendarX size={36} aria-hidden="true" />
-              <p className="font-display text-xl font-bold leading-tight">
-                No hay horarios libres en los próximos {DAYS_SHOWN} días.
-              </p>
-              {contact && (
-                <ButtonLink href={contact} target="_blank" rel="noreferrer" variant="plain">
-                  Preguntar por WhatsApp
-                </ButtonLink>
-              )}
-            </div>
-          )}
-
-          {availability.isSuccess && !noSlotsAtAll && (
-            <>
-              <DateStrip days={days} available={availableDays} selected={day} onSelect={(next) => {
-                setPickedDay(next);
-                setPickedSlot(null);
-              }} />
-              <SlotGrid
-                slots={daySlots}
-                timeZone={timeZone}
-                selected={slot}
-                nearest={nearest}
-                onSelect={(startsAt) => {
-                  setPickedDay(day);
-                  setPickedSlot(startsAt);
-                }}
-              />
-            </>
-          )}
-        </Step>
-
-        {slot && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 200, damping: 24 }}>
-            <Step number={options.length > 1 ? 3 : 2} title="¿A nombre de quién?">
-              <div className="grid gap-5">
-                {remembered && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-edge p-3">
-                    <p className="text-sm font-semibold">
-                      {account ? "Usamos los datos de tu cuenta." : "Usamos los datos que guardaste en este celular."}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Signed in, the account keeps its data: this booking just starts empty.
-                        if (!account) forgetRemembered();
-                        setRemembered(null);
-                        setForm((current) => ({ ...current, name: "", phone: "", email: "" }));
-                      }}
-                      className="min-h-[44px] px-1 text-sm font-semibold underline underline-offset-4"
-                    >
-                      Usar otros datos
-                    </button>
-                  </div>
-                )}
-                {account && (
-                  // Signed in on the site (D130): the booking is verified without asking Google again.
-                  <p role="status" className="rounded-box border border-dashed border-edge p-4 font-semibold">
-                    Reservas con tu cuenta ({account.email}). Tu reserva queda verificada.
-                  </p>
-                )}
-                {!account && googleClientId() && (
-                  <div className="grid gap-3 rounded-box border border-dashed border-edge p-4">
-                    {google ? (
-                      <>
-                        <p role="status" className="font-semibold">
-                          Entraste con Google{google.profile ? ` como ${google.profile.email}` : ""}. Tu reserva queda verificada.
-                        </p>
-                        <Button variant="plain" onClick={() => setGoogle(null)}>
-                          Quitar
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <GoogleSignInButton
-                          onCredential={(credential) => {
-                            const profile = readGoogleProfile(credential);
-                            setGoogle({ credential, profile });
-                            if (profile) setForm((current) => ({ ...current, name: current.name || profile.name, email: profile.email }));
-                          }}
-                          onError={setFormError}
-                        />
-                        <p className="text-sm text-muted">Opcional. Con Google, el negocio sabe que eres tú y puede confirmarte más rápido.</p>
-                      </>
-                    )}
-                  </div>
-                )}
-                <Field
-                  label="Tu nombre"
-                  autoComplete="name"
-                  value={form.name}
-                  error={errors.name}
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                />
-                <Field
-                  label="Tu celular"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="987 654 321"
-                  hint="Para avisarte si algo cambia."
-                  value={form.phone}
-                  error={errors.phone}
-                  onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                />
-                <Field
-                  label="Correo (opcional)"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  value={form.email}
-                  error={errors.email}
-                  readOnly={Boolean(google?.profile) || Boolean(account)}
-                  hint={google?.profile || account ? "Es el de tu cuenta de Google." : undefined}
-                  onChange={(event) => setForm({ ...form, email: event.target.value })}
-                />
-                <CheckField
-                  label={
-                    account
-                      ? "Guardar mis datos en mi cuenta, para no escribirlos otra vez."
-                      : "Recordar mis datos en este celular, para no escribirlos otra vez."
-                  }
-                  checked={remember}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
-                <CheckField
-                  label={`Acepto que ${business.name} use mis datos para gestionar esta reserva.`}
-                  checked={form.accepted}
-                  error={errors.accepted}
-                  onChange={(event) => setForm({ ...form, accepted: event.target.checked })}
-                />
-              </div>
+  if (wide) {
+    return (
+      <Box className="p-5 sm:p-6">
+        <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-8">
+          {options.length > 1 && (
+            <Step number={1} title="¿Qué reservas?">
+              {serviceStep}
             </Step>
-          </motion.div>
-        )}
+          )}
 
-        {formError && (
-          <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
-            <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
-            {formError}
-          </p>
-        )}
+          {/* With a single service there is nothing to choose, but what it is and includes is still worth saying. */}
+          {options.length === 1 && hasDetails(option.service) && (
+            <section aria-label={`Sobre ${option.service.name}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
+              <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
+              <ServiceDetails service={option.service} />
+            </section>
+          )}
 
-        {wide && bar}
-      </form>
-      {/* Below 1024 px the bar is fixed at the bottom of the screen. It is drawn at the end of the page, outside the
-          animated column, so nothing on the page (the sticky tabs) can end up above it. Its button still sends the
-          form, through the form's id. */}
-      {!wide && createPortal(bar, document.body)}
-    </Box>
+          <Step number={options.length > 1 ? 2 : 1} title="¿Cuándo?">
+            {whenStep}
+          </Step>
+
+          {slot && (
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 200, damping: 24 }}>
+              <Step number={options.length > 1 ? 3 : 2} title="¿A nombre de quién?">
+                {whoStep}
+              </Step>
+            </motion.div>
+          )}
+
+          {errorBox}
+
+          <div className="flex items-center justify-between gap-4">
+            <p className="min-w-0 text-sm leading-tight">
+              {chosenWhen ? (
+                <>
+                  <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
+                  <span className="font-mono text-sm">{chosenWhen}</span>
+                </>
+              ) : (
+                <span className="text-muted">Elige un horario para continuar.</span>
+              )}
+            </p>
+            <Button type="submit" disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
+              {bookLabel}
+            </Button>
+          </div>
+        </form>
+      </Box>
+    );
+  }
+
+  // --- A phone or a tablet (D133): the services on the page, and the booking in full-screen steps. ---
+
+  const stepIndex = shown ? flowSteps.indexOf(shown) : -1;
+
+  return (
+    <>
+      <Box className="grid gap-4 p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-bold leading-none">{options.length > 1 ? "¿Qué reservas?" : "Reservar"}</h2>
+        {options.length > 1 ? (
+          <ServiceList
+            options={options}
+            onBook={(key) => {
+              chooseOption(key);
+              openAt("cuando");
+            }}
+          />
+        ) : (
+          <div className="grid gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
+              {price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
+            </div>
+            <ServiceDetails service={option.service} />
+            <Button onClick={() => openAt("cuando")}>Elegir día y hora</Button>
+          </div>
+        )}
+      </Box>
+
+      {/* The bar at the bottom of the page: drawn at the end of it, so the sticky tabs never cover it. */}
+      {createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
+            <p className="min-w-0 text-sm leading-tight">
+              <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
+              <span className="text-muted">{price ? `Desde ${price}` : "Elige día y hora"}</span>
+            </p>
+            <Button onClick={() => openAt(flowSteps[0]!)} className="shrink-0">
+              Reservar
+            </Button>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {shown &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="paso-titulo"
+            className="fixed inset-0 z-40 flex flex-col bg-paper text-text"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closeFlow();
+            }}
+          >
+            <header className="border-b border-edge bg-surface">
+              <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 py-2">
+                <button type="button" onClick={stepBack} aria-label="Atrás" className="press grid size-11 shrink-0 place-items-center rounded-full">
+                  <ArrowLeft aria-hidden="true" size={22} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                    Paso {stepIndex + 1} de {flowSteps.length}
+                  </p>
+                  <h2 id="paso-titulo" ref={titleRef} tabIndex={-1} className="truncate font-display text-xl font-bold leading-tight outline-none">
+                    {STEP_TITLE[shown]}
+                  </h2>
+                </div>
+                <button type="button" onClick={closeFlow} aria-label="Cerrar la reserva" className="press grid size-11 shrink-0 place-items-center rounded-full">
+                  <X aria-hidden="true" size={22} />
+                </button>
+              </div>
+              {/* How far along: a thin line in the business's color. */}
+              <div aria-hidden="true" className="h-1 bg-edge">
+                <div className="h-full bg-accent motion-safe:transition-[width]" style={{ width: `${((stepIndex + 1) / flowSteps.length) * 100}%` }} />
+              </div>
+              {/* What is already chosen stays in view, and each piece can be changed with a touch. */}
+              <div className="mx-auto flex max-w-2xl flex-wrap gap-2 px-4 py-2">
+                <button
+                  type="button"
+                  onClick={() => goTo("que")}
+                  className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 text-sm font-semibold"
+                >
+                  <span className="sr-only">Cambiar el servicio: </span>
+                  {options.length > 1 && option.resource.name !== option.service.name ? `${option.resource.name} · ` : ""}
+                  {option.service.name}
+                  {price ? ` · ${price}` : ""}
+                </button>
+                {chosenWhen && shown !== "cuando" && (
+                  <button
+                    type="button"
+                    onClick={() => goTo("cuando")}
+                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 font-mono text-sm font-bold"
+                  >
+                    <span className="sr-only">Cambiar el día y la hora: </span>
+                    {chosenWhen}
+                  </button>
+                )}
+              </div>
+            </header>
+
+            <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="flex-1 overflow-y-auto">
+              <div className="mx-auto grid max-w-2xl content-start gap-5 px-4 py-5">
+                {shown === "que" && serviceStep}
+                {shown === "cuando" && whenStep}
+                {shown === "datos" && whoStep}
+                {errorBox}
+              </div>
+            </form>
+
+            <footer className="border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="mx-auto max-w-2xl">
+                {shown === "datos" ? (
+                  <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending} className="w-full">
+                    {bookLabel}
+                  </Button>
+                ) : (
+                  <Button onClick={stepForward} disabled={shown === "cuando" && !slot} className="w-full">
+                    {shown === "cuando" && !slot ? "Elige una hora" : "Continuar"}
+                  </Button>
+                )}
+              </div>
+            </footer>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
