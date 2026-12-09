@@ -186,6 +186,12 @@ La misma identidad que el panel del negocio, pero con la prioridad de quien admi
 - **Anchos:** una regla global da una columna que puede encogerse a toda cuadrícula sin columnas propias. Antes, una fila con texto que no se parte (`truncate`) ensanchaba la página más que el celular, y se corregía pantalla por pantalla; ahora se comprobaron 22 pantallas a 390 px exactos.
 - **Una página nueva abre arriba**, no donde estaba la anterior.
 
+## 10a. El sitio en el celular (D133)
+
+- **Barra de abajo** (solo bajo 768 px): Inicio, Buscar, Reservas y Cuenta (o Entrar). Sale en esas cuatro pantallas; en la página de un negocio, el boleto y una reserva de la cuenta se oculta, porque esas pantallas tienen su propia barra o acciones abajo. Con la barra, la cabecera muestra solo el logo.
+- **Inicio en el celular:** "Hola" (o "Hola, Rosa"), "¿Qué quieres reservar hoy?", una caja que lleva a Buscar y la cuadrícula de rubros (4 por fila, ícono redondo en su color y el nombre debajo). Después favoritos y promesas como filas que se deslizan de costado, los negocios y "Así de fácil". La portada azul y los botones de filtro por rubro quedan para pantallas más anchas.
+- **Buscar** (`/buscar`): la caja lista para escribir, "Por rubro" con la cuadrícula y, con `?rubro=`, los negocios de ese rubro (el rubro elegido se marca; tocarlo de nuevo lo quita).
+
 ## 10b. La cuenta del cliente (D130)
 
 - **"Entrar"** en la cabecera, junto a "Mis reservas"; con sesión, el nombre de pila lleva a **"Mi cuenta"**. En un celular angosto "Mis reservas" queda solo como ícono (el texto sigue para el lector de pantalla), para que entren los dos.
