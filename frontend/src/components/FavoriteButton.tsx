@@ -37,7 +37,11 @@ export function FavoriteButton({ business, className }: Props) {
     <>
       <button type="button" onClick={toggle} className={`${className} press shadow-card-sm`}>
         <Heart aria-hidden="true" weight={saved ? "fill" : "regular"} />
-        {saved ? "En tus favoritos" : "Guardar en favoritos"}
+        {/* On a phone the button is narrow: one short word shows, the full words are what a screen reader says. */}
+        <span className="max-md:sr-only">{saved ? "En tus favoritos" : "Guardar en favoritos"}</span>
+        <span aria-hidden="true" className="md:hidden">
+          {saved ? "Guardado" : "Guardar"}
+        </span>
       </button>
       <span aria-live="polite" className="sr-only">
         {said}
