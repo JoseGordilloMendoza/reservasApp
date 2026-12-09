@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
 
 import { ApiError, api } from "../lib/api";
 import { validateCustomer } from "../lib/customer";
@@ -57,6 +58,9 @@ const SERVER_FIELDS: Record<string, keyof CustomerValues> = {
   accepted_terms: "accepted",
 };
 
+/** Lets the booking button, drawn outside the form on a phone, still send it. */
+const FORM_ID = "reserva-form";
+
 export function BookingFlow({ business }: { business: PublicBusiness }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -96,6 +100,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
 
   // What this person typed on an earlier booking, if they asked to keep it. The terms are never kept.
   const account = useAccount();
+  const wide = useWide();
   const [remembered, setRemembered] = useState(readRemembered);
   const [remember, setRemember] = useState(true);
   const [form, setForm] = useState<CustomerValues>(() =>
@@ -194,9 +199,32 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   const contact = whatsappLink(business.whatsapp, `Hola, quisiera reservar ${option.service.name}.`);
   const noSlotsAtAll = availability.isSuccess && availableDays.size === 0;
 
+  // What is chosen and the button to book: in the form on a wide screen, fixed at the bottom below that.
+  const bar = (
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
+        <p className="min-w-0 text-sm leading-tight">
+          {slot ? (
+            <>
+              <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
+              <span className="font-mono text-sm">
+                {formatShortDate(slot, timeZone)} {formatTime(slot, timeZone)}
+              </span>
+            </>
+          ) : (
+            <span className="text-muted">Elige un horario para continuar.</span>
+          )}
+        </p>
+        <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
+          {create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar"}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <Box className="p-5 sm:p-6">
-      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-8">
+      <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-8">
         {options.length > 1 && (
           <Step number={1} title="¿Qué reservas?">
             <ServicePicker options={options} selected={optionId(option)} onSelect={chooseOption} />
@@ -389,26 +417,26 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           </p>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 lg:static lg:border-0 lg:bg-transparent lg:p-0">
-          <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
-            <p className="min-w-0 text-sm leading-tight">
-              {slot ? (
-                <>
-                  <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
-                  <span className="font-mono text-sm">
-                    {formatShortDate(slot, timeZone)} {formatTime(slot, timeZone)}
-                  </span>
-                </>
-              ) : (
-                <span className="text-muted">Elige un horario para continuar.</span>
-              )}
-            </p>
-            <Button type="submit" disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
-              {create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar"}
-            </Button>
-          </div>
-        </div>
+        {wide && bar}
       </form>
+      {/* Below 1024 px the bar is fixed at the bottom of the screen. It is drawn at the end of the page, outside the
+          animated column, so nothing on the page (the sticky tabs) can end up above it. Its button still sends the
+          form, through the form's id. */}
+      {!wide && createPortal(bar, document.body)}
     </Box>
   );
+}
+
+/** Whether the screen is 1024 px or wider, where the page has two columns and the bar sits in the form. */
+function useWide(): boolean {
+  const query = "(min-width: 1024px)";
+  const [wide, setWide] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia(query);
+    const change = () => setWide(media.matches);
+    media.addEventListener?.("change", change);
+    return () => media.removeEventListener?.("change", change);
+  }, []);
+  return wide;
 }
