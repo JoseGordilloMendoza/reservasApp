@@ -1,3 +1,4 @@
+import { ThemeButton } from "../../components/ThemeButton";
 import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, SignOut, Star, Users } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
@@ -27,7 +28,7 @@ const MORE_SECTIONS = ["/panel/clientes", "/panel/resenas", "/panel/bloqueos", "
 const ITEMS: Item[] = [
   { to: "/panel", label: "Inicio", icon: House, end: true },
   { to: "/panel/reservas/nueva", label: "Anotar", icon: Plus, highlight: true },
-  { to: "/panel/reservas", label: "Reservas", icon: ListChecks, end: true },
+  { to: "/panel/reservas", label: "Reservas", icon: ListChecks, end: true, covers: ["/panel/reservas/agenda"] },
   { to: "/panel/clientes", label: "Clientes", icon: Users, only: "desktop" },
   { to: "/panel/resenas", label: "Reseñas", icon: Star, only: "desktop" },
   { to: "/panel/bloqueos", label: "Bloqueos", icon: CalendarX, only: "desktop" },
@@ -65,9 +66,10 @@ export function PanelLayout() {
             (auth.support ? "lg:top-14 lg:h-[calc(100dvh-3.5rem)]" : "lg:top-0 lg:h-dvh")
           }
         >
-          <p>
+          <div className="flex items-center justify-between gap-2 max-lg:pr-20">
             <Logo />
-          </p>
+            <ThemeButton />
+          </div>
 
           <div className="mt-4 min-w-0">
             {memberships.length > 1 ? (

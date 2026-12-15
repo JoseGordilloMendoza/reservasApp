@@ -36,15 +36,14 @@ function open(path: string, results: DirectoryEntry[] = [ANDES, LUNA]) {
 const bar = () => screen.findByRole("navigation", { name: "Principal" });
 
 describe("the bar at the bottom of the phone (D133)", () => {
-  it("leads to the four screens a customer uses, and says where they are", async () => {
+  it("shows public navigation without a configured Google account", async () => {
     open("/");
 
     const tabs = within(await bar());
     expect(tabs.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Inicio", "/"],
       ["Buscar", "/buscar"],
-      ["Reservas", "/mis-reservas"],
-      ["Entrar", "/entrar"],
+      ["Mis reservas", "/mis-reservas"],
     ]);
     expect(tabs.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
   });
@@ -55,7 +54,7 @@ describe("the bar at the bottom of the phone (D133)", () => {
 
     const tabs = within(await bar());
     expect(tabs.getByRole("link", { name: "Cuenta" })).toHaveAttribute("href", "/mi-cuenta");
-    expect(tabs.getByRole("link", { name: "Reservas" })).toHaveAttribute("aria-current", "page");
+    expect(tabs.getByRole("link", { name: "Mis reservas" })).toHaveAttribute("aria-current", "page");
   });
 
   it("gives way on a business page, which has its own bar to book", async () => {
@@ -67,12 +66,12 @@ describe("the bar at the bottom of the phone (D133)", () => {
 });
 
 describe("the top of the home page on a phone", () => {
-  it("greets, opens the search, and shows only the rubros that have businesses", async () => {
+  it("shows the booking prompt, opens the search, and lists only rubros that have businesses", async () => {
     startSession("session-1", { name: "Rosa Quispe", email: "rosa@gmail.com", phone: "", favorites: [] });
     open("/");
 
-    expect(await screen.findByText("Hola, Rosa")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Busca un negocio o un servicio/ })).toHaveAttribute("href", "/buscar");
+    expect(await screen.findByText("Encuentra tu próximo horario")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "¿Qué quieres reservar?" })).toHaveAttribute("href", "/buscar");
     const rubros = await screen.findByRole("link", { name: "Spa y masajes" });
     expect(rubros).toHaveAttribute("href", "/buscar?rubro=spa");
     expect(screen.getByRole("link", { name: "Canchas deportivas" })).toHaveAttribute("href", "/buscar?rubro=canchas");

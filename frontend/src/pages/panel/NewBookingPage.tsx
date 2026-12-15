@@ -1,14 +1,15 @@
 import { ArrowLeft, Check, Copy, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { Button, ButtonLink, buttonClass } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Skeleton } from "../../components/Skeleton";
 import { validateCustomer } from "../../lib/customer";
 import type { CustomerErrors } from "../../lib/customer";
-import { formatLongDate, formatTime, nextWholeHour } from "../../lib/dates";
+import { useAuth } from "../../lib/auth";
+import { dateKey, formatLongDate, formatTime, nextWholeHour } from "../../lib/dates";
 import { formatDuration, formatPrice } from "../../lib/format";
 import { ApiError } from "../../lib/http";
 import type { PanelCreatedBooking, PanelService } from "../../lib/panelTypes";
@@ -143,6 +144,13 @@ function Done({ booking, business, slug, timeZone, onAnother }: {
 }
 
 export function NewBookingPage() {
+  const { membership } = useAuth();
+  const location = useLocation();
+  return <NewBookingForm key={`${membership?.business.slug}:${location.key}`} />;
+}
+
+function NewBookingForm() {
+  const [params] = useSearchParams();
   const business = usePanelBusiness();
   const services = useServices();
   const create = useCreateBooking();
@@ -154,6 +162,8 @@ export function NewBookingPage() {
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [when, setWhen] = useState<{ date: string; time: string } | null>(null);
   const [customer, setCustomer] = useState({ name: "", phone: "", email: "" });
+  const sending = useRef(false);
+  const [uncertain, setUncertain] = useState(false);
   const [errors, setErrors] = useState<CustomerErrors & { when?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<PanelCreatedBooking | null>(null);
@@ -183,11 +193,22 @@ export function NewBookingPage() {
     );
   }
 
-  const chosenService = serviceId ?? active[0]?.id ?? null;
-  const moment = when ?? nextWholeHour(timeZone);
+  const fromAgenda = params.get("business") === business.data.slug
+    ? active.find((service) => service.id === Number(params.get("service")))
+    : undefined;
+  const chosenService = serviceId ?? fromAgenda?.id ?? active[0]?.id ?? null;
+  const start = params.get("start") ?? "";
+  const moment = when ?? (fromAgenda && /^\d{4}-\d{2}-\d{2}T/.test(start) && Number.isFinite(Date.parse(start))
+    ? { date: dateKey(start, timeZone), time: formatTime(start, timeZone) }
+    : nextWholeHour(timeZone));
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current || uncertain) return;
+    if (!navigator.onLine) {
+      setFormError("Conéctate a internet para anotar la reserva.");
+      return;
+    }
     setFormError(null);
 
     const found: CustomerErrors & { when?: string } = validateCustomer({ ...customer, accepted: true });
@@ -196,6 +217,7 @@ export function NewBookingPage() {
     setErrors(found);
     if (Object.keys(found).length > 0 || chosenService === null) return;
 
+    sending.current = true;
     create.mutate(
       {
         service: chosenService,
@@ -203,9 +225,13 @@ export function NewBookingPage() {
         customer: { name: customer.name.trim(), phone: customer.phone.trim(), email: customer.email.trim() },
       },
       {
+        onSettled: () => { sending.current = false; },
         onSuccess: setCreated,
         onError: (error) => {
-          if (error instanceof ApiError && error.code === "invalid") {
+          if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
+            setUncertain(true);
+            setFormError("No pudimos verificar si se registró. Consulta la lista de reservas antes de volver a anotarla.");
+          } else if (error.code === "invalid") {
             const fromServer: CustomerErrors = {};
             for (const [field, message] of Object.entries(error.fields)) {
               const key = SERVER_FIELDS[field];
@@ -300,7 +326,7 @@ export function NewBookingPage() {
             </p>
           )}
 
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" disabled={create.isPending || uncertain}>
             {create.isPending ? "Anotando" : "Anotar reserva"}
           </Button>
         </form>

@@ -232,6 +232,9 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   // Set when the customer signs in with Google: the server verifies the token, so the booking counts as verified.
   const [google, setGoogle] = useState<{ credential: string; profile: GoogleProfile | null } | null>(null);
   const [errors, setErrors] = useState<CustomerErrors>({});
+  const sending = useRef(false);
+  const [slotConflict, setSlotConflict] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [focusTick, setFocusTick] = useState(0);
@@ -249,6 +252,9 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   }
 
   const create = useMutation({
+    retry: false,
+    networkMode: "always",
+    onSettled: () => { sending.current = false; },
     mutationFn: () =>
       api.createBooking(business.slug, {
         ...(google ? { google_credential: google.credential } : {}),
@@ -270,8 +276,8 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       navigate(`/${business.slug}/reserva/${booking.manage_token}`, { state: { fresh: true } });
     },
     onError: (error) => {
-      if (!(error instanceof ApiError)) {
-        setFormError("Algo salió mal. Inténtalo de nuevo en un momento.");
+      if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
+        setUncertain(true);
         return;
       }
       if (error.code === "invalid") {
@@ -288,6 +294,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       // A token Google or the server did not accept is dropped, so the customer can try again or book without it.
       if (error.code.includes("google")) setGoogle(null);
       if (error.code === "slot_unavailable") {
+        setSlotConflict(true);
         // Someone else took it: forget the choice and show what is free now.
         setPickedSlot(null);
         void queryClient.invalidateQueries({ queryKey: ["availability", business.slug] });
@@ -302,6 +309,11 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending.current || uncertain || !slot) return;
+    if (!navigator.onLine) {
+      setFormError("Conéctate a internet para enviar la reserva.");
+      return;
+    }
     const found = validateCustomer(form);
     setErrors(found);
     setFormError(null);
@@ -309,6 +321,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       setFocusTick((tick) => tick + 1);
       return;
     }
+    sending.current = true;
     create.mutate();
   }
 
@@ -396,6 +409,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             nearest={nearest}
             onSelect={(startsAt) => {
               setPickedDay(day);
+              setSlotConflict(false);
               setPickedSlot(startsAt);
             }}
           />
@@ -404,8 +418,18 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     </>
   );
 
+  const selectedSlot = daySlots.find((item) => item.starts_at === slot);
   const whoStep = (
     <div className="grid gap-5">
+      {selectedSlot && (
+        <section aria-label="Resumen de la reserva" className="grid gap-1 rounded-box border border-edge bg-tint p-4">
+          <h3 className="font-bold">Revisa tu reserva</h3>
+          <p>{option.service.name} · {option.resource.name}</p>
+          <p>{formatShortDate(selectedSlot.starts_at, timeZone)} · {formatTime(selectedSlot.starts_at, timeZone)} a {formatTime(selectedSlot.ends_at, timeZone)}</p>
+          {price && <p className="font-semibold">Precio de referencia: {price}</p>}
+          <p className="text-sm text-muted">Al enviar, te mostraremos si quedó confirmada o pendiente.</p>
+        </section>
+      )}
       {remembered && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-edge p-3">
           <p className="text-sm font-semibold">
@@ -504,10 +528,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     </div>
   );
 
-  const errorBox = formError && (
+  const errorBox = (formError || uncertain || slotConflict) && (
     <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
       <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
-      {formError}
+      {uncertain ? "No pudimos verificar si se registró. Revisa Mis reservas o tu correo si lo dejaste. Si no encuentras el boleto, consulta al negocio antes de volver a reservar." : slotConflict ? "Ese horario ya no está disponible. Elige otro." : formError}
     </p>
   );
 
@@ -559,7 +583,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 <span className="text-muted">Elige un horario para continuar.</span>
               )}
             </p>
-            <Button type="submit" disabled={!slot || create.isPending} className="shrink-0 lg:min-w-[200px]">
+            <Button type="submit" disabled={!slot || create.isPending || uncertain} className="shrink-0 lg:min-w-[200px]">
               {bookLabel}
             </Button>
           </div>
@@ -681,7 +705,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             <footer className="border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <div className="mx-auto max-w-2xl">
                 {shown === "datos" ? (
-                  <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending} className="w-full">
+                  <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending || uncertain} className="w-full">
                     {bookLabel}
                   </Button>
                 ) : (

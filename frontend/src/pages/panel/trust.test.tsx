@@ -74,7 +74,7 @@ describe("turning down a joke", () => {
     renderApp("/panel");
 
     const card = within(await screen.findByRole("region", { name: /Por confirmar/ }));
-    await user.click(await card.findByRole("button", { name: "Era una broma" }));
+    await user.click(await card.findByRole("button", { name: "Marcar solicitud falsa" }));
 
     expect(card.getByText(/bloquear a este cliente/)).toBeInTheDocument();
     expect(api.calls.some((call) => call.path.endsWith("/dismiss/"))).toBe(false);
@@ -89,7 +89,7 @@ describe("turning down a joke", () => {
     renderApp("/panel");
 
     const card = within(await screen.findByRole("region", { name: /Por confirmar/ }));
-    await user.click(await card.findByRole("button", { name: "Era una broma" }));
+    await user.click(await card.findByRole("button", { name: "Marcar solicitud falsa" }));
     await user.click(card.getByRole("button", { name: "Sí, descartar y bloquear" }));
 
     await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.path === "/panel/bookings/7/dismiss/")).toBe(true));
@@ -102,14 +102,14 @@ describe("turning down a joke", () => {
     });
     const { unmount } = renderApp("/panel/reservas/7");
 
-    expect(await screen.findByRole("button", { name: "Era una broma" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Marcar solicitud falsa" })).toBeInTheDocument();
     expect(screen.getByText("Primera vez")).toBeInTheDocument();
     unmount();
 
     renderApp("/panel/reservas/8");
 
     expect(await screen.findByText("Cliente conocido")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Era una broma" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Marcar solicitud falsa" })).not.toBeInTheDocument();
   });
 });
 

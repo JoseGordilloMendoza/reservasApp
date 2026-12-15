@@ -184,6 +184,7 @@ export const panelApi = {
   resources: () => authed<Page<PanelResource>>("/panel/resources/?page_size=200"),
 
   blocks: () => authed<Page<PanelBlock>>("/panel/blocks/?page_size=200"),
+  agendaBlocks: (page: number) => authed<Page<PanelBlock>>(`/panel/blocks/?include_past=true&page_size=200&page=${page}`),
 
   createBlock: (block: NewBlock) =>
     authed<CreatedBlock>("/panel/blocks/", { method: "POST", body: JSON.stringify(block) }),

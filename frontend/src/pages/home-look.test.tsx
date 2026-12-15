@@ -71,7 +71,7 @@ describe("the business cards", () => {
 
     const card = await screen.findByRole("link", { name: /Canchas Los Andes/ });
     expect(card).toHaveAttribute("data-accent", "mint");
-    expect(card).toHaveTextContent("Reservar aquí");
+    expect(card).toHaveTextContent("Ver horarios");
     expect(screen.getByRole("link", { name: /Consultorio Lucía/ })).toHaveAttribute("data-accent", "sky");
   });
 
@@ -90,7 +90,7 @@ describe("the business cards", () => {
     expect(screen.queryByRole("link", { name: /Canchas Los Andes/ })).not.toBeInTheDocument();
 
     await user.click(filter.getByRole("button", { name: "Todos" }));
-    expect(screen.getAllByRole("link", { name: /Reservar aquí/ })).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: /Ver horarios/ })).toHaveLength(3);
   });
 
   it("offers no filter when every business is in the same category, so no button leads to an empty list", async () => {

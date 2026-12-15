@@ -31,7 +31,7 @@ describe("the ticket", () => {
     expect(ticket).toHaveTextContent("Cancha 1");
     expect(ticket).toHaveTextContent("Rosa Quispe");
     expect(ticket).toHaveTextContent("S/ 60");
-    expect(ticket).toHaveTextContent("Pendiente");
+    expect(ticket).toHaveTextContent("Solicitud enviada");
   });
 
   it("shows the code the business will ask for, as it is read aloud", async () => {
@@ -75,8 +75,8 @@ describe("the ticket", () => {
 
   it("explains each state in its own words", async () => {
     const cases: [BookingDetails["status"], string, string][] = [
-      ["pending", "Casi lista", "El negocio tiene que confirmarla"],
-      ["confirmed", "Reserva lista", "Todo en orden"],
+      ["pending", "Solicitud enviada", "El negocio tiene que confirmarla"],
+      ["confirmed", "Reserva confirmada", "Todo en orden"],
       ["cancelled", "Reserva cancelada", "El horario ya quedó libre"],
       ["expired", "Esta reserva venció", "Nadie la confirmó a tiempo"],
     ];

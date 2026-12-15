@@ -5,6 +5,7 @@ import { BRAND } from "../lib/brand";
 import { firstName, useAccount } from "../lib/customerSession";
 import { AccountSync } from "./AccountSync";
 import { CustomerTabBar, isTabScreen } from "./CustomerTabBar";
+import { ThemeButton } from "./ThemeButton";
 import { Logo } from "./Logo";
 
 /** The mark and the name of the platform, which also lead home. */
@@ -48,6 +49,7 @@ export function Layout() {
       <div className="mx-auto flex min-h-dvh max-w-[1120px] flex-col px-4 sm:px-6">
         <header className={`flex h-16 items-center justify-between gap-2 ${business ? "max-md:hidden" : ""}`}>
           <Logotype />
+          <div className="ml-auto"><ThemeButton /></div>
           <nav aria-label="Tu cuenta" className={`flex items-center gap-1 sm:gap-3 ${tabs ? "max-md:hidden" : ""}`}>
             <Link
               to="/mis-reservas"

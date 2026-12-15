@@ -1,3 +1,4 @@
+import { ThemeButton } from "../../components/ThemeButton";
 import { ClockCounterClockwise, House, IconContext, Plus, SignOut, Storefront } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
@@ -40,9 +41,10 @@ export function PlatformLayout() {
     <IconContext.Provider value={{ weight: "bold", size: 22 }}>
       <div className="mx-auto min-h-dvh max-w-2xl lg:grid lg:max-w-[1200px] lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 lg:px-8">
         <aside className="relative px-4 pt-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-0 lg:py-6">
-          <p>
+          <div className="flex items-center justify-between gap-2 max-lg:pr-20">
             <Logo />
-          </p>
+            <ThemeButton />
+          </div>
           <p className="mt-4 font-display text-lg font-bold leading-tight">Equipo de la plataforma</p>
 
           <nav

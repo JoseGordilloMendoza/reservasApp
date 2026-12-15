@@ -109,7 +109,10 @@ export function useBookingAction() {
       queryClient.setQueryData(["panel", scope, "booking", updated.id], updated);
     },
     // Whatever the outcome, the server knows best: a rejected action usually means the state moved.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
   });
 }
 
@@ -127,8 +130,32 @@ export function useCreateBooking() {
   const scope = useScope();
   const queryClient = useQueryClient();
   return useMutation({
+    retry: false,
+    networkMode: "always",
     mutationFn: (booking: NewPanelBooking) => panelApi.createBooking(booking),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
+  });
+}
+
+export function useAgendaBlocks() {
+  const scope = useScope();
+  return useQuery({
+    queryKey: ["panel", scope, "blocks", "agenda"],
+    enabled: scope !== "",
+    queryFn: async ({ signal }) => {
+      const first = await panelApi.agendaBlocks(1);
+      const blocks = [...first.results];
+      let next = first.next;
+      for (let page = 2; next && !signal.aborted; page += 1) {
+        const result = await panelApi.agendaBlocks(page);
+        blocks.push(...result.results);
+        next = result.next;
+      }
+      return blocks;
+    },
   });
 }
 
@@ -195,7 +222,10 @@ export function useCreateBlock() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (block: NewBlock) => panelApi.createBlock(block),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
   });
 }
 
@@ -204,7 +234,10 @@ export function useDeleteBlock() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => panelApi.deleteBlock(id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
   });
 }
 

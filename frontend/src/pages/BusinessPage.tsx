@@ -103,7 +103,7 @@ function Poster({ business }: { business: PublicBusiness }) {
           photo, so the contrast of the name and the text never depends on the picture (RN-98). */}
       <Picture
         src={business.cover_url}
-        className="block aspect-[16/9] w-full object-cover sm:aspect-[16/7] md:rounded-t-[15px] md:border-b md:border-edge"
+        className="block aspect-[2/1] max-h-56 w-full object-cover md:rounded-t-[15px] md:border-b md:border-edge"
       />
 
       {/* On a phone the color block rises over the photo like a sheet; without a photo it simply starts, leaving

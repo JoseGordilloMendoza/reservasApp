@@ -33,7 +33,7 @@ describe("saying I am coming, from the ticket", () => {
     ticket(bookingDetails({ status: "confirmed", can_confirm_attendance: false }));
     renderApp(PATH);
 
-    await screen.findByRole("heading", { level: 1, name: "Reserva lista" });
+    await screen.findByRole("heading", { level: 1, name: "Reserva confirmada" });
     expect(screen.queryByRole("button", { name: "Confirmo que voy" })).not.toBeInTheDocument();
   });
 

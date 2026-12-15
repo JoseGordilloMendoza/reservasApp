@@ -1,16 +1,16 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/geist-mono";
 
 /*
  * MiReserva: clean, light and trustworthy (docs/09-diseno-frontend.md).
- * Inter for everything, Geist Mono only for codes and times. Soft cards with a thin edge, rounded corners and
+ * Plus Jakarta Sans for everything, Geist Mono only for codes and times. Soft cards with a thin edge, rounded corners and
  * a gentle shadow. Blue is the brand; each business can wear another accent through <html data-accent="...">.
  */
 
 @theme inline {
-  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 
   --color-paper: var(--paper);
@@ -25,6 +25,11 @@
   --color-accent-deep: var(--accent-deep);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-pending: var(--pending);
+  --color-pending-surface: var(--pending-surface);
 
   --radius-box: 16px;
   --shadow-card: var(--shadow-card-value);
@@ -39,7 +44,7 @@
 :root,
 [data-accent="brand"] {
   --tint-strength: 0%;
-  --accent: #052ff7;
+  --accent: #2346d8;
   --accent-deep: #1238c9;
   --on-accent: #ffffff;
 }
@@ -47,59 +52,64 @@
   --tint-strength: 8%;
   --accent: #f2872c;
   --accent-deep: #a14a00;
-  --on-accent: #172b4d;
+  --on-accent: #172747;
 }
 [data-accent="sunflower"] {
   --tint-strength: 8%;
   --accent: #f5bd1f;
   --accent-deep: #7a5a00;
-  --on-accent: #172b4d;
+  --on-accent: #172747;
 }
 [data-accent="mint"] {
   --tint-strength: 8%;
   --accent: #2fb98f;
   --accent-deep: #0b6a50;
-  --on-accent: #172b4d;
+  --on-accent: #172747;
 }
 [data-accent="sky"] {
   --tint-strength: 8%;
   --accent: #5fb4f0;
   --accent-deep: #14649c;
-  --on-accent: #172b4d;
+  --on-accent: #172747;
 }
 [data-accent="rose"] {
   --tint-strength: 8%;
   --accent: #f27ba4;
   --accent-deep: #a8164a;
-  --on-accent: #172b4d;
+  --on-accent: #172747;
 }
 
 /* Light. */
 :root {
-  --paper: color-mix(in srgb, var(--accent) var(--tint-strength), #f5f9ff);
+  --paper: color-mix(in srgb, var(--accent) var(--tint-strength), #f4f7fd);
   --surface: #ffffff;
   /* A light blue for blocks inside the page (a highlighted section, the picture area of a card). */
   --tint-block: color-mix(in srgb, var(--accent) calc(var(--tint-strength) + 6%), #eaf6ff);
-  --text: #172b4d;
-  --muted: #53627e;
+  --text: #172747;
+  --muted: #52627c;
   /* The dark ink, for blocks and buttons that invert the page. */
-  --line: #172b4d;
+  --line: #172747;
   /* The edge of a card (decorative) and of a form control (it must be seen: 3:1 against the page). */
-  --edge: #d3e1f3;
+  --edge: #dce4f2;
   --edge-strong: #7589ad;
-  --danger: #c0182f;
-  --logo-ink: #172b4d;
+  --danger: #b4233a;
+  --danger-surface: #fde8e8;
+  --success: #197a5b;
+  --success-surface: #e1f4ec;
+  --pending: #946000;
+  --pending-surface: #fff2d6;
+  --logo-ink: #172747;
   --logo-blue: #1238c9;
   --shadow-card-value: 0 1px 2px rgb(23 43 77 / 0.06), 0 10px 28px -14px rgb(23 43 77 / 0.2);
   --shadow-card-sm-value: 0 1px 2px rgb(23 43 77 / 0.08), 0 3px 10px -5px rgb(23 43 77 / 0.16);
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 /*
- * Dark: deep blue with soft light text. It follows the system, and <html data-theme="light|dark"> forces
- * either one.
+ * Dark mode is an explicit preference, applied with <html data-theme="dark">.
  */
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --paper: color-mix(in srgb, var(--accent) var(--tint-strength), #0b1530);
   --surface: #12203f;
   --tint-block: color-mix(in srgb, var(--accent) calc(var(--tint-strength) + 10%), #0f1b38);
@@ -108,31 +118,19 @@
   --line: #eaf1ff;
   --edge: #26385f;
   --edge-strong: #5b739e;
-  --danger: #ff7a8a;
+  --danger: #ff9baa;
+  --danger-surface: #452136;
+  --success: #87e0bc;
+  --success-surface: #153a36;
+  --pending: #ffd48b;
+  --pending-surface: #493719;
   --logo-ink: #eaf1ff;
   --logo-blue: #7b93ff;
   --accent-deep: color-mix(in srgb, var(--accent) 55%, #ffffff);
   --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.55);
   --shadow-card-sm-value: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -6px rgb(0 0 0 / 0.5);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: color-mix(in srgb, var(--accent) var(--tint-strength), #0b1530);
-    --surface: #12203f;
-    --tint-block: color-mix(in srgb, var(--accent) calc(var(--tint-strength) + 10%), #0f1b38);
-    --text: #eaf1ff;
-    --muted: #a9b8d6;
-    --line: #eaf1ff;
-    --edge: #26385f;
-    --edge-strong: #5b739e;
-    --danger: #ff7a8a;
-    --logo-ink: #eaf1ff;
-    --logo-blue: #7b93ff;
-    --accent-deep: color-mix(in srgb, var(--accent) 55%, #ffffff);
-    --shadow-card-value: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -14px rgb(0 0 0 / 0.55);
-    --shadow-card-sm-value: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -6px rgb(0 0 0 / 0.5);
-  }
-}
+
 
 html {
   background: var(--paper);

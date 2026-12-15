@@ -36,7 +36,7 @@ describe("the panel login", () => {
     await user.type(screen.getByLabelText("Contraseña"), "clave-segura");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
-    expect(await screen.findByRole("heading", { name: /Hola, Rosa/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
     expect(calls.find((call) => call.path === "/auth/login/")?.body).toEqual({
       email: "rosa@example.com",
       password: "clave-segura",
@@ -86,7 +86,7 @@ describe("the panel login", () => {
     signedInRoutes({ "GET /panel/bookings/": EMPTY });
     renderApp("/panel/entrar");
 
-    expect(await screen.findByRole("heading", { name: /Hola, Rosa/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
   });
 });
 
@@ -120,7 +120,7 @@ describe("signing in with Google", () => {
 
     deliver({ credential: "google-id-token" });
 
-    expect(await screen.findByRole("heading", { name: /Hola, Rosa/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
     expect(calls.find((call) => call.path === "/auth/google/")?.body).toEqual({ credential: "google-id-token" });
   });
 
@@ -150,7 +150,7 @@ describe("the session", () => {
     signedInRoutes({ "GET /panel/bookings/": EMPTY });
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { name: /Hola, Rosa/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
   });
 
   it("sends the owner back to login when the session can no longer be renewed", async () => {
@@ -182,7 +182,7 @@ describe("the session", () => {
     renderApp("/panel");
     const user = userEvent.setup();
 
-    await screen.findByRole("heading", { name: /Hola, Rosa/ });
+    await screen.findByRole("heading", { name: "Canchas Los Andes" });
     await user.click(screen.getAllByRole("button", { name: "Salir" })[0]!);
 
     expect(await screen.findByRole("heading", { name: "Entra a tu panel" })).toBeInTheDocument();

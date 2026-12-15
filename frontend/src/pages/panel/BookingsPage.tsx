@@ -2,7 +2,8 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useDeferredValue } from "react";
 
-import { Button } from "../../components/Button";
+import { Link } from "react-router-dom";
+import { Button, buttonClass } from "../../components/Button";
 import { BookingRow } from "../../components/panel/BookingCards";
 import { Skeleton } from "../../components/Skeleton";
 import { addDays, dateKey, relativeDay, todayKey } from "../../lib/dates";
@@ -69,9 +70,12 @@ export function BookingsPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Reservas</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">Reservas</h1>
+        <Link className={buttonClass("plain")} to="/panel/reservas/agenda">Ver agenda</Link>
+      </header>
 
-      <div role="tablist" aria-label="Filtrar reservas" className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      <div role="tablist" aria-label="Filtrar reservas" className="flex flex-wrap gap-2 pb-2 pt-1">
         {TABS.map(({ id, label }) => (
           <button
             key={id}

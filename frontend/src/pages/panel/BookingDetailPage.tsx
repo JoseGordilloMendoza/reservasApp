@@ -62,7 +62,7 @@ function Actions({ booking }: { booking: PanelBookingDetail }) {
             onConfirm={() => run("reject")}
           />
           <ConfirmAction
-            label="Era una broma"
+            label="Marcar solicitud falsa"
             question="¿Descartar esta reserva y bloquear a este cliente? El horario se libera y no se le avisa."
             confirmLabel="Sí, descartar y bloquear"
             busy={action.isPending}
