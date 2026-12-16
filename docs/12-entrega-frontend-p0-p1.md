@@ -1,8 +1,8 @@
-# MiReserva — Cambios del frontend de P0 a P1
+# MiReserva: cambios del frontend de P0 a P1
 
 Este documento registra las diferencias implementadas respecto a la versión anterior al rediseño. Los cambios de producto se concentran en `frontend/` y utilizan los contratos y reglas de la API existente. La entrega se validó en local.
 
-## P0 — Rediseño y flujo de reserva
+## P0: Rediseño y flujo de reserva
 
 | Área | Antes | Después |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Este documento registra las diferencias implementadas respecto a la versión ant
 
 **Recuperación de envíos.** Ante un fallo ambiguo, la interfaz indica cómo consultar Mis reservas, revisar el correo facilitado o contactar con el negocio. El alta manual remite al listado del panel. La recuperación garantizada de un envío de invitado cuando se pierde la respuesta depende de soporte adicional de la API.
 
-## P1 — Agenda diaria del negocio
+## P1: Agenda diaria del negocio
 
 La agenda se abre desde **Reservas → Ver agenda** en `/panel/reservas/agenda`. Tiene un enlace de vuelta a la lista y mantiene Reservas como sección activa del panel.
 
