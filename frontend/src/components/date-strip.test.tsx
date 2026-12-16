@@ -10,6 +10,7 @@ it("shows queried days, disables unavailable dates and browses into the next mon
   render(<DateStrip days={days} available={new Set([days[0]!, days[2]!])} selected={days[0]!} onSelect={onSelect} />);
   const user = userEvent.setup();
 
+  expect(screen.getByText("Enero de 2030")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /30 de enero/ })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /31 de enero.*sin horarios/ })).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "Mes siguiente" }));

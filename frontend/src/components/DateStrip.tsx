@@ -9,6 +9,8 @@ interface Props {
 
 const monthName = new Intl.DateTimeFormat("es-PE", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayName = new Intl.DateTimeFormat("es-PE", { dateStyle: "full", timeZone: "UTC" });
+// Only the first letter: "diciembre de 2026" reads "Diciembre de 2026", not "Diciembre De 2026".
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function DateStrip({ days, available, selected, onSelect }: Props) {
   const months = [...new Set(days.map((day) => day.slice(0, 7)))];
@@ -24,7 +26,7 @@ export function DateStrip({ days, available, selected, onSelect }: Props) {
     <section aria-label="Calendario" className="grid gap-2 rounded-box border border-edge bg-surface p-1 sm:p-3">
       <div className="flex items-center justify-between gap-1">
         <button type="button" aria-label="Mes anterior" disabled={index <= 0} onClick={() => setView(months[index - 1])} className="size-12 rounded-xl disabled:opacity-40">‹</button>
-        <p aria-live="polite" className="text-center font-bold capitalize">{monthName.format(first)}</p>
+        <p aria-live="polite" className="text-center font-bold">{capitalized(monthName.format(first))}</p>
         <button type="button" aria-label="Mes siguiente" disabled={index >= months.length - 1} onClick={() => setView(months[index + 1])} className="size-12 rounded-xl disabled:opacity-40">›</button>
       </div>
       <div aria-hidden="true" className="grid grid-cols-7 text-center text-sm text-muted">
