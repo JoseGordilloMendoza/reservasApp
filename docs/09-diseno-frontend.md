@@ -32,31 +32,33 @@ Se apoya en las referencias de [selectores de fecha y hora](https://uxmovement.c
 
 | Nombre | Valor | Uso |
 |---|---|---|
-| Primario | `#052FF7` | Botones principales, bloques de color, el acento por defecto. Blanco encima: 7,6:1 |
+| Primario | `#2346D8` | Botones principales, bloques de color, el acento por defecto. Blanco encima: 7,1:1 (D134; antes `#052FF7`) |
 | Secundario | `#1238C9` | Enlaces, títulos de color, fin del degradado. Sobre el fondo: 6,9:1 a 7,9:1 |
 | Acento | `#168BFF` | **Solo decoración** (3,4:1 con blanco: no sirve para texto) |
 | Celeste | `#48B8FF` | **Solo decoración** (2,2:1 con blanco) |
 | Fondo | `#EAF6FF` | Bloques suaves dentro de la página |
-| Superficie | `#F5F9FF` | Fondo de la página |
-| Texto | `#172B4D` | Todo el texto y la tinta oscura. Sobre blanco: 14,1:1 |
+| Superficie | `#F4F7FD` | Fondo de la página |
+| Texto | `#172747` | Todo el texto y la tinta oscura. Sobre blanco: 14,8:1 |
 
 **Valores de uso** (cada uno comprobado en claro y en oscuro; los contrastes son contra el fondo donde se usan):
 
 | Valor | Claro | Oscuro | Para qué |
 |---|---|---|---|
-| Página | `#F5F9FF` | `#0B1530` | Fondo |
+| Página | `#F4F7FD` | `#0B1530` | Fondo |
 | Tarjeta | `#FFFFFF` | `#12203F` | Superficie elevada |
-| Texto | `#172B4D` | `#EAF1FF` | Lectura (12,8 a 15,9) |
+| Texto | `#172747` | `#EAF1FF` | Lectura (12,8 a 15,9) |
 | Texto secundario | `#53627E` | `#A9B8D6` | Ayudas y datos de apoyo (5,6 a 9,0) |
 | Borde de tarjeta | `#D3E1F3` | `#26385F` | Separar (decorativo) |
 | Borde de campo | `#7589AD` | `#5B739E` | Que un campo se vea (3,35:1 o más) |
-| Aviso | `#C0182F` | `#FF7A8A` | Errores y faltas (5,8 o más) |
+| Aviso | `#B4233A` | `#FF9BAA` | Errores y faltas, sobre su fondo suave `#FDE8E8` / `#452136` (5,5 y 6,9) |
+| Confirmada | `#197A5B` | `#87E0BC` | Estado confirmado, sobre `#E1F4EC` / `#153A36` (4,6 y 7,9; D134) |
+| Pendiente | `#946000` | `#FFD48B` | Estado por confirmar, sobre `#FFF2D6` / `#493719` (4,8 y 8,2; D134) |
 
 **Acentos por negocio.** Cada negocio elige uno; el resto de la interfaz no cambia (D87, D108). El predeterminado es el azul de la marca. Con los otros, el fondo de la página recibe un 8 % de su color.
 
 | Acento | Color | Texto sobre el bloque | Texto chico sobre la página |
 |---|---|---|---|
-| `brand` (azul MiReserva) | `#052FF7` | blanco (7,6) | `#1238C9` (8,2) |
+| `brand` (azul MiReserva) | `#2346D8` | blanco (7,1) | `#1238C9` (8,2) |
 | `tangerine` (mandarina) | `#F2872C` | tinta (5,6) | `#A14A00` (5,7) |
 | `sunflower` (girasol) | `#F5BD1F` | tinta (8,2) | `#7A5A00` (6,0) |
 | `mint` (menta) | `#2FB98F` | tinta (5,7) | `#0B6A50` (6,2) |
@@ -72,14 +74,14 @@ Se apoya en las referencias de [selectores de fecha y hora](https://uxmovement.c
 
 **Tipografía** (autoalojada, sin enlaces a Google Fonts):
 
-- **Inter** para todo: títulos en negrita, texto en regular y medio. Es una tipografía moderna, limpia y muy legible en pantallas.
+- **Plus Jakarta Sans** para todo (D134; antes Inter): títulos en negrita, texto en regular y medio. Es redondeada, cercana y muy legible en pantallas.
 - **Geist Mono** solo para horas, precios y códigos, porque su ancho fijo evita confundir cifras.
 
 Los títulos van en minúscula y mayúscula normal, nunca todo en mayúsculas.
 
 **Iconos:** Phosphor, un solo grosor en toda la interfaz.
 
-**Modo oscuro** (obligatorio): azul muy oscuro de fondo y texto claro suave; los acentos conservan su color y el texto pequeño del acento se aclara. Sigue la preferencia del sistema.
+**Modo oscuro** (obligatorio): azul muy oscuro de fondo y texto claro suave; los acentos conservan su color y el texto pequeño del acento se aclara. Se elige con un botón en la cabecera (sol o luna) y se recuerda en el dispositivo; ya no sigue al sistema (D134).
 
 ## 4. Pantallas
 
@@ -265,6 +267,5 @@ La misma identidad que el panel del negocio, pero con la prioridad de quien admi
 
 - **Nombre del producto.** Es **MiReserva** (D107); falta la consulta en INDECOPI (Q4).
 - **El logo en vector original.** El que usa la aplicación está redibujado a partir de una imagen; conviene reemplazarlo por el archivo vectorial del diseñador y las variantes del ícono.
-- Si el modo oscuro necesita un botón manual además de seguir al sistema.
 - Los selectores de hora del navegador siguen su idioma (algunos muestran AM/PM); si molesta, se puede reemplazar por un selector propio de 24 horas.
 - Las fotos por espacio y una galería (D120 las deja fuera por ahora): habría que decidir dónde se ven al elegir el espacio.
