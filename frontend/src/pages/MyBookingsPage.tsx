@@ -148,10 +148,10 @@ export function MyBookingsPage() {
           <TicketIcon size={40} weight="bold" aria-hidden="true" />
           <p className="font-display text-2xl font-bold leading-tight">Aquí aparecerán tus boletos.</p>
           <p className="text-muted">
-            Sin cuenta, se guardan solo en este celular. Si reservas desde otro, abre el link de tu boleto para verlo aquí.
+            Sin cuenta, se guardan solo en este celular. Si cambias de dispositivo, abre el enlace privado del boleto. Si dejaste tu correo, busca allí el mensaje de la reserva.
           </p>
-          <Link to="/" className={buttonClass("primary", "w-fit")}>
-            Ir al inicio
+          <Link to="/buscar" className={buttonClass("primary", "w-fit")}>
+            Buscar un negocio
           </Link>
         </Box>
       )}

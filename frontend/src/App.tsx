@@ -5,13 +5,14 @@ import { Layout } from "./components/Layout";
 import { RequirePlatform } from "./components/platform/RequirePlatform";
 import { RequireAuth } from "./components/RequireAuth";
 import { ScrollToTop } from "./components/ScrollToTop";
-import { BusinessPage } from "./pages/BusinessPage";
+const BusinessPage = lazy(() => import("./pages/BusinessPage").then((module) => ({ default: module.BusinessPage })));
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { LoginPage } from "./pages/panel/LoginPage";
 
 // Each of these is downloaded when its screen is first opened, not with the home page.
 const MyBookingsPage = lazy(() => import("./pages/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })));
+const AgendaPage = lazy(() => import("./pages/panel/AgendaPage").then((m) => ({ default: m.AgendaPage })));
 const BlocksPage = lazy(() => import("./pages/panel/BlocksPage").then((m) => ({ default: m.BlocksPage })));
 const BookingDetailPage = lazy(() => import("./pages/panel/BookingDetailPage").then((m) => ({ default: m.BookingDetailPage })));
 const BookingsPage = lazy(() => import("./pages/panel/BookingsPage").then((m) => ({ default: m.BookingsPage })));
@@ -90,6 +91,7 @@ export function App() {
       >
         <Route index element={<PanelHome />} />
         <Route path="reservas" element={<BookingsPage />} />
+        <Route path="reservas/agenda" element={<AgendaPage />} />
         <Route path="reservas/nueva" element={<NewBookingPage />} />
         <Route path="reservas/:id" element={<BookingDetailPage />} />
         <Route path="clientes" element={<CustomersPage />} />

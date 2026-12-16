@@ -8,26 +8,6 @@ import type { BookingDetails, BookingStatus } from "../lib/types";
 import { PaymentMethodsCard } from "./PaymentMethodsCard";
 import { Picture } from "./Picture";
 
-/** Decorative bars derived from the code, like the stub of a real ticket. */
-function Barcode({ code }: { code: string }) {
-  let x = 0;
-  const bars = [...code].flatMap((char, index) => {
-    const value = char.charCodeAt(0);
-    const width = 2 + (value % 4);
-    const bar = { x, width, key: `${index}-${char}` };
-    x += width + 2 + (value % 3);
-    return [bar];
-  });
-
-  return (
-    <svg aria-hidden="true" viewBox={`0 0 ${x} 40`} preserveAspectRatio="none" className="h-10 w-full max-w-[180px]">
-      {bars.map((bar) => (
-        <rect key={bar.key} x={bar.x} y={0} width={bar.width} height={40} fill="currentColor" />
-      ))}
-    </svg>
-  );
-}
-
 /** The two half circles that make the perforation read as a tear-off line. */
 function Perforation() {
   const notch =
@@ -41,13 +21,12 @@ function Perforation() {
 }
 
 const STAMP: Record<BookingStatus, string> = {
-  // Inverted ink reads on any accent, in light and dark.
-  confirmed: "bg-line text-paper border-solid",
-  pending: "bg-surface text-text border-dashed",
+  confirmed: "bg-success-surface text-success border-solid",
+  pending: "bg-pending-surface text-pending border-dashed",
   completed: "bg-surface text-text border-solid",
-  cancelled: "bg-surface text-danger border-solid",
-  expired: "bg-surface text-danger border-dashed",
-  no_show: "bg-surface text-danger border-solid",
+  cancelled: "bg-danger-surface text-danger border-solid",
+  expired: "bg-danger-surface text-danger border-dashed",
+  no_show: "bg-danger-surface text-danger border-solid",
 };
 
 /** What the ticket says about paying. Paid and deposit are what the business registered: we never take money. */
@@ -62,7 +41,7 @@ function Stamp({ status }: { status: BookingStatus }) {
     <span
       className={`inline-block rounded-full border border-current px-4 py-1.5 font-display text-sm font-semibold leading-none ${STAMP[status]}`}
     >
-      {STATUS_LABEL[status]}
+      {status === "pending" ? "Solicitud enviada" : status === "confirmed" ? "Reserva confirmada" : STATUS_LABEL[status]}
     </span>
   );
 }
@@ -87,12 +66,12 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
       aria-label={`Boleto de ${booking.business.name}`}
       className={`relative overflow-hidden rounded-box border border-edge bg-surface text-text shadow-card ${dead ? "opacity-80" : ""}`}
     >
-      <div className="bg-accent p-5 pb-9 text-on-accent">
+      <div className="bg-tint p-5 text-text">
         <div className="flex items-center gap-3">
           <Picture src={logo} className="size-11 shrink-0 rounded-xl border-2 border-surface bg-surface object-contain p-0.5" />
           <p className="font-display text-base font-bold uppercase tracking-wide">{booking.business.name}</p>
         </div>
-        <h2 className="mt-1 text-balance font-display text-4xl font-bold leading-[1.1]">
+        <h2 className="mt-1 text-balance font-display text-[28px] font-bold leading-[1.1]">
           {booking.service.name}
         </h2>
         <div className="mt-5">
@@ -105,7 +84,7 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
       <div className="grid gap-5 p-5">
         <div>
           <p className="font-display text-xl font-bold first-letter:uppercase">{formatLongDate(booking.starts_at, timeZone)}</p>
-          <p className="mt-1 font-mono text-5xl font-bold leading-none">
+          <p className="mt-1 font-mono text-3xl font-bold leading-none">
             {formatTime(booking.starts_at, timeZone)}
             <span className="ml-2 text-2xl font-semibold text-muted">a {formatTime(booking.ends_at, timeZone)}</span>
           </p>
@@ -174,8 +153,7 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
 
       <div className="grid gap-4 p-5 pt-6">
         <div className="flex items-center justify-between gap-4">
-          <Barcode code={booking.code} />
-          <p className="shrink-0 text-right">
+          <p className="min-w-0">
             <span className="block text-xs font-bold uppercase tracking-wide text-muted">Tu código</span>
             <span className="whitespace-nowrap font-mono text-xl font-bold tracking-widest">{formatCode(booking.code)}</span>
           </p>

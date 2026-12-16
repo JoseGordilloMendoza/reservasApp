@@ -21,7 +21,7 @@ describe("the panel home", () => {
     signedInRoutes({ "GET /panel/bookings/": bookingsFor([], []) });
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Hola, Rosa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Canchas Los Andes" })).toBeInTheDocument();
   });
 
   it("puts the bookings waiting for an answer first, with how to reach the customer", async () => {
@@ -163,7 +163,7 @@ describe("the panel home", () => {
     });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { level: 1, name: /Hola/ });
+    await screen.findByRole("heading", { level: 1, name: "Canchas Los Andes" });
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("sky"));
   });
 

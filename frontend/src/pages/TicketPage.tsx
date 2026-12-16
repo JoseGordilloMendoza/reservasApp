@@ -187,7 +187,7 @@ function TicketView({
         </Link>
 
         <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-          {STATUS_HEADLINE[data.status]}
+          {data.status === "confirmed" && (business.data?.category === "psicologia" || business.data?.business_type === "psychologist") ? "Confirmación de cita" : STATUS_HEADLINE[data.status]}
         </h1>
 
         <motion.div
@@ -284,7 +284,7 @@ function TicketView({
               variant="plain"
             >
               <ShareNetwork aria-hidden="true" />
-              Compartir por WhatsApp
+              Compartir negocio por WhatsApp
             </ButtonLink>
           )}
 

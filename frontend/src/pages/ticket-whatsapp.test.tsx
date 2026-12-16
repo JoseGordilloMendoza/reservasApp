@@ -65,12 +65,13 @@ describe("sending the receipt", () => {
 });
 
 describe("sharing the booking", () => {
-  it("shares the business page and the time, never the ticket's own link that can cancel it", async () => {
+  it("shares only the public business page", async () => {
     open(bookingDetails());
 
-    const link = await screen.findByRole("link", { name: /Compartir por WhatsApp/ });
+    const link = await screen.findByRole("link", { name: /Compartir negocio por WhatsApp/ });
     expect(textOf(link)).toMatch(/^https:\/\/wa\.me\/\?text=/);
-    expect(textOf(link)).toContain("Reservé Alquiler 1 hora en Canchas Los Andes");
+    expect(textOf(link)).toContain("Canchas Los Andes");
+    expect(textOf(link)).not.toContain("Alquiler 1 hora");
     expect(textOf(link)).toContain(`${window.location.origin}/canchas-los-andes`);
     expect(textOf(link)).not.toContain("tok-123");
     expect(textOf(link)).not.toContain("/reserva/");

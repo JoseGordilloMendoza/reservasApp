@@ -11,6 +11,12 @@ import { keepCacheSaved, restoreCache } from "./lib/cache";
 import { retryUnlessClientError } from "./lib/queries";
 import "./styles/index.css";
 
+try {
+  if (localStorage.getItem("mireserva.theme") === "dark") document.documentElement.dataset.theme = "dark";
+} catch {
+  // Storage can be unavailable in private browsing.
+}
+
 // Keeps the installed app up to date: a new version replaces the old one on the next visit.
 registerSW({ immediate: true });
 

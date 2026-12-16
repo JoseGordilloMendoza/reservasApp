@@ -115,9 +115,8 @@ describe("choosing when", () => {
     renderApp(PATH);
 
     await screen.findByRole("radio", { name: "17:00, el más cercano" });
-    const days = within(screen.getByRole("radiogroup", { name: "Día" })).getAllByRole("radio");
+    const days = within(screen.getByRole("group", { name: "Día" })).getAllByRole("button");
 
-    expect(days).toHaveLength(14);
     expect(days.filter((day) => !(day as HTMLButtonElement).disabled)).toHaveLength(2);
   });
 
@@ -138,7 +137,7 @@ describe("choosing when", () => {
     const user = userEvent.setup();
     await screen.findByRole("radio", { name: "17:00, el más cercano" });
 
-    const [, , third] = within(screen.getByRole("radiogroup", { name: "Día" })).getAllByRole("radio");
+    const [, third] = within(screen.getByRole("group", { name: "Día" })).getAllByRole("button").filter((day) => !(day as HTMLButtonElement).disabled);
     await user.click(third!);
 
     expect(screen.getByRole("radio", { name: "19:00" })).not.toBeChecked();
@@ -204,12 +203,29 @@ describe("booking", () => {
     expect(screen.getByText(/no parece válido/)).toBeInTheDocument();
   });
 
+  it("blocks a second request if the first submission has an uncertain result", async () => {
+    const { calls } = api({
+      "POST /public/businesses/canchas-los-andes/bookings/": { status: 502, body: {} },
+    });
+    renderApp(PATH);
+    const user = userEvent.setup();
+    await fillCustomer(user);
+    const submit = screen.getByRole("button", { name: "Reservar S/ 60" });
+
+    await user.click(submit);
+    expect(await screen.findByText(/No pudimos verificar si se registró/)).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
   it("sends the booking and lands on the ticket", async () => {
     const slot = slotAt(1, 17);
+    const ticket = bookingDetails({ starts_at: slot.starts_at, ends_at: slot.ends_at });
     const { calls } = api({
+      "GET /public/bookings/tok-123/": { status: 200, body: ticket },
       "POST /public/businesses/canchas-los-andes/bookings/": {
         status: 201,
-        body: { ...bookingDetails({ starts_at: slot.starts_at, ends_at: slot.ends_at }), manage_token: "tok-123" },
+        body: { ...ticket, manage_token: "tok-123" },
       },
     });
     renderApp(PATH);
@@ -225,8 +241,8 @@ describe("booking", () => {
       customer: { name: "Rosa Quispe", phone: "987 111 222", email: "" },
       accepted_terms: true,
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "Casi lista" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Boleto de Canchas Los Andes")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Solicitud enviada" })).toBeInTheDocument();
+    expect(await screen.findByLabelText("Boleto de Canchas Los Andes")).toBeInTheDocument();
   });
 
   it("keeps the ticket on this device", async () => {
@@ -241,7 +257,7 @@ describe("booking", () => {
 
     await fillCustomer(user);
     await user.click(screen.getByRole("button", { name: /Reservar/ }));
-    await screen.findByRole("heading", { level: 1, name: "Casi lista" });
+    await screen.findByRole("heading", { level: 1, name: "Solicitud enviada" });
 
     expect(localStorage.getItem("separa.bookings.v1")).toContain("tok-123");
   });

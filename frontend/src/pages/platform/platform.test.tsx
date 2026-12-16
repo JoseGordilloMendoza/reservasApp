@@ -67,7 +67,7 @@ describe("who can enter the team area", () => {
     signedInRoutes({ "GET /panel/bookings/": { status: 200, body: page([]) } });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: /Hola/ });
+    await screen.findByRole("heading", { name: "Canchas Los Andes" });
     expect(screen.queryByRole("link", { name: "Ir a la plataforma" })).not.toBeInTheDocument();
   });
 });

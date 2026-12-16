@@ -57,7 +57,7 @@ describe("working inside a business as the platform team", () => {
     openPanel();
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { name: /Hola/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
     expect(screen.getAllByText("Canchas Los Andes").length).toBeGreaterThan(0);
   });
 
@@ -66,7 +66,7 @@ describe("working inside a business as the platform team", () => {
     const api = openPanel();
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: /Hola/ });
+    await screen.findByRole("heading", { name: "Canchas Los Andes" });
 
     const call = api.fetchMock.mock.calls.find(([url]) => String(url).includes("/panel/business/"));
     expect((call?.[1] as RequestInit).headers).toMatchObject({ "X-Business": "canchas-los-andes" });
@@ -96,7 +96,7 @@ describe("working inside a business as the platform team", () => {
     });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: /Hola/ });
+    await screen.findByRole("heading", { name: "Canchas Los Andes" });
     // The owner's own business is the one in use, not the support one.
     expect(getBusinessSlug()).toBe(OWNER.memberships[0]?.business.slug);
   });
@@ -107,7 +107,7 @@ describe("working inside a business as the platform team", () => {
     renderApp("/panel");
     const user = userEvent.setup();
 
-    await screen.findByRole("heading", { name: /Hola/ });
+    await screen.findByRole("heading", { name: "Canchas Los Andes" });
     await user.click(screen.getAllByRole("button", { name: "Salir" })[0]!);
 
     expect(getSupport()).toBeNull();

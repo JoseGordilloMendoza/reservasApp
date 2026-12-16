@@ -6,12 +6,11 @@ import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
 import { OpenNowSwitch } from "../../components/panel/OpenNowSwitch";
 import { VerifyBooking } from "../../components/panel/VerifyBooking";
 import { Skeleton } from "../../components/Skeleton";
-import { useAuth } from "../../lib/auth";
 import { usePanelBusiness, usePendingBookings, useTodayBookings } from "../../lib/panelQueries";
 
 function Heading({ id, children, count }: { id: string; children: string; count?: number }) {
   return (
-    <h2 id={id} className="flex items-center gap-3 font-display text-3xl font-bold leading-none">
+    <h2 id={id} className="flex items-center gap-3 font-display text-[22px] font-bold leading-tight">
       {children}
       {count !== undefined && count > 0 && (
         <span className="grid min-w-9 place-items-center rounded-xl border border-edge bg-accent px-2 py-1 text-lg text-on-accent">
@@ -33,14 +32,12 @@ function ListSkeleton({ rows }: { rows: number }) {
 }
 
 export function PanelHome() {
-  const { user } = useAuth();
   const business = usePanelBusiness();
   const pending = usePendingBookings();
   const today = useTodayBookings(business.data?.timezone);
 
   const timeZone = business.data?.timezone;
   const name = business.data?.name ?? "";
-  const first = user?.name.split(" ")[0];
 
   if (business.isError) {
     return <p role="alert" className="font-semibold text-danger">No pudimos cargar tu negocio. {business.error.message}</p>;
@@ -49,12 +46,8 @@ export function PanelHome() {
   return (
     <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:items-start xl:gap-x-8 xl:[&>*:not(.half)]:col-span-2">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-        {first ? `Hola, ${first}` : "Hola"}
+        {name || "Panel del negocio"}
       </h1>
-
-      {business.data && <OpenNowSwitch current={business.data.open_override} />}
-
-      <VerifyBooking timeZone={timeZone} />
 
       <section aria-labelledby="por-confirmar" className="half grid gap-4">
         <Heading id="por-confirmar" count={pending.data?.count}>
@@ -79,6 +72,9 @@ export function PanelHome() {
           </ul>
         )}
       </section>
+
+      <VerifyBooking timeZone={timeZone} />
+      {business.data && <OpenNowSwitch current={business.data.open_override} />}
 
       <section aria-labelledby="hoy" className="half grid gap-4">
         <Heading id="hoy">Hoy</Heading>

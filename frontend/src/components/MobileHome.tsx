@@ -1,7 +1,6 @@
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
-import { firstName, useAccount } from "../lib/customerSession";
 import { categoriesIn } from "./BusinessDirectory";
 import { useDirectory } from "../lib/queries";
 import { CategoryGrid } from "./CategoryGrid";
@@ -11,7 +10,6 @@ import { CategoryGrid } from "./CategoryGrid";
  * screen, and the rubros within reach of the thumb. On a wider screen the big welcome block does this job.
  */
 export function MobileHome() {
-  const account = useAccount();
   const directory = useDirectory();
   const categories = categoriesIn(directory.data?.results ?? []);
 
@@ -19,17 +17,17 @@ export function MobileHome() {
     <section aria-labelledby="mobile-hello" className="grid gap-5 pt-2 md:hidden">
       <div>
         <p id="mobile-hello" className="font-display text-3xl font-bold leading-tight tracking-[-0.02em]">
-          {account ? `Hola, ${firstName(account)}` : "Hola"}
+          Encuentra tu próximo horario
         </p>
-        <p className="mt-1 text-lg text-muted">¿Qué quieres reservar hoy?</p>
+        <p className="mt-1 text-base text-muted">Busca un negocio o servicio y reserva sin crear una cuenta.</p>
       </div>
 
       <Link
         to="/buscar"
-        className="press flex min-h-[56px] items-center gap-3 rounded-box border border-edge-strong bg-surface px-4 text-lg text-muted shadow-card-sm"
+        className="press flex min-h-[56px] items-center gap-3 rounded-box border border-edge-strong bg-surface px-4 text-base text-muted shadow-card-sm"
       >
         <MagnifyingGlass aria-hidden="true" size={22} />
-        Busca un negocio o un servicio
+        ¿Qué quieres reservar?
       </Link>
 
       {categories.length > 0 && (

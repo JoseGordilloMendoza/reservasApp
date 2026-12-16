@@ -63,10 +63,10 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
       <span className="relative block">
         <Picture
           src={business.cover_url}
-          className="aspect-[16/9] w-full object-cover"
+          className="aspect-[2/1] w-full object-cover"
           fallback={
-            <span className={`grid aspect-[16/9] w-full place-items-center ${tone.panel}`}>
-              <BusinessShape kind={business.business_type} tone={tone} className={`h-28 w-full max-w-[200px] ${index % 2 ? "-scale-x-100" : ""}`} />
+            <span className={`grid h-20 w-full place-items-center ${tone.panel}`}>
+              <BusinessShape kind={business.business_type} tone={tone} className={`h-16 w-full max-w-[200px] ${index % 2 ? "-scale-x-100" : ""}`} />
             </span>
           }
         />
@@ -96,8 +96,8 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
             <span className="truncate">{business.address}</span>
           </span>
         )}
-        <span className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 font-display font-semibold text-on-accent">
-          Reservar aquí
+        <span className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 font-display font-semibold text-on-accent">
+          Ver horarios
           <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
         </span>
       </span>

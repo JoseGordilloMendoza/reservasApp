@@ -22,14 +22,8 @@ export function receiptLink(booking: BookingDetails, businessWhatsapp: string, t
   );
 }
 
-/**
- * Lets the customer tell a friend about the booking, by WhatsApp to whoever they choose. It carries the
- * business page, **never the ticket's own link**: that link can cancel the booking (D124).
- */
-export function shareLink(booking: BookingDetails, timeZone: string, origin: string): string {
-  const message =
-    `Reservé ${booking.service.name} en ${booking.business.name}, ${when(booking, timeZone)}.` +
-    (booking.business.address ? ` Queda en ${booking.business.address}.` : "") +
-    ` ${origin}/${booking.business.slug}`;
+/** Share the public business page without including any booking details. */
+export function shareLink(booking: BookingDetails, _timeZone: string, origin: string): string {
+  const message = `${booking.business.name} · ${origin}/${booking.business.slug}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }

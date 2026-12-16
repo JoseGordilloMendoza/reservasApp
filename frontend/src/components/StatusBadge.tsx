@@ -2,12 +2,12 @@ import { STATUS_LABEL } from "../lib/status";
 import type { BookingStatus } from "../lib/types";
 
 const TONE: Record<BookingStatus, string> = {
-  pending: "border-dashed bg-surface text-text",
-  confirmed: "bg-line text-paper",
+  pending: "border-dashed bg-pending-surface text-pending",
+  confirmed: "bg-success-surface text-success",
   completed: "bg-surface text-text",
-  cancelled: "bg-surface text-danger",
-  expired: "border-dashed bg-surface text-danger",
-  no_show: "bg-surface text-danger",
+  cancelled: "bg-danger-surface text-danger",
+  expired: "border-dashed bg-danger-surface text-danger",
+  no_show: "bg-danger-surface text-danger",
 };
 
 /** A small stamp with the state of a booking. Never relies on color alone: the word is always there. */

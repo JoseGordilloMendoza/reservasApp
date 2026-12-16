@@ -199,7 +199,7 @@ describe("entering as support", () => {
     await user.type(await screen.findByLabelText("¿Por qué entras?"), "Ayuda con los horarios");
     await user.click(screen.getByRole("button", { name: "Entrar como soporte" }));
 
-    expect(await screen.findByRole("heading", { name: /Hola/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Canchas Los Andes" })).toBeInTheDocument();
     expect(called(api, "POST", `${BASE}/support-session/`)?.body).toEqual({ reason: "Ayuda con los horarios" });
     expect(getSupport()).toMatchObject({ session: 7, slug: "canchas-los-andes", name: "Canchas Los Andes", reason: "Ayuda con los horarios" });
   });
