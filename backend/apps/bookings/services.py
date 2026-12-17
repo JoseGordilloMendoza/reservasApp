@@ -1,5 +1,6 @@
 import hashlib
 import secrets
+import uuid
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -8,7 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.availability.models import Block
-from apps.availability.rental import rental_options, rental_price
+from apps.availability.rental import RentalPricing, rental_day, rental_options, rental_price
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.models import Business
@@ -173,25 +174,86 @@ def _offered_rental(resource, service, starts_at, ends_at, tz, now):
     raise SlotUnavailable()
 
 
+def _merge_selected_slots(slots):
+    """Sort and merge contiguous (start, end) pairs; reject empty or overlapping pairs."""
+    if not slots:
+        raise SlotUnavailable()
+    ordered = sorted((s, e) for s, e in slots)
+    merged = []
+    for start, end in ordered:
+        if end <= start:
+            raise SlotUnavailable()
+        if merged and start < merged[-1][1]:
+            raise SlotUnavailable()
+        if merged and start == merged[-1][1]:
+            merged[-1] = (merged[-1][0], end)
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _offered_block_interval(resource, service, starts_at, ends_at, tz, now, block_minutes):
+    """Verify every block inside [starts_at, ends_at) is free in blocks mode, and return total price."""
+    step = timedelta(minutes=block_minutes)
+    if (ends_at - starts_at) < step or int((ends_at - starts_at).total_seconds()) % int(step.total_seconds()) != 0:
+        raise SlotUnavailable()
+    days_checked = {}
+    moment = starts_at
+    while moment < ends_at:
+        local_date = moment.astimezone(tz).date()
+        if local_date not in days_checked:
+            blocks, _ = rental_day(
+                resource,
+                service,
+                local_date,
+                now=now,
+                block_minutes_override=block_minutes,
+                force_blocks=True,
+            )
+            days_checked[local_date] = {b.starts_at: b for b in blocks}
+        block = days_checked[local_date].get(moment)
+        if block is None or block.state != "free" or block.ends_at != moment + step:
+            raise SlotUnavailable()
+        moment += step
+    return RentalPricing(service, tz).price(starts_at, ends_at)
+
+
+def _active_booking_groups_count(same_person, business, now):
+    """Count standalone bookings + distinct series_ids so a multi-block checkout counts as one."""
+    qs = Booking.objects.filter(
+        same_person, business=business, status__in=ACTIVE_STATUSES, ends_at__gt=now
+    )
+    standalone = qs.filter(series_id__isnull=True).count()
+    series = qs.filter(series_id__isnull=False).values("series_id").distinct().count()
+    return standalone + series
+
+
 def create_booking(
     *,
     business,
     service,
-    starts_at,
+    starts_at=None,
     customer_name,
     customer_phone,
     customer_email="",
     google_identity=None,
     ends_at=None,
+    slots=None,
     now=None,
 ):
-    """Create a booking for a slot that is currently offered. Returns (booking, token).
+    """Create one booking (or a linked series when `slots` has multiple ranges). Returns (booking, token)."""
+    if slots is not None:
+        return create_bookings_batch(
+            business=business,
+            service=service,
+            slots=slots,
+            customer_name=customer_name,
+            customer_phone=customer_phone,
+            customer_email=customer_email,
+            google_identity=google_identity,
+            now=now,
+        )
 
-    The raw token is only available here; the database keeps its hash. `google_identity` is the verified
-    claims of the Google account the customer signed in with, when they did. `ends_at` is for a rental
-    (D135): it must be one of the ends offered for that start; without it, the shortest is booked. A
-    fixed service ignores it.
-    """
     if service.business_id != business.id:
         raise ValueError("The service does not belong to the business")
 
@@ -231,9 +293,7 @@ def create_booking(
         same_person = Q(customer=customer)
         if proven:
             same_person |= Q(customer__google_sub=customer.google_sub)
-        active = Booking.objects.filter(
-            same_person, business=business, status__in=ACTIVE_STATUSES, ends_at__gt=now
-        ).count()
+        active = _active_booking_groups_count(same_person, business, now)
         cap = config["max_active_bookings_per_customer"]
         if not trusted:
             cap = min(cap, config["max_active_bookings_unverified"])
@@ -241,11 +301,20 @@ def create_booking(
             raise TooManyActiveBookings()
 
         tz = ZoneInfo(business.timezone)
-        if not service.is_rental or ends_at is None:
+        is_blocks = config["booking_mode"] == "blocks"
+        if is_blocks:
+            block_mins = config["default_block_minutes"]
+            if ends_at is None:
+                ends_at = starts_at + timedelta(minutes=block_mins)
+        elif not service.is_rental or ends_at is None:
             ends_at = starts_at + timedelta(minutes=service.duration_minutes)
         _expire_stale_overlapping(resource, starts_at, ends_at, now)
 
-        if service.is_rental:
+        if is_blocks:
+            price = _offered_block_interval(
+                resource, service, starts_at, ends_at, tz, now, config["default_block_minutes"]
+            )
+        elif service.is_rental:
             price = _offered_rental(resource, service, starts_at, ends_at, tz, now)
         else:
             price = service.reference_price
@@ -282,6 +351,117 @@ def create_booking(
     booking.manage_token = token
     _notify_after_commit(events.booking_created_online, booking, token)
     return booking, token
+
+
+def create_bookings_batch(
+    *,
+    business,
+    service,
+    slots,
+    customer_name,
+    customer_phone,
+    customer_email="",
+    google_identity=None,
+    now=None,
+):
+    """Create one or more linked bookings for merged contiguous block intervals. Returns (primary_booking, token)."""
+    if service.business_id != business.id:
+        raise ValueError("The service does not belong to the business")
+
+    intervals = _merge_selected_slots(slots)
+    now = now or timezone.now()
+    phone = normalize_phone(customer_phone)
+    primary_token = secrets.token_urlsafe(32)
+
+    if not is_operational(business, now) or not service.is_active:
+        raise SlotUnavailable()
+
+    with transaction.atomic():
+        resource = Resource.objects.select_for_update().get(pk=service.resource_id)
+        resource.business = business
+        if not resource.is_active:
+            raise SlotUnavailable()
+
+        config = effective_settings(business, service)
+        if config["booking_mode"] != "blocks" and not service.is_rental:
+            raise SlotUnavailable()
+
+        customer = _lock_customer(business, phone, customer_name, customer_email)
+        if customer.is_blocked:
+            raise BookingNotAllowed()
+
+        proven = _prove_identity(customer, google_identity, now)
+        completed, no_shows = trust.history(customer)
+        level = trust.level_for_booking(
+            blocked=False,
+            no_shows=no_shows,
+            completed=completed,
+            linked_to_google=bool(customer.google_sub),
+            proven_now=proven,
+        )
+        trusted = level in trust.TRUSTED
+
+        same_person = Q(customer=customer)
+        if proven:
+            same_person |= Q(customer__google_sub=customer.google_sub)
+        active = _active_booking_groups_count(same_person, business, now)
+        cap = config["max_active_bookings_per_customer"]
+        if not trusted:
+            cap = min(cap, config["max_active_bookings_unverified"])
+        if active >= cap:
+            raise TooManyActiveBookings()
+
+        tz = ZoneInfo(business.timezone)
+        block_mins = (
+            config["default_block_minutes"] if config["booking_mode"] == "blocks" else (service.block_minutes or 30)
+        )
+        priced_intervals = []
+        for s, e in intervals:
+            _expire_stale_overlapping(resource, s, e, now)
+            if config["booking_mode"] == "blocks":
+                price = _offered_block_interval(resource, service, s, e, tz, now, block_mins)
+            else:
+                price = _offered_rental(resource, service, s, e, tz, now)
+            priced_intervals.append((s, e, price))
+
+        earliest_start = priced_intervals[0][0]
+        mode = config["confirmation_mode"]
+        if mode == "automatic" or (mode == "trusted" and trusted):
+            status, expires_at = BookingStatus.CONFIRMED, None
+        else:
+            minutes = config["pending_hold_minutes"]
+            if not trusted:
+                minutes = min(minutes, config["unverified_hold_minutes"])
+            status, expires_at = BookingStatus.PENDING, pending_expiry(
+                now, earliest_start, timedelta(minutes=minutes)
+            )
+
+        series_id = uuid.uuid4() if len(priced_intervals) > 1 else None
+        created = []
+        for index, (s, e, price) in enumerate(priced_intervals):
+            item_token = primary_token if index == 0 else secrets.token_urlsafe(32)
+            booking = _insert_booking(
+                business=business,
+                resource=resource,
+                service=service,
+                customer=customer,
+                starts_at=s,
+                ends_at=e,
+                price=price,
+                status=status,
+                expires_at=expires_at,
+                source=Booking.Source.CUSTOMER,
+                token=item_token,
+                actor=BookingEvent.Actor.CUSTOMER,
+                verified=proven,
+                series_id=series_id,
+            )
+            created.append(booking)
+
+    primary = created[0]
+    primary.manage_token = primary_token
+    _notify_after_commit(events.booking_created_online, primary, primary_token)
+    return primary, primary_token
 
 
 def create_booking_by_business(
@@ -369,6 +549,7 @@ def _insert_booking(
     token,
     actor,
     verified=False,
+    series_id=None,
 ):
     try:
         with transaction.atomic():
@@ -386,6 +567,7 @@ def _insert_booking(
                 source=source,
                 manage_token_hash=hash_token(token),
                 verified=verified,
+                series_id=series_id,
             )
     except IntegrityError:
         # The exclusion constraint caught an overlap the checks above missed.
@@ -409,15 +591,27 @@ def cancel_booking_by_customer(booking, now=None):
         if booking.status not in ACTIVE_STATUSES:
             raise NotCancellable()
 
+        targets = [booking]
+        if booking.series_id is not None:
+            siblings = list(
+                Booking.objects.select_for_update(of=("self",))
+                .select_related("business", "service")
+                .filter(series_id=booking.series_id, status__in=ACTIVE_STATUSES)
+                .exclude(pk=booking.pk)
+            )
+            targets.extend(siblings)
+
         # The notice period protects the business from late cancellations of confirmed
         # bookings. A pending one is not a commitment yet and frees itself soon anyway.
-        if booking.status == BookingStatus.CONFIRMED and now > cancellation_deadline(booking):
-            raise CancellationWindowClosed()
+        for item in targets:
+            if item.status == BookingStatus.CONFIRMED and now > cancellation_deadline(item):
+                raise CancellationWindowClosed()
 
-        previous = booking.status
-        booking.status = BookingStatus.CANCELLED
-        booking.save(update_fields=["status"])
-        record_event(booking, previous, BookingStatus.CANCELLED, BookingEvent.Actor.CUSTOMER)
+        for item in targets:
+            previous = item.status
+            item.status = BookingStatus.CANCELLED
+            item.save(update_fields=["status"])
+            record_event(item, previous, BookingStatus.CANCELLED, BookingEvent.Actor.CUSTOMER)
 
     _notify_after_commit(events.booking_cancelled_by_customer, booking)
     return booking

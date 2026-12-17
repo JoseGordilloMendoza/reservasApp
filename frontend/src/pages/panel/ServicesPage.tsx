@@ -1,11 +1,12 @@
-import { ArrowLeft, Check, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, Check, ImageSquare, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { Field } from "../../components/Field";
+import { Picture } from "../../components/Picture";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { TextAreaField } from "../../components/TextAreaField";
@@ -17,9 +18,11 @@ import {
   useCreateService,
   useDeleteService,
   usePanelBusiness,
+  useRemoveServiceImage,
   useResources,
   useServices,
   useUpdateService,
+  useUploadServiceImage,
 } from "../../lib/panelQueries";
 import { MAX_INCLUDES, includesOf, priceText, serviceInput, validateService } from "../../lib/services";
 import type { ServiceErrors, ServiceValues } from "../../lib/services";
@@ -74,10 +77,94 @@ function Preview({ values }: { values: ServiceValues }) {
   );
 }
 
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const ACCEPT_IMAGE = "image/jpeg,image/png,image/webp";
+
+function serviceImageProblem(file: File): string | null {
+  if (!ACCEPT_IMAGE.split(",").includes(file.type)) return "Usa una imagen JPG, PNG o WebP.";
+  if (file.size > MAX_IMAGE_BYTES) return "La imagen pesa más de 8 MB. Prueba con una más liviana.";
+  return null;
+}
+
+function ServiceImageControl({ service }: { service: PanelService }) {
+  const upload = useUploadServiceImage();
+  const remove = useRemoveServiceImage();
+  const input = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const busy = upload.isPending || remove.isPending;
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const problem = serviceImageProblem(file);
+    if (problem) {
+      setMessage({ tone: "error", text: problem });
+      return;
+    }
+    setMessage(null);
+    upload.mutate(
+      { id: service.id, file },
+      {
+        onSuccess: () => setMessage({ tone: "ok", text: "Imagen guardada" }),
+        onError: (err) => setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "No pudimos guardar la imagen." }),
+      },
+    );
+  }
+
+  function discard() {
+    setMessage(null);
+    remove.mutate(service.id, {
+      onSuccess: () => setMessage({ tone: "ok", text: "Imagen quitada" }),
+      onError: (err) => setMessage({ tone: "error", text: err instanceof ApiError ? err.message : "No pudimos quitar la imagen." }),
+    });
+  }
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-edge-strong bg-paper">
+          <Picture
+            src={service.image_url}
+            alt={service.image_url ? `Foto de ${service.name}` : ""}
+            className="size-full object-cover"
+            fallback={<ImageSquare aria-hidden="true" size={24} className="text-muted" />}
+          />
+        </div>
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPT_IMAGE}
+          hidden
+          aria-label={`Imagen de ${service.name}`}
+          onChange={choose}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="plain" disabled={busy} onClick={() => input.current?.click()}>
+            {upload.isPending ? "Subiendo" : service.image_url ? "Cambiar foto" : "Subir foto"}
+          </Button>
+          {service.image_url && (
+            <Button variant="plain" disabled={busy} onClick={discard}>
+              {remove.isPending ? "Quitando" : "Quitar foto"}
+            </Button>
+          )}
+        </div>
+      </div>
+      {message?.tone === "ok" && <p className="text-sm font-semibold">{message.text}</p>}
+      {message?.tone === "error" && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface FormProps {
   initial: ServiceValues;
   /** Present when editing: the space is shown but cannot be changed. */
   space?: string;
+  isBlocksMode?: boolean;
   examples: KindExamples;
   submitLabel: string;
   busyLabel: string;
@@ -87,7 +174,7 @@ interface FormProps {
   onCancel: () => void;
 }
 
-function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
+function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
   const resources = useResources();
   const creating = space === undefined;
   const [values, setValues] = useState(initial);
@@ -156,20 +243,20 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
       />
       <div className="grid grid-cols-2 gap-4">
         <Field
-          label="Duración (minutos)"
+          label={isBlocksMode ? "Duración base (min)" : "Duración (minutos)"}
           inputMode="numeric"
           autoComplete="off"
-          hint="El tiempo que ocupa el espacio."
+          hint={isBlocksMode ? "Mínimo por bloque (el cliente elige cuántos)." : "El tiempo que ocupa el espacio."}
           value={values.duration}
           error={errors.duration}
           onChange={(event) => set({ duration: event.target.value })}
         />
         <Field
-          label="Precio (S/)"
+          label={isBlocksMode ? "Precio por hora (S/)" : "Precio (S/)"}
           inputMode="decimal"
           autoComplete="off"
           placeholder="Opcional"
-          hint="Una referencia; el pago lo acuerdas tú."
+          hint={isBlocksMode ? "Referencia por hora; el total suma los bloques." : "Una referencia; el pago lo acuerdas tú."}
           value={values.price}
           error={errors.price}
           onChange={(event) => set({ price: event.target.value })}
@@ -208,7 +295,7 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
   );
 }
 
-function ServiceRow({ service, examples }: { service: PanelService; examples: KindExamples }) {
+function ServiceRow({ service, examples, isBlocksMode }: { service: PanelService; examples: KindExamples; isBlocksMode: boolean }) {
   const update = useUpdateService();
   const remove = useDeleteService();
   const [editing, setEditing] = useState(false);
@@ -221,8 +308,9 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
         <div className="min-w-0">
           <p className="break-words font-display text-2xl font-bold leading-tight">{service.name}</p>
           <p className="mt-1 text-sm text-muted">
-            {service.resource.name} · {formatDuration(service.duration_minutes)}
-            {price ? ` · ${price}` : ""}
+            {service.resource.name}
+            {!isBlocksMode && ` · ${formatDuration(service.duration_minutes)}`}
+            {price ? ` · ${price}${isBlocksMode ? "/h" : ""}` : ""}
           </p>
           {service.description && <p className="mt-2 text-sm">{service.description}</p>}
           {items.length > 0 && <p className="mt-1 text-sm text-muted">Incluye: {items.join(", ")}.</p>}
@@ -233,6 +321,8 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
           </span>
         )}
       </div>
+
+      <ServiceImageControl service={service} />
 
       {editing ? (
         <div className="rounded-box border border-edge p-3">
@@ -246,6 +336,7 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
               includes: service.includes ?? "",
             }}
             space={service.resource.name}
+            isBlocksMode={isBlocksMode}
             examples={examples}
             submitLabel="Guardar"
             busyLabel="Guardando"
@@ -303,11 +394,13 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
 
 function NewService({
   suggestedDuration,
+  isBlocksMode,
   examples,
   space,
   onClose,
 }: {
   suggestedDuration: number | undefined;
+  isBlocksMode: boolean;
   examples: KindExamples;
   /** The space it was asked for from the spaces page, already chosen. */
   space: string;
@@ -343,6 +436,7 @@ function NewService({
       </h2>
       <ServiceForm
         initial={{ resource: space, name: "", duration: String(suggestedDuration ?? 60), price: "", description: "", includes: "" }}
+        isBlocksMode={isBlocksMode}
         examples={examples}
         submitLabel="Agregar"
         busyLabel="Agregando"
@@ -355,7 +449,17 @@ function NewService({
 }
 
 /** The services of one space, under its name, so where each one is offered is plain to see. */
-function SpaceGroup({ space, services, examples }: { space: PanelResource | null; services: PanelService[]; examples: KindExamples }) {
+function SpaceGroup({
+  space,
+  services,
+  examples,
+  isBlocksMode,
+}: {
+  space: PanelResource | null;
+  services: PanelService[];
+  examples: KindExamples;
+  isBlocksMode: boolean;
+}) {
   const name = space?.name ?? services[0]?.resource.name ?? "";
   return (
     <section aria-label={`Servicios en ${name}`} className="grid gap-3">
@@ -366,7 +470,7 @@ function SpaceGroup({ space, services, examples }: { space: PanelResource | null
       </h2>
       <ul className="grid items-start gap-4 xl:grid-cols-2">
         {services.map((service) => (
-          <ServiceRow key={service.id} service={service} examples={examples} />
+          <ServiceRow key={service.id} service={service} examples={examples} isBlocksMode={isBlocksMode || service.kind === "rental"} />
         ))}
       </ul>
     </section>
@@ -379,6 +483,7 @@ export function ServicesPage() {
   const resources = useResources();
   const [params, setParams] = useSearchParams();
   const examples = examplesFor(business.data?.business_type);
+  const isBlocksMode = business.data?.settings?.booking_mode === "blocks";
   const spaces = resources.data?.results ?? [];
   const noSpaces = resources.isSuccess && spaces.filter((space) => space.is_active).length === 0;
 
@@ -417,7 +522,12 @@ export function ServicesPage() {
       ) : (
         <NewService
           key={params.get("espacio") ?? ""}
-          suggestedDuration={business.data?.suggested_service_duration_minutes}
+          suggestedDuration={
+            isBlocksMode
+              ? Number(business.data?.settings?.default_block_minutes ?? 30)
+              : business.data?.suggested_service_duration_minutes
+          }
+          isBlocksMode={isBlocksMode}
           examples={examples}
           space={params.get("espacio") ?? ""}
           onClose={() => {
@@ -455,6 +565,7 @@ export function ServicesPage() {
             space={spaces.find((space) => space.id === id) ?? null}
             services={all.filter((service) => service.resource.id === id)}
             examples={examples}
+            isBlocksMode={isBlocksMode}
           />
         ))}
     </div>

@@ -18,6 +18,7 @@ urlpatterns = [
     ),
     path("services/", views.ServiceListCreateView.as_view(), name="panel-services"),
     path("services/<int:pk>/", views.ServiceDetailView.as_view(), name="panel-service"),
+    path("services/<int:pk>/image/", views.ServiceImageView.as_view(), name="panel-service-image"),
     path("blocks/", views.BlockListCreateView.as_view(), name="panel-blocks"),
     path("blocks/<int:pk>/", views.BlockDetailView.as_view(), name="panel-block"),
     path("customers/", views.CustomerListView.as_view(), name="panel-customers"),

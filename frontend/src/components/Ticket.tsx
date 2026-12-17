@@ -54,7 +54,9 @@ interface Props {
 }
 
 export function Ticket({ booking, timeZone, logo = null }: Props) {
-  const price = formatPrice(booking.price);
+  const series = booking.series_bookings && booking.series_bookings.length > 1 ? booking.series_bookings : null;
+  const price = formatPrice(series ? booking.total_price : booking.price);
+  const totalMinutes = series ? (booking.total_duration_minutes ?? booking.duration_minutes) : booking.duration_minutes;
   const dead = booking.status === "cancelled" || booking.status === "expired";
   // Whether paying is part of this booking at all: something registered, a price or a way to pay.
   const showsPayment = !dead && (booking.payment_status !== "unpaid" || Boolean(price) || Boolean(booking.payment_instructions) || hasMethods(booking.payment_methods));
@@ -84,10 +86,21 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
       <div className="grid gap-5 p-5">
         <div>
           <p className="font-display text-xl font-bold first-letter:uppercase">{formatLongDate(booking.starts_at, timeZone)}</p>
-          <p className="mt-1 font-mono text-3xl font-bold leading-none">
-            {formatTime(booking.starts_at, timeZone)}
-            <span className="ml-2 text-2xl font-semibold text-muted">a {formatTime(booking.ends_at, timeZone)}</span>
-          </p>
+          {series ? (
+            <ul className="mt-1.5 grid gap-1">
+              {series.map((item) => (
+                <li key={item.code} className="font-mono text-2xl font-bold leading-tight">
+                  {formatTime(item.starts_at, timeZone)}
+                  <span className="ml-2 text-xl font-semibold text-muted">a {formatTime(item.ends_at, timeZone)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 font-mono text-3xl font-bold leading-none">
+              {formatTime(booking.starts_at, timeZone)}
+              <span className="ml-2 text-2xl font-semibold text-muted">a {formatTime(booking.ends_at, timeZone)}</span>
+            </p>
+          )}
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -96,8 +109,8 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
             <dd className="font-semibold">{booking.resource.name}</dd>
           </div>
           <div>
-            <dt className="text-muted">Duración</dt>
-            <dd className="font-semibold">{formatDuration(booking.duration_minutes)}</dd>
+            <dt className="text-muted">Duración{series ? " total" : ""}</dt>
+            <dd className="font-semibold">{formatDuration(totalMinutes)}</dd>
           </div>
           <div>
             <dt className="text-muted">A nombre de</dt>

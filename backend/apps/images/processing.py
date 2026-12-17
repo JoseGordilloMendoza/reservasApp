@@ -11,7 +11,7 @@ MAX_PIXELS = 40_000_000
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 # The longest side each kind of image keeps, in pixels. Smaller pictures are not enlarged.
-MAX_SIDE = {"logo": 512, "cover": 1600}
+MAX_SIDE = {"logo": 512, "cover": 1600, "service": 800}
 
 WEBP_QUALITY = 82
 CONTENT_TYPE = "image/webp"

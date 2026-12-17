@@ -34,6 +34,7 @@ class DayBlock:
     ends_at: datetime
     # "free", "taken" (a booking or a block: never who) or "unavailable" (too soon, or past).
     state: str
+    price: Decimal | None = None
 
 
 # --- prices ----------------------------------------------------------------
@@ -165,19 +166,28 @@ def _ends_for(start, run, origin, block, shortest, longest, start_from, avoid_ga
     return ends
 
 
-def _rental_limits(service):
-    block = timedelta(minutes=service.block_minutes)
-    shortest = timedelta(minutes=service.duration_minutes)
-    longest = timedelta(minutes=service.max_duration_minutes or service.duration_minutes)
+def _rental_limits(service, *, block_minutes_override=None, force_blocks=False):
+    block_mins = block_minutes_override or service.block_minutes or 30
+    block = timedelta(minutes=block_mins)
+    if force_blocks:
+        shortest = block
+        longest = timedelta(minutes=max(service.max_duration_minutes or 480, block_mins))
+    else:
+        shortest = timedelta(minutes=service.duration_minutes)
+        longest = timedelta(minutes=service.max_duration_minutes or service.duration_minutes)
     return block, shortest, longest
 
 
-def rental_options(resource, service, from_date, to_date=None, *, now=None, with_prices=True):
+def rental_options(
+    resource, service, from_date, to_date=None, *, now=None, with_prices=True, block_minutes_override=None, force_blocks=False
+):
     to_date = to_date or from_date
     context = booking_context(resource, service, from_date, to_date, now=now)
     if context is None:
         return []
-    block, shortest, longest = _rental_limits(service)
+    block, shortest, longest = _rental_limits(
+        service, block_minutes_override=block_minutes_override, force_blocks=force_blocks
+    )
     return build_rental_options(
         windows=context.windows,
         bookings=context.bookings,
@@ -188,20 +198,29 @@ def rental_options(resource, service, from_date, to_date=None, *, now=None, with
         buffer=context.buffer,
         start_from=context.start_from,
         start_before=context.start_before,
-        avoid_gaps=context.config["rental_gaps"] == "avoid",
+        avoid_gaps=False if force_blocks else context.config["rental_gaps"] == "avoid",
         pricing=RentalPricing(service, context.tz) if with_prices else None,
     )
 
 
-def rental_slots(resource, service, from_date, to_date=None, *, now=None):
+def rental_slots(resource, service, from_date, to_date=None, *, now=None, block_minutes_override=None, force_blocks=False):
     """The shortest booking at every start, so a list of days and times works for rentals too."""
     return [
         Slot(option.starts_at, option.ends[0].ends_at)
-        for option in rental_options(resource, service, from_date, to_date, now=now, with_prices=False)
+        for option in rental_options(
+            resource,
+            service,
+            from_date,
+            to_date,
+            now=now,
+            with_prices=False,
+            block_minutes_override=block_minutes_override,
+            force_blocks=force_blocks,
+        )
     ]
 
 
-def rental_day(resource, service, day, *, now=None):
+def rental_day(resource, service, day, *, now=None, block_minutes_override=None, force_blocks=False):
     """One day of a rental as the customer sees it (RN-109): its blocks, and what can be booked.
 
     Returns (blocks, starts). Blocks are those starting on that local day.
@@ -210,7 +229,10 @@ def rental_day(resource, service, day, *, now=None):
     context = booking_context(resource, service, day, day, now=now)
     if context is None:
         return [], []
-    block, shortest, longest = _rental_limits(service)
+    block, shortest, longest = _rental_limits(
+        service, block_minutes_override=block_minutes_override, force_blocks=force_blocks
+    )
+    pricing = RentalPricing(service, context.tz)
     starts = build_rental_options(
         windows=context.windows,
         bookings=context.bookings,
@@ -221,11 +243,13 @@ def rental_day(resource, service, day, *, now=None):
         buffer=context.buffer,
         start_from=context.start_from,
         start_before=context.start_before,
-        avoid_gaps=context.config["rental_gaps"] == "avoid",
-        pricing=RentalPricing(service, context.tz),
+        avoid_gaps=False if force_blocks else context.config["rental_gaps"] == "avoid",
+        pricing=pricing,
     )
 
-    taken = merge_intervals(list(context.bookings) + list(context.blocks))
+    taken = merge_intervals(
+        [(s - context.buffer, e + context.buffer) for s, e in context.bookings] + list(context.blocks)
+    )
     blocks, seen = [], set()
     for window_start, window_end in sorted(context.windows):
         moment = window_start
@@ -239,6 +263,7 @@ def rental_day(resource, service, day, *, now=None):
                     state = "unavailable"
                 else:
                     state = "free"
-                blocks.append(DayBlock(moment, end, state))
+                price = pricing.price(moment, end) if state == "free" else None
+                blocks.append(DayBlock(moment, end, state, price))
             moment = end
     return sorted(blocks, key=lambda b: b.starts_at), starts

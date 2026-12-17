@@ -10,6 +10,18 @@ const toMinutes = (clock: string) => {
   return hours * 60 + minutes;
 };
 
+/** "22:00" -> "10pm", "08:30" -> "8:30am", "24:00" -> "medianoche". */
+export function format12h(clock: string): string {
+  if (clock === "24:00" || clock === "medianoche") return "medianoche";
+  const [hStr = "0", mStr = "0"] = clock.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h)) return clock;
+  const period = h >= 12 ? "pm" : "am";
+  const hour12 = h % 12 || 12;
+  return m === 0 ? `${hour12}${period}` : `${hour12}:${String(m).padStart(2, "0")}${period}`;
+}
+
 /** "22:00"; the end of the day reads as midnight. */
 export const clockText = (clock: string) => (clock === "24:00" ? "medianoche" : clock);
 

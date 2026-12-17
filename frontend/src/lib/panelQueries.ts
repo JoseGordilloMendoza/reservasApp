@@ -373,3 +373,21 @@ export function useDeleteService() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
   });
 }
+
+export function useUploadServiceImage() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: number; file: File }) => panelApi.uploadServiceImage(id, file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
+  });
+}
+
+export function useRemoveServiceImage() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => panelApi.removeServiceImage(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
+  });
+}

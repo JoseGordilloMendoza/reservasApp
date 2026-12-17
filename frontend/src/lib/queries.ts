@@ -60,6 +60,18 @@ export function useAvailability(
   });
 }
 
+export function useRentalDay(
+  slug: string,
+  params: { resource: number; service: number; date: string } | null,
+) {
+  return useQuery({
+    queryKey: ["rentalDay", slug, params],
+    queryFn: () => api.rentalDay(slug, params!),
+    enabled: params !== null,
+    staleTime: 15_000,
+  });
+}
+
 export function useBooking(ref: BookingRef) {
   return useQuery({
     queryKey: bookingKey(ref),

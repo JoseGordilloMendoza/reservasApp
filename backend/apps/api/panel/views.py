@@ -545,6 +545,63 @@ class ServiceDetailView(generics.RetrieveUpdateDestroyAPIView):
             return Response(HAS_BOOKINGS, status=status.HTTP_409_CONFLICT)
 
 
+class ServiceImageView(PanelAPIView):
+    """Upload, replace or remove a service's thumbnail image (D119)."""
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "panel_images"
+
+    def _service(self, request, pk):
+        return get_object_or_404(
+            Service.objects.select_related("resource").prefetch_related("rates"),
+            pk=pk,
+            business=request.business,
+        )
+
+    @extend_schema(
+        summary="Upload or replace the service image",
+        request={"multipart/form-data": {"type": "object", "properties": {"file": {"type": "string", "format": "binary"}}, "required": ["file"]}},
+        responses={200: s.ServiceSerializer, 400: s.ErrorSerializer, 503: s.ErrorSerializer},
+    )
+    def put(self, request, pk):
+        service = self._service(request, pk)
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response({"code": "invalid_image", "detail": "Elige una imagen."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data = process_image(upload.read(), "service")
+        except InvalidImage as error:
+            return Response({"code": "invalid_image", "detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = image_storage.new_key(request.business.pk, "service")
+        try:
+            image_storage.get_storage().put(key, data, CONTENT_TYPE)
+        except Exception:
+            logger.exception("could not keep a service image")
+            return Response(
+                {"code": "images_unavailable", "detail": "No pudimos guardar la imagen ahora. Intenta de nuevo en un rato."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        previous = service.image
+        service.image = key
+        service.save(update_fields=["image"])
+        image_storage.delete_quietly(previous)
+        return Response(s.ServiceSerializer(service).data)
+
+    @extend_schema(summary="Remove the service image", responses={200: s.ServiceSerializer})
+    def delete(self, request, pk):
+        service = self._service(request, pk)
+        previous = service.image
+        if previous:
+            service.image = ""
+            service.save(update_fields=["image"])
+            image_storage.delete_quietly(previous)
+        return Response(s.ServiceSerializer(service).data)
+
+
 class BlockListCreateView(generics.ListAPIView):
     permission_classes = [HasBusiness]
     pagination_class = BookingPagination

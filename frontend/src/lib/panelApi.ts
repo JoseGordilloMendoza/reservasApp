@@ -181,6 +181,15 @@ export const panelApi = {
 
   deleteService: (id: number) => authed<null>(`/panel/services/${id}/`, { method: "DELETE" }),
 
+  uploadServiceImage: (id: number, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return authed<PanelService>(`/panel/services/${id}/image/`, { method: "PUT", body });
+  },
+
+  removeServiceImage: (id: number) =>
+    authed<PanelService>(`/panel/services/${id}/image/`, { method: "DELETE" }),
+
   resources: () => authed<Page<PanelResource>>("/panel/resources/?page_size=200"),
 
   blocks: () => authed<Page<PanelBlock>>("/panel/blocks/?page_size=200"),

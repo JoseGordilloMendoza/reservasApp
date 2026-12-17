@@ -6,12 +6,13 @@ import type { PublicBusiness } from "../lib/types";
 
 interface Props {
   business: PublicBusiness;
-  /** Same shape as the other chips of the page, so it sits among them. */
+  /** Same shape as the other chips of the page, or a compact top-bar button. */
   className: string;
+  iconOnly?: boolean;
 }
 
 /** Saves the business on this device. The words change with the state; they do not rely on a color or a fill. */
-export function FavoriteButton({ business, className }: Props) {
+export function FavoriteButton({ business, className, iconOnly = false }: Props) {
   const saved = useFavorites().some((item) => item.slug === business.slug);
   // Said aloud only after a tap, never when the page opens.
   const [said, setSaid] = useState("");
@@ -33,15 +34,26 @@ export function FavoriteButton({ business, className }: Props) {
     }
   }
 
+  const label = saved ? "Guardado en favoritos" : "Guardar en favoritos";
+
   return (
     <>
-      <button type="button" onClick={toggle} className={`${className} press shadow-card-sm`}>
-        <Heart aria-hidden="true" weight={saved ? "fill" : "regular"} />
-        {/* On a phone the button is narrow: one short word shows, the full words are what a screen reader says. */}
-        <span className="max-md:sr-only">{saved ? "En tus favoritos" : "Guardar en favoritos"}</span>
-        <span aria-hidden="true" className="md:hidden">
-          {saved ? "Guardado" : "Guardar"}
-        </span>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={saved}
+        aria-label={iconOnly ? label : undefined}
+        className={`${className} press shadow-card-sm`}
+      >
+        <Heart aria-hidden="true" weight={saved ? "fill" : "regular"} className={saved ? "text-danger" : ""} />
+        {!iconOnly && (
+          <>
+            <span className="max-md:sr-only">{saved ? "Guardado" : "Guardar"}</span>
+            <span aria-hidden="true" className="md:hidden">
+              {saved ? "Guardado" : "Guardar"}
+            </span>
+          </>
+        )}
       </button>
       <span aria-live="polite" className="sr-only">
         {said}

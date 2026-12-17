@@ -6,6 +6,7 @@ from apps.bookings.models import Booking, BookingStatus
 from apps.bookings.phone import InvalidPhone, normalize_phone
 from apps.bookings.services import attendance_is_open, cancellation_deadline
 from apps.businesses.models import Business
+from apps.businesses.settings_schema import effective_settings
 from apps.catalog.models import Resource, Service
 from apps.images.storage import public_url
 from apps.reviews.models import Review
@@ -32,6 +33,7 @@ class ServicePublicSerializer(serializers.ModelSerializer):
     rates = RentalRatePublicSerializer(
         many=True, read_only=True, help_text="By time only: prices per hour by day and time (RN-107)."
     )
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
@@ -46,6 +48,7 @@ class ServicePublicSerializer(serializers.ModelSerializer):
             "rates",
             "description",
             "includes",
+            "image_url",
         ]
         extra_kwargs = {
             "kind": {"help_text": "fixed: by appointment. rental: by time (D135)."},
@@ -55,6 +58,9 @@ class ServicePublicSerializer(serializers.ModelSerializer):
 
     def get_includes(self, service) -> list[str]:
         return [line for line in service.includes.splitlines() if line.strip()]
+
+    def get_image_url(self, service) -> str | None:
+        return public_url(service.image)
 
 
 class ResourcePublicSerializer(serializers.ModelSerializer):
@@ -101,6 +107,8 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
         help_text="The weekly hours of its active resources together, Monday first. Blocks are not taken into account.",
     )
     cover_url = serializers.SerializerMethodField()
+    booking_mode = serializers.SerializerMethodField()
+    block_minutes = serializers.SerializerMethodField()
     accepting_bookings = serializers.BooleanField(
         read_only=True,
         help_text="False when the business is suspended or past due: no resources are offered.",
@@ -129,6 +137,8 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
             "business_type",
             "category",
             "timezone",
+            "booking_mode",
+            "block_minutes",
             "accepting_bookings",
             "resources",
             "opening_hours",
@@ -138,6 +148,12 @@ class BusinessPublicSerializer(LogoUrlMixin, serializers.ModelSerializer):
 
     def get_cover_url(self, business) -> str | None:
         return public_url(business.cover)
+
+    def get_booking_mode(self, business) -> str:
+        return effective_settings(business)["booking_mode"]
+
+    def get_block_minutes(self, business) -> int:
+        return effective_settings(business)["default_block_minutes"]
 
     @extend_schema_field(serializers.ChoiceField(choices=["open", "closed"], allow_null=True))
     def get_open_override(self, business):
@@ -203,6 +219,9 @@ class RentalBlockSerializer(serializers.Serializer):
         choices=["free", "taken", "unavailable"],
         help_text="taken: a booking or a block, never whose. unavailable: too soon to book, or gone.",
     )
+    price = serializers.DecimalField(
+        max_digits=8, decimal_places=2, allow_null=True, required=False, help_text="Price for this block, or null."
+    )
 
 
 class RentalEndSerializer(serializers.Serializer):
@@ -241,15 +260,27 @@ class CustomerInputSerializer(serializers.Serializer):
             raise serializers.ValidationError("El número de celular no es válido.")
 
 
+class SlotInputSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+
+
 class CreateBookingSerializer(serializers.Serializer):
     service = serializers.IntegerField()
-    starts_at = serializers.DateTimeField(help_text="Start of a slot returned by availability.")
+    starts_at = serializers.DateTimeField(
+        required=False, help_text="Start of a slot returned by availability."
+    )
     ends_at = serializers.DateTimeField(
         required=False,
         help_text=(
             "By time only: one of the ends the rental day offers for that start. Without it, the shortest "
             "booking. A fixed service ignores it."
         ),
+    )
+    slots = SlotInputSerializer(
+        many=True,
+        required=False,
+        help_text="Multiple selected blocks/intervals in blocks mode.",
     )
     customer = CustomerInputSerializer()
     accepted_terms = serializers.BooleanField()
@@ -267,6 +298,11 @@ class CreateBookingSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Debes aceptar los términos para reservar.")
         return value
+
+    def validate(self, attrs):
+        if not attrs.get("slots") and not attrs.get("starts_at"):
+            raise serializers.ValidationError({"starts_at": "Elige al menos un horario."})
+        return attrs
 
 
 # --- booking details ----------------------------------------------------------
@@ -321,6 +357,11 @@ class BookingPublicSerializer(serializers.ModelSerializer):
         help_text="Whether a review can be written or changed now: completed, booked with Google, within 30 days."
     )
     review = serializers.SerializerMethodField(help_text="The review of this booking, if there is one.")
+    series_bookings = serializers.SerializerMethodField(
+        help_text="When multiple non-contiguous intervals were booked together, all intervals in the series."
+    )
+    total_duration_minutes = serializers.SerializerMethodField()
+    total_price = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
@@ -339,6 +380,9 @@ class BookingPublicSerializer(serializers.ModelSerializer):
             "customer_name",
             "price",
             "duration_minutes",
+            "total_duration_minutes",
+            "total_price",
+            "series_bookings",
             "can_cancel",
             "cancel_deadline",
             "attendance_confirmed",
@@ -377,6 +421,46 @@ class BookingPublicSerializer(serializers.ModelSerializer):
     def get_cancel_deadline(self, booking):
         """Last moment to cancel a confirmed booking online. Pending ones can always be cancelled."""
         return cancellation_deadline(booking)
+
+    def _series_qs(self, booking):
+        if not booking.series_id:
+            return []
+        if not hasattr(booking, "_cached_series"):
+            booking._cached_series = list(
+                Booking.objects.filter(series_id=booking.series_id).order_by("starts_at", "id")
+            )
+        return booking._cached_series
+
+    def get_series_bookings(self, booking) -> list[dict]:
+        items = self._series_qs(booking)
+        if len(items) <= 1:
+            return []
+        return [
+            {
+                "code": item.code,
+                "starts_at": item.starts_at,
+                "ends_at": item.ends_at,
+                "duration_minutes": item.duration_snapshot,
+                "price": f"{item.price_snapshot:.2f}" if item.price_snapshot is not None else None,
+                "status": item.status,
+            }
+            for item in items
+        ]
+
+    def get_total_duration_minutes(self, booking) -> int:
+        items = self._series_qs(booking)
+        if len(items) <= 1:
+            return booking.duration_snapshot
+        return sum(item.duration_snapshot for item in items)
+
+    def get_total_price(self, booking) -> str | None:
+        items = self._series_qs(booking)
+        if len(items) <= 1:
+            return f"{booking.price_snapshot:.2f}" if booking.price_snapshot is not None else None
+        if any(item.price_snapshot is None for item in items):
+            return None
+        total = sum(item.price_snapshot for item in items)
+        return f"{total:.2f}"
 
 
 class BookingCreatedSerializer(BookingPublicSerializer):
