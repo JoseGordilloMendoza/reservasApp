@@ -12,6 +12,11 @@ urlpatterns = [
         name="public-availability",
     ),
     path(
+        "businesses/<slug:slug>/availability/day/",
+        views.RentalDayView.as_view(),
+        name="public-rental-day",
+    ),
+    path(
         "businesses/<slug:slug>/bookings/",
         views.CreateBookingView.as_view(),
         name="public-create-booking",

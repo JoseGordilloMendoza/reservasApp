@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from apps.api.errors import error_response
 from apps.accounts.google import GoogleSignInError, GoogleEmailNotVerified, verify_google_credential
 from apps.availability.hours import opening_hours
+from apps.availability.rental import rental_day
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.search import normalize_for_search
@@ -66,7 +67,7 @@ class BusinessProfileView(PublicAPIView):
                 Resource.objects.filter(business=business, is_active=True).prefetch_related(
                     Prefetch(
                         "services",
-                        queryset=Service.objects.filter(is_active=True),
+                        queryset=Service.objects.filter(is_active=True).prefetch_related("rates"),
                         to_attr="active_services",
                     )
                 )
@@ -105,6 +106,44 @@ class AvailabilityView(PublicAPIView):
 
         return Response(
             {"timezone": business.timezone, "slots": s.SlotSerializer(slots, many=True).data}
+        )
+
+
+class RentalDayView(PublicAPIView):
+    @extend_schema(
+        summary="One day of a rental",
+        description=(
+            "For a service booked by time (D135): the day's blocks, free or taken (never by whom), and "
+            "every start that can be booked with its possible ends and prices (RN-109)."
+        ),
+        parameters=[s.RentalDayQuerySerializer],
+        responses={200: s.RentalDayResponseSerializer, 400: s.ErrorSerializer},
+    )
+    def get(self, request, slug):
+        business = operational_business_or_404(slug)
+        query = s.RentalDayQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = query.validated_data
+
+        resource = get_object_or_404(Resource, pk=data["resource"], business=business, is_active=True)
+        service = get_object_or_404(
+            Service.objects.prefetch_related("rates"),
+            pk=data["service"],
+            resource=resource,
+            business=business,
+            is_active=True,
+        )
+        if not service.is_rental:
+            raise serializers.ValidationError({"service": "This service is not booked by time."})
+
+        blocks, starts = rental_day(resource, service, data["date"])
+        return Response(
+            {
+                "timezone": business.timezone,
+                "block_minutes": service.block_minutes,
+                "blocks": s.RentalBlockSerializer(blocks, many=True).data,
+                "starts": s.RentalStartSerializer(starts, many=True).data,
+            }
         )
 
 
@@ -153,6 +192,7 @@ class CreateBookingView(PublicAPIView):
                 business=business,
                 service=service,
                 starts_at=data["starts_at"],
+                ends_at=data.get("ends_at"),
                 customer_name=data["customer"]["name"],
                 customer_phone=data["customer"]["phone"],
                 customer_email=data["customer"]["email"],

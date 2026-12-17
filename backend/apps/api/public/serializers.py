@@ -20,12 +20,38 @@ class ErrorSerializer(serializers.Serializer):
 # --- business profile ---------------------------------------------------------
 
 
+class RentalRatePublicSerializer(serializers.Serializer):
+    weekdays = serializers.ListField(child=serializers.IntegerField(), help_text="0 = Monday ... 6 = Sunday")
+    starts_at = serializers.TimeField()
+    ends_at = serializers.TimeField(help_text="00:00 means until midnight.")
+    price_per_hour = serializers.DecimalField(max_digits=8, decimal_places=2)
+
+
 class ServicePublicSerializer(serializers.ModelSerializer):
     includes = serializers.SerializerMethodField(help_text="What it includes, one item each; empty when not said.")
+    rates = RentalRatePublicSerializer(
+        many=True, read_only=True, help_text="By time only: prices per hour by day and time (RN-107)."
+    )
 
     class Meta:
         model = Service
-        fields = ["id", "name", "duration_minutes", "reference_price", "description", "includes"]
+        fields = [
+            "id",
+            "name",
+            "kind",
+            "duration_minutes",
+            "max_duration_minutes",
+            "block_minutes",
+            "reference_price",
+            "rates",
+            "description",
+            "includes",
+        ]
+        extra_kwargs = {
+            "kind": {"help_text": "fixed: by appointment. rental: by time (D135)."},
+            "duration_minutes": {"help_text": "Fixed: the duration. By time: the shortest booking."},
+            "reference_price": {"help_text": "Fixed: the price. By time: the price per hour outside any rate."},
+        }
 
     def get_includes(self, service) -> list[str]:
         return [line for line in service.includes.splitlines() if line.strip()]
@@ -164,6 +190,40 @@ class AvailabilityResponseSerializer(serializers.Serializer):
     slots = SlotSerializer(many=True)
 
 
+class RentalDayQuerySerializer(serializers.Serializer):
+    resource = serializers.IntegerField()
+    service = serializers.IntegerField()
+    date = serializers.DateField(help_text="A local date of the business.")
+
+
+class RentalBlockSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField()
+    state = serializers.ChoiceField(
+        choices=["free", "taken", "unavailable"],
+        help_text="taken: a booking or a block, never whose. unavailable: too soon to book, or gone.",
+    )
+
+
+class RentalEndSerializer(serializers.Serializer):
+    ends_at = serializers.DateTimeField()
+    price = serializers.DecimalField(
+        max_digits=8, decimal_places=2, allow_null=True, help_text="Null when some part has no price."
+    )
+
+
+class RentalStartSerializer(serializers.Serializer):
+    starts_at = serializers.DateTimeField()
+    ends = RentalEndSerializer(many=True, help_text="From the shortest to the longest booking.")
+
+
+class RentalDayResponseSerializer(serializers.Serializer):
+    timezone = serializers.CharField(help_text="Business timezone; times are in UTC.")
+    block_minutes = serializers.IntegerField()
+    blocks = RentalBlockSerializer(many=True)
+    starts = RentalStartSerializer(many=True)
+
+
 # --- creating a booking -------------------------------------------------------
 
 
@@ -184,6 +244,13 @@ class CustomerInputSerializer(serializers.Serializer):
 class CreateBookingSerializer(serializers.Serializer):
     service = serializers.IntegerField()
     starts_at = serializers.DateTimeField(help_text="Start of a slot returned by availability.")
+    ends_at = serializers.DateTimeField(
+        required=False,
+        help_text=(
+            "By time only: one of the ends the rental day offers for that start. Without it, the shortest "
+            "booking. A fixed service ignores it."
+        ),
+    )
     customer = CustomerInputSerializer()
     accepted_terms = serializers.BooleanField()
     google_credential = serializers.CharField(
