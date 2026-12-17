@@ -29,6 +29,27 @@ También hay tesis universitarias peruanas sobre plataformas de reserva de canch
 3. **Marketplace vs link propio:** los marketplaces de canchas ya existen; un link propio por negocio evita competir por la demanda y apoya la decisión D2.
 4. **Psicólogos:** las herramientas existentes suelen añadir fichas clínicas y facturación, que no entran en este proyecto.
 
+## Cómo se modelan las reservas (diciembre de 2026)
+
+Búsqueda sobre cómo organizan las reservas las plataformas conocidas, para decidir D135. Son páginas de ayuda de los propios proveedores.
+
+**1. Alquiler de un espacio por tiempo.** El cliente elige espacio, inicio y duración.
+
+- [Playtomic](https://helpmanager.playtomic.com/hc/en-gb/articles/20535323617425-Availability-Fixed-Flexible-reservations) (pádel y tenis): cada club ofrece una o varias duraciones, las más comunes de 60, 90 y 120 minutos ([duración flexible](https://helpmanager.playtomic.com/hc/en-gb/articles/20534683083793-Flexible-Booking-Duration)). El precio sale de reglas por franja horaria. Tiene tres reglas para los inicios: *fija* (una sola duración, inicios seguidos), *flexible evitando huecos* (recomendada en horas punta) y *flexible permitiendo huecos* (más inicios, para horas tranquilas).
+- [AlquiláTuCancha](https://atcsports.io/software-administracion-gestion-deportiva/tutoriales-sistema-reservas-alquila-tu-cancha): cada club define sus duraciones y precios; un turno cargado a mano con otra duración se corrige el precio a mano.
+- [Skedda](https://support.skedda.com/en/articles/105740) (salas y espacios): reglas de precio por espacio, duración, hora del día, día de la semana y tipo de usuario.
+
+**2. Cita por servicio.** El cliente elige el servicio (duración y precio fijos), después el profesional y la hora.
+
+- [Fresha](https://www.fresha.com/help-center/knowledge-base/online-profile/599-learn-how-clients-book-appointments-online) y [Booksy](https://biz.booksy.com/en-us/blog/how-to-use-processing-time-to-get-more-business): servicio, luego profesional; Booksy deja usar el tiempo de espera dentro de un servicio para otro cliente.
+- [AgendaPro](https://dcx13p9dsx90t.cloudfront.net/assets/manual_agendapro-eaa1da8a917a92a699298471e509472b.pdf): las salas o box son un recurso asociado a los servicios, que limita cuántas citas caben a la vez.
+
+**3. Un servicio por cada duración.** [SimplyBook.me](https://help.simplybook.me/wiki/Rentals) indica crear "Alquiler 1 hora", "Alquiler 2 horas", etc. Es lo que MiReserva hacía antes de D135; en foros se señala lo rígido que resulta para alquilar ([caso en Microsoft Bookings](https://techcommunity.microsoft.com/t5/Office-365/Microsoft-Bookings-How-to-make-adjustable-timeslots/m-p/168675)).
+
+[SuperSaaS](https://d.supersaas.com/info/doc/getting_started/schedule_types) ofrece literalmente las dos agendas: por recurso (duración elegida por el cliente) y por servicio.
+
+**Precios de día y de noche en canchas.** En Lima, [Fuchigol](https://fuchigol.com/precios) reúne tarifas publicadas por 117 canchas: mediana de S/ 85 la hora de día y S/ 135 de noche (59 % más). La [municipalidad de San Borja](https://www.gob.pe/42303-alquilar-canchas-deportivas-en-san-borja) cobra S/ 140 de día y S/ 160 de noche. Hay canchas que cobran por turnos de 1 h 30. **En Arequipa no se encontraron tarifas separadas** (solo un "desde S/ 30 la hora" en Sabandía, en [Fuchigol](https://fuchigol.com/canchas)): se pregunta a los negocios piloto.
+
 ## Pendiente de investigar
 
 - Precios reales en soles de las alternativas (probar versiones gratuitas o de prueba).
