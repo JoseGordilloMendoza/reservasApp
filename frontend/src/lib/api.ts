@@ -11,6 +11,7 @@ import type {
   NewBooking,
   DirectoryEntry,
   PublicBusiness,
+  RentalDay,
   SearchResult,
 } from "./types";
 
@@ -29,6 +30,13 @@ export const api = {
     request<Availability>(
       `/public/businesses/${slug}/availability/?resource=${params.resource}&service=${params.service}` +
         `&date=${params.from}&to_date=${params.to}`,
+    ),
+
+  /** One day of a service booked by time (D135): blocks free or taken, and each start with its ends. */
+  rentalDay: (slug: string, params: { resource: number; service: number; date: string }) =>
+    request<RentalDay>(
+      `/public/businesses/${slug}/availability/day/?resource=${params.resource}&service=${params.service}` +
+        `&date=${params.date}`,
     ),
 
   createBooking: (slug: string, booking: NewBooking) =>

@@ -65,6 +65,17 @@ describe("api requests", () => {
     );
   });
 
+  it("asks for one day of a rental", async () => {
+    respond(200, { timezone: "America/Lima", block_minutes: 30, blocks: [], starts: [] });
+
+    await api.rentalDay("cancha-los-andes", { resource: 3, service: 5, date: "2030-01-07" });
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/public/businesses/cancha-los-andes/availability/day/?resource=3&service=5&date=2030-01-07",
+      expect.anything(),
+    );
+  });
+
   it("sends a booking as JSON", async () => {
     respond(201, { manage_token: "abc" });
 

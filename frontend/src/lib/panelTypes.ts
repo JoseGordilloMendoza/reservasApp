@@ -1,5 +1,5 @@
 // Shapes of the business panel API (see /api/docs/ on the backend).
-import type { Accent, BookingStatus, OpenOverride } from "./types";
+import type { Accent, BookingStatus, OpenOverride, RentalRate, ServiceKind } from "./types";
 import type { PaymentMethods } from "./paymentMethods";
 
 export type Role = "owner" | "staff";
@@ -175,7 +175,15 @@ export interface PanelService {
   id: number;
   resource: { id: number; name: string };
   name: string;
+  /** Missing in data saved before D135: read it as "fixed". */
+  kind?: ServiceKind;
+  /** Fixed: the duration. By time: the shortest booking. */
   duration_minutes: number;
+  /** By time only: the longest booking, the block it grows by and the rates (RN-106, RN-107). */
+  max_duration_minutes?: number | null;
+  block_minutes?: number;
+  rates?: RentalRate[];
+  /** Fixed: the price. By time: the price per hour outside any rate. */
   reference_price: string | null;
   is_active: boolean;
   /** A few words for the customer (D128). Missing in data saved before it existed. */
@@ -256,7 +264,13 @@ export interface ServiceInput {
   /** Needed to create; a service cannot move to another resource. */
   resource_id?: number;
   name?: string;
+  /** Without it a new service is by appointment; the form suggests "rental" for canchas and salas (RN-105). */
+  kind?: ServiceKind;
   duration_minutes?: number;
+  max_duration_minutes?: number | null;
+  block_minutes?: 30 | 60;
+  /** Sending it replaces all the rates; "HH:MM" times are accepted. */
+  rates?: RentalRate[];
   reference_price?: string | null;
   is_active?: boolean;
   description?: string;
@@ -295,6 +309,8 @@ export interface BookingFilters {
 export interface NewPanelBooking {
   service: number;
   starts_at: string;
+  /** By time only: any end after the start (RN-111). */
+  ends_at?: string;
   customer: { name: string; phone: string; email: string };
 }
 

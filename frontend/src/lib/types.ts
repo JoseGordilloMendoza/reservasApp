@@ -12,11 +12,32 @@ export type BookingStatus =
   | "expired"
   | "no_show";
 
+/** How a service is booked (D135): by appointment, or by time (a rental). */
+export type ServiceKind = "fixed" | "rental";
+
+/** A price per hour of a rental on some days, between two times (RN-107). */
+export interface RentalRate {
+  /** 0 = Monday ... 6 = Sunday. */
+  weekdays: number[];
+  /** "HH:MM:SS", local time of the business. "00:00:00" as an end means midnight. */
+  starts_at: string;
+  ends_at: string;
+  price_per_hour: string;
+}
+
 export interface PublicService {
   id: number;
   name: string;
+  /** Missing in answers saved before D135: read it as "fixed". */
+  kind?: ServiceKind;
+  /** Fixed: the duration. By time: the shortest booking. */
   duration_minutes: number;
+  /** By time only: the longest booking and the block it grows by. */
+  max_duration_minutes?: number | null;
+  block_minutes?: number;
+  /** Fixed: the price. By time: the price per hour outside any rate. */
   reference_price: string | null;
+  rates?: RentalRate[];
   /** A few words about it, and what it includes (D128). Empty when the business said nothing. */
   description?: string;
   includes?: string[];
@@ -106,6 +127,15 @@ export interface Availability {
   slots: Slot[];
 }
 
+/** One day of a rental (RN-109): its blocks, free or taken (never by whom), and what can be booked. */
+export interface RentalDay {
+  timezone: string;
+  block_minutes: number;
+  blocks: { starts_at: string; ends_at: string; state: "free" | "taken" | "unavailable" }[];
+  /** Every start that can be booked, each with its ends from the shortest to the longest. */
+  starts: { starts_at: string; ends: { ends_at: string; price: string | null }[] }[];
+}
+
 export interface BookingDetails {
   /** What to show at the business: six characters, ABC-DEF when written. */
   code: string;
@@ -144,6 +174,8 @@ export interface NewBooking {
   google_credential?: string;
   service: number;
   starts_at: string;
+  /** By time only: one of the ends the rental day offers for that start. */
+  ends_at?: string;
   customer: { name: string; phone: string; email: string };
   accepted_terms: boolean;
 }
