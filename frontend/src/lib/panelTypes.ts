@@ -78,6 +78,8 @@ export interface PanelBusiness {
   support: { session: number; reason: string; expires_at: string; user: string } | null;
   settings: Record<string, number | string>;
   suggested_service_duration_minutes: number;
+  /** How a new service starts in the form: "rental" for the rubros canchas and salas (RN-105). Missing before D135. */
+  suggested_service_kind?: ServiceKind;
   role: Role;
 }
 

@@ -15,7 +15,7 @@ from apps.availability.models import AvailabilityRule, Block
 from apps.billing.services import standing
 from apps.bookings.models import Booking, BookingEvent, BookingStatus, PaymentMethod, PaymentStatus
 from apps.bookings.phone import InvalidPhone, normalize_phone
-from apps.businesses.categories import CATEGORIES
+from apps.businesses.categories import CATEGORIES, suggested_service_kind
 from apps.businesses.payments import clean_payment_methods
 from apps.businesses.features import FEATURES
 from apps.businesses.links import clean_facebook, clean_instagram, clean_maps_url, clean_tiktok, clean_website
@@ -33,6 +33,7 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
     settings = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
     suggested_service_duration_minutes = serializers.SerializerMethodField()
+    suggested_service_kind = serializers.SerializerMethodField()
     subscription = serializers.SerializerMethodField()
     support = serializers.SerializerMethodField()
     logo_url = serializers.SerializerMethodField()
@@ -69,6 +70,7 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
             "support",
             "settings",
             "suggested_service_duration_minutes",
+            "suggested_service_kind",
             "role",
             "open_override",
         ]
@@ -120,6 +122,11 @@ class PanelBusinessSerializer(serializers.ModelSerializer):
     def get_suggested_service_duration_minutes(self, business) -> int:
         """Starting duration for a new service, from the business type's preset."""
         return preset_for(business.business_type).service_duration_minutes
+
+    @extend_schema_field(serializers.ChoiceField(choices=Service.Kind.choices))
+    def get_suggested_service_kind(self, business) -> str:
+        """How a new service should start in the form: by time for deportes and salas (RN-105)."""
+        return suggested_service_kind(business.category)
 
 
 def _optional_phone(value):

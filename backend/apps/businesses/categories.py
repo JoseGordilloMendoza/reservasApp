@@ -21,3 +21,10 @@ CATEGORY_KEYS = [key for key, _ in CATEGORIES]
 
 # A new business starts in the category its type suggests; the owner can change it.
 DEFAULT_FOR_TYPE = {"court": "canchas", "psychologist": "psicologia", "generic": "otros"}
+
+# Rubros whose new services are suggested as booked by time (D135, RN-105); the rest, by appointment.
+RENTAL_CATEGORIES = {"canchas", "salas"}
+
+
+def suggested_service_kind(category):
+    return "rental" if category in RENTAL_CATEGORIES else "fixed"

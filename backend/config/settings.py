@@ -168,6 +168,7 @@ SPECTACULAR_SETTINGS = {
         "BusinessStatusEnum": "apps.businesses.models.Business.Status",
         "BookingPaymentStatusEnum": "apps.bookings.models.PaymentStatus",
         "PaymentMethodEnum": "apps.bookings.models.PaymentMethod",
+        "ServiceKindEnum": "apps.catalog.models.Service.Kind",
     },
 }
 

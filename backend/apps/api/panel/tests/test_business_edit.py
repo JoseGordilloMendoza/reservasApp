@@ -30,6 +30,17 @@ def test_the_suggested_duration_follows_the_business_type(panel, business):
     assert panel.get(reverse("panel-business")).json()["suggested_service_duration_minutes"] == 50
 
 
+@pytest.mark.parametrize(
+    "category, kind",
+    [("canchas", "rental"), ("salas", "rental"), ("psicologia", "fixed"), ("barberia", "fixed")],
+)
+def test_the_suggested_kind_of_service_follows_the_rubro(panel, business, category, kind):
+    business.category = category
+    business.save()
+
+    assert panel.get(reverse("panel-business")).json()["suggested_service_kind"] == kind
+
+
 def test_owner_edits_the_public_page(panel, business):
     response = patch(
         panel, name="Canchas Los Andes", description="Grass sintético", address="Av. Ejército 123"
