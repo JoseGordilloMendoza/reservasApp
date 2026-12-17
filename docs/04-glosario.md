@@ -10,7 +10,12 @@ La documentación usa español y el código usa inglés. La columna **En el cód
 | **Usuario** | `User` | Persona que entra al panel (dueño del negocio o, después, su personal) |
 | **Superadmin** | superuser | Usuario del equipo de la plataforma que administra negocios y suscripciones |
 | **Recurso** | `Resource` | Lo que se reserva: una cancha, un profesional |
-| **Servicio** | `Service` | Tipo de reserva de un negocio, con su duración y reglas (por ejemplo "alquiler 1 hora" o "sesión 50 min") |
+| **Servicio** | `Service` | Lo que se reserva en un recurso, con sus reglas. Puede ser por cita o por tiempo (D135) |
+| **Por cita** | `Service.Kind.FIXED` | Servicio de duración y precio fijos (por ejemplo "sesión 50 min") |
+| **Por tiempo** | `Service.Kind.RENTAL` | Servicio de alquiler: el cliente elige el inicio y cuánto dura, en bloques, entre un mínimo y un máximo (por ejemplo "Alquiler" de una cancha) |
+| **Bloque** | `Service.block_minutes` | Unidad de tiempo de un servicio por tiempo: 30 o 60 minutos |
+| **Tarifa por franja** | `RentalRate` | Precio por hora de un servicio por tiempo en ciertos días y horas (por ejemplo, la noche) |
+| **Hueco** | - | Tiempo libre entre dos reservas que es más corto que la duración mínima y que nadie puede reservar |
 | **Disponibilidad** | `AvailabilityRule` | Horario semanal en el que un recurso puede reservarse |
 | **Bloqueo** | `Block` | Horario que el negocio cierra manualmente (mantenimiento, feriado, uso propio) |
 | **Reserva** | `Booking` | Registro de un cliente final en un recurso y horario, con un estado |

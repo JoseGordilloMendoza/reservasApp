@@ -185,7 +185,19 @@ Los valores de la columna **Valores generales** son los de las reglas RN-02, RN-
 
 **Implementado** en `backend/apps/businesses/presets.py`. Al crear un negocio se copian todos los valores de su plantilla; el negocio queda con su propia copia. La duración del servicio no es una opción del negocio: es el valor sugerido al crear un servicio nuevo. En el código los tiempos se guardan en minutos (por ejemplo, 24 h = `1440`); ver [07-arquitectura.md](07-arquitectura.md).
 
+## Reservar por tiempo (D135)
+
+Por validar con los negocios piloto: los valores por defecto y la regla de huecos.
+
+- **RN-105.** Cada servicio se reserva de una de dos formas. **Por cita**: duración y precio fijos (una sesión de 50 min, un corte). **Por tiempo**: es un alquiler, y el cliente elige cuándo empieza y cuánto dura (una cancha, una sala). Un negocio puede tener servicios de las dos formas. Al crear un servicio, la forma sugerida sale del rubro: canchas deportivas y salas y estudios, por tiempo; los demás, por cita.
+- **RN-106.** En un servicio por tiempo, el día se divide en **bloques** de 30 o 60 minutos (30 por defecto), contados desde que abre cada horario. Una reserva empieza al inicio de un bloque, dura bloques enteros, y dura al menos la **duración mínima** y como mucho la **máxima** del servicio (por defecto, de 1 a 3 horas).
+- **RN-107.** El servicio por tiempo tiene un **precio por hora** y puede tener **tarifas por franja**: días de la semana, una hora de inicio y una de fin, y su precio por hora (por ejemplo, lunes a viernes de 18:00 a 23:00, S/ 135 la hora). Cada minuto se cobra con la tarifa de su franja, o con el precio por hora si ninguna aplica: una reserva que cruza del día a la noche paga cada parte con su tarifa. El total queda guardado en la reserva (RN-10). Si alguna parte no tiene precio, la reserva no muestra precio. Las franjas de un mismo servicio no pueden pisarse.
+- **RN-108.** **Huecos.** El negocio elige entre **evitar huecos** (por defecto) y **permitirlos**. Si los evita, solo se ofrece una reserva si el tiempo libre que deja antes y después, en ese espacio, es cero o alcanza la duración mínima. Ejemplo: con mínimo de 1 hora, si alguien reservó de 8:00 a 10:30, la siguiente puede empezar a las 10:30 o desde las 11:30, pero no a las 11:00, porque dejaría media hora que nadie puede reservar. El tiempo que ya pasó o que queda antes de la anticipación mínima no cuenta como hueco.
+- **RN-109.** Para elegir, el cliente ve el **día completo** del espacio en bloques: cuáles están libres y cuáles ocupados (sin decir por quién), y para cada inicio posible, hasta dónde puede extenderse y cuánto costaría.
+- **RN-110.** Una reserva por tiempo cumple todas las demás reglas: anticipación, horizonte, descanso entre reservas, tope por cliente, confirmación y espera de las pendientes.
+- **RN-111.** Una reserva manual del negocio en un servicio por tiempo elige su inicio y su fin, y como las demás manuales (RN-09) no respeta mínimo, máximo, bloques ni huecos. El precio se calcula igual que en RN-107.
+
 ## Pendiente de decidir
 
 - ¿Qué pasa con las reservas ya confirmadas cuando un negocio se suspende por impago?
-- ¿Se permite que el cliente reserve varios bloques seguidos en una sola operación?
+- ~~¿Se permite que el cliente reserve varios bloques seguidos en una sola operación?~~ Sí, en los servicios por tiempo (D135, RN-105 a RN-111).
