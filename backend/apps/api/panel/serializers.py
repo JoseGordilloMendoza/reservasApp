@@ -23,7 +23,7 @@ from apps.businesses.models import Business
 from apps.reviews.models import Review
 from apps.businesses.presets import preset_for
 from apps.businesses.settings_schema import effective_settings, validate_settings
-from apps.catalog.models import Resource, Service
+from apps.catalog.models import RentalRate, Resource, Service
 from apps.customers import trust
 from apps.customers.models import Customer
 from apps.images.storage import public_url
@@ -380,6 +380,10 @@ class PanelBookingDetailSerializer(PanelBookingSerializer):
 class PanelBookingCreateSerializer(serializers.Serializer):
     service = serializers.IntegerField()
     starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField(
+        required=False,
+        help_text="By time only: any end after the start (RN-111). Without it, the shortest booking.",
+    )
     customer = CustomerInputSerializer()
 
 
@@ -466,6 +470,38 @@ class ResourceSerializer(serializers.ModelSerializer):
 
 MAX_INCLUDES = 8
 MAX_INCLUDE_LENGTH = 80
+MAX_RATES = 20
+DEFAULT_LONGEST_RENTAL = 180
+
+
+def _minutes_of_day(moment, *, is_end=False):
+    minutes = moment.hour * 60 + moment.minute
+    return 24 * 60 if is_end and minutes == 0 else minutes
+
+
+class RentalRateSerializer(serializers.ModelSerializer):
+    weekdays = serializers.ListField(
+        child=serializers.IntegerField(min_value=0, max_value=6),
+        min_length=1,
+        max_length=7,
+        help_text="0 = Monday ... 6 = Sunday",
+    )
+    price_per_hour = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+
+    class Meta:
+        model = RentalRate
+        fields = ["weekdays", "starts_at", "ends_at", "price_per_hour"]
+        extra_kwargs = {"ends_at": {"help_text": "00:00 means until midnight."}}
+
+    def validate(self, attrs):
+        attrs["weekdays"] = sorted(set(attrs["weekdays"]))
+        start = _minutes_of_day(attrs["starts_at"])
+        end = _minutes_of_day(attrs["ends_at"], is_end=True)
+        if end <= start:
+            raise serializers.ValidationError(
+                "La franja debe terminar después de empezar. Si pasa la medianoche, crea dos: hasta las 00:00 y desde las 00:00."
+            )
+        return attrs
 
 
 class ServiceSerializer(serializers.ModelSerializer):
@@ -480,7 +516,35 @@ class ServiceSerializer(serializers.ModelSerializer):
         help_text="Defaults to the duration the business type suggests.",
     )
     reference_price = serializers.DecimalField(
-        max_digits=8, decimal_places=2, min_value=0, required=False, allow_null=True
+        max_digits=8,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+        allow_null=True,
+        help_text="Fixed: the price. By time: the price per hour outside any rate.",
+    )
+    kind = serializers.ChoiceField(
+        choices=Service.Kind.choices,
+        required=False,
+        help_text=(
+            "fixed: by appointment (the default). rental: by time (D135). The form suggests rental "
+            "for the rubros canchas and salas (RN-105)."
+        ),
+    )
+    max_duration_minutes = serializers.IntegerField(
+        min_value=30,
+        max_value=1440,
+        required=False,
+        allow_null=True,
+        help_text="By time only: the longest booking. Defaults to 3 hours.",
+    )
+    block_minutes = serializers.ChoiceField(
+        choices=[30, 60], required=False, help_text="By time only: the block a booking grows by."
+    )
+    rates = RentalRateSerializer(
+        many=True,
+        required=False,
+        help_text="By time only: prices per hour by day and time (RN-107). Sending it replaces them all.",
     )
 
     class Meta:
@@ -490,8 +554,12 @@ class ServiceSerializer(serializers.ModelSerializer):
             "resource",
             "resource_id",
             "name",
+            "kind",
             "duration_minutes",
+            "max_duration_minutes",
+            "block_minutes",
             "reference_price",
+            "rates",
             "settings",
             "is_active",
             "description",
@@ -541,7 +609,80 @@ class ServiceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"resource_id": "Un servicio no se puede mover a otro espacio."}
             )
+        self._validate_rental(attrs)
         return attrs
+
+    def _validate_rental(self, attrs):
+        def current(name, default=None):
+            if name in attrs:
+                return attrs[name]
+            return getattr(self.instance, name, default)
+
+        kind = current("kind", Service.Kind.FIXED)
+        rates = attrs.get("rates")
+        if kind != Service.Kind.RENTAL:
+            if rates:
+                raise serializers.ValidationError(
+                    {"rates": "Las tarifas por franja son solo para los servicios por tiempo."}
+                )
+            return
+
+        block = int(current("block_minutes", 30) or 30)
+        attrs["block_minutes"] = block
+        shortest = current("duration_minutes")
+        longest = current("max_duration_minutes")
+        if longest is None:
+            longest = max(shortest, DEFAULT_LONGEST_RENTAL)
+            attrs["max_duration_minutes"] = longest
+        errors = {}
+        if shortest % block:
+            errors["duration_minutes"] = f"La duración mínima debe ser de bloques enteros de {block} minutos."
+        if longest % block:
+            errors["max_duration_minutes"] = f"La duración máxima debe ser de bloques enteros de {block} minutos."
+        elif longest < shortest:
+            errors["max_duration_minutes"] = "La duración máxima no puede ser menor que la mínima."
+        if rates is not None:
+            message = self._rates_error(rates)
+            if message:
+                errors["rates"] = message
+        if errors:
+            raise serializers.ValidationError(errors)
+
+    def _rates_error(self, rates):
+        if len(rates) > MAX_RATES:
+            return f"Puedes tener hasta {MAX_RATES} franjas."
+        taken = {}
+        for rate in rates:
+            start = _minutes_of_day(rate["starts_at"])
+            end = _minutes_of_day(rate["ends_at"], is_end=True)
+            for weekday in rate["weekdays"]:
+                for other_start, other_end in taken.get(weekday, []):
+                    if start < other_end and end > other_start:
+                        return f"Dos franjas se pisan el {WEEKDAY_NAMES[weekday]}. Cada hora puede tener un solo precio."
+                taken.setdefault(weekday, []).append((start, end))
+        return None
+
+    def create(self, validated_data):
+        rates = validated_data.pop("rates", None)
+        service = super().create(validated_data)
+        self._replace_rates(service, rates)
+        return service
+
+    def update(self, instance, validated_data):
+        rates = validated_data.pop("rates", None)
+        service = super().update(instance, validated_data)
+        if service.kind != Service.Kind.RENTAL:
+            # Back to a fixed service: its rates no longer mean anything.
+            service.rates.all().delete()
+        else:
+            self._replace_rates(service, rates)
+        return service
+
+    def _replace_rates(self, service, rates):
+        if rates is None:
+            return
+        service.rates.all().delete()
+        RentalRate.objects.bulk_create(RentalRate(service=service, **rate) for rate in rates)
 
 
 WEEKDAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]

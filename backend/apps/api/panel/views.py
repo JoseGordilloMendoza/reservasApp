@@ -238,6 +238,7 @@ class BookingListView(generics.ListAPIView):
                 business=request.business,
                 service=service,
                 starts_at=data["starts_at"],
+                ends_at=data.get("ends_at"),
                 customer_name=data["customer"]["name"],
                 customer_phone=data["customer"]["phone"],
                 customer_email=data["customer"]["email"],
@@ -490,7 +491,7 @@ class ServiceListCreateView(generics.ListCreateAPIView):
     serializer_class = s.ServiceSerializer
 
     def get_queryset(self):
-        services_ = Service.objects.filter(business=self.request.business).select_related("resource")
+        services_ = Service.objects.filter(business=self.request.business).select_related("resource").prefetch_related("rates")
         resource = self.request.query_params.get("resource")
         if resource and resource.isdigit():
             services_ = services_.filter(resource_id=int(resource))
@@ -523,7 +524,7 @@ class ServiceDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = s.ServiceSerializer
 
     def get_queryset(self):
-        return Service.objects.filter(business=self.request.business).select_related("resource")
+        return Service.objects.filter(business=self.request.business).select_related("resource").prefetch_related("rates")
 
     @extend_schema(
         summary="Delete a service",
