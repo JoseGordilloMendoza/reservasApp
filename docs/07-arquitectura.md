@@ -124,6 +124,16 @@ Los horarios libres **no se almacenan**: se calculan al consultar, a partir de r
 - El descanso entre reservas (`buffer_minutes`) lo aplica este cálculo y **no** la base de datos, que solo impide el solapamiento exacto. Por eso, cuando M4 cree reservas, debe volver a validar contra este cálculo dentro de la misma transacción.
 - Los bloqueos (`Block`) sin recurso cierran todo el negocio.
 
+**Reservar por tiempo (D135)**, en `backend/apps/availability/rental.py`:
+
+- Un `Service` con `kind = "rental"` es un alquiler. `duration_minutes` es la reserva más corta, `max_duration_minutes` la más larga, `block_minutes` (30 o 60) el bloque, y `reference_price` el precio por hora. Sus tarifas por franja son filas de `RentalRate` (días como lista 0 a 6, hora de inicio, hora de fin con 00:00 como medianoche, precio por hora).
+- `build_rental_options` es la función pura: devuelve cada inicio posible con sus fines y precios, sobre la grilla de bloques de cada horario. Aplica la regla de huecos (`rental_gaps`, una opción del negocio o del servicio: `avoid` o `allow`).
+- `RentalPricing` cobra minuto a minuto con la tarifa de su franja, y redondea el total a céntimos.
+- `rental_day` arma el día que ve el cliente: los bloques (`free`, `taken`, `unavailable`) y los inicios con sus fines.
+- `get_available_slots` también responde para un alquiler, con la reserva más corta de cada inicio, para que la lista de días con horarios funcione igual.
+- `get_available_slots` y `rental_day` comparten `booking_context` (límites, horarios, reservas y bloqueos), así que las reglas de anticipación, horizonte y descanso son las mismas para las dos formas.
+- Al crear una reserva de alquiler, el servidor vuelve a calcular las opciones dentro de la transacción y guarda el precio calculado y la duración real en la reserva.
+
 ## 5. API
 
 API REST en `/api/v1/`, dividida por audiencia:
@@ -142,6 +152,7 @@ API REST en `/api/v1/`, dividida por audiencia:
 |---|---|---|
 | `GET /api/v1/public/businesses/{slug}/` | Página del negocio: recursos y servicios activos, `accepting_bookings`, `opening_hours` (los 7 días, lunes primero, con las franjas de todos sus recursos activos unidas; `24:00` es medianoche; no considera bloqueos) y `open_override` ("open" o "closed" si el dueño lo marcó hoy, si no null) | 404 si no existe. Un negocio suspendido o vencido responde 200 con `accepting_bookings: false` y sin recursos |
 | `GET /api/v1/public/businesses/{slug}/availability/?resource=&service=&date=[&to_date=]` | Horarios libres en UTC y zona horaria del negocio | 400 parámetros inválidos o rango mayor a 62 días |
+| `GET /api/v1/public/businesses/{slug}/availability/day/?resource=&service=&date=` | Un día de un servicio por tiempo (D135): los bloques libres u ocupados (nunca por quién) y cada inicio con sus fines y precios. `POST .../bookings/` acepta `ends_at` para elegir uno de esos fines | 400 si el servicio no es por tiempo |
 | `POST /api/v1/public/businesses/{slug}/bookings/` | Crea una reserva sin cuenta; devuelve `manage_token` una sola vez | 400 datos inválidos, 403 `booking_not_allowed`, 409 `slot_unavailable` o `too_many_active_bookings`, 429 demasiadas solicitudes |
 | `GET /api/v1/public/bookings/{token}/` | Estado de la reserva, `can_cancel` y `cancel_deadline` | 404 |
 | `POST /api/v1/public/bookings/{token}/cancel/` | Cancela la reserva | 403 `cancellation_window_closed`, 409 `not_cancellable` |
@@ -204,7 +215,7 @@ Cada petición actúa sobre **un** negocio del usuario: automático si tiene uno
 | `PUT /panel/business/open-now/` | `{"mode": "auto" | "open" | "closed"}`: lo que la página dice hoy sobre estar abierto (D127). "open" y "closed" valen hasta el fin del día del negocio. Responde con el negocio, con `open_override` | Miembros |
 | `GET` y `POST /panel/resources/`, `GET`, `PATCH` y `DELETE /panel/resources/{id}/` | Los espacios: canchas, consultorios o profesionales. Se desactivan con `is_active`; solo se borran sin reservas. Cada uno trae `has_hours` (si tiene horario semanal) | Miembros |
 | `GET` y `PUT /panel/resources/{id}/schedule/` | Horario semanal completo del recurso, reemplazado de una vez | Miembros |
-| `GET` y `POST /panel/services/`, `GET`, `PATCH` y `DELETE /panel/services/{id}/` | Qué reserva el cliente, su duración, precio de referencia, opciones propias, `description` (hasta 300) e `includes` (una cosa por línea, hasta 8 de 80; la página pública lo da como lista) | Miembros |
+| `GET` y `POST /panel/services/`, `GET`, `PATCH` y `DELETE /panel/services/{id}/` | Qué reserva el cliente, su duración, precio de referencia, opciones propias, la forma (`kind`: por cita o por tiempo, con `max_duration_minutes`, `block_minutes` y `rates`, D135), `description` (hasta 300) e `includes` (una cosa por línea, hasta 8 de 80; la página pública lo da como lista) | Miembros |
 | `GET /panel/bookings/` | Reservas con filtros (estado, recurso, fechas locales, texto) y paginación | Miembros |
 | `POST /panel/bookings/` | Registra una reserva tomada por teléfono o WhatsApp | Miembros |
 | `GET /panel/bookings/{id}/` | Detalle con historial de estados | Miembros |
