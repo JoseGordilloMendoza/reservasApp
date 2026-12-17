@@ -101,11 +101,47 @@ def get_available_slots(resource, service, from_date, to_date=None, *, now=None)
     if service.resource_id != resource.id:
         raise ValueError("The service does not belong to the resource")
 
+    if service.is_rental:
+        from .rental import rental_slots
+
+        return rental_slots(resource, service, from_date, to_date, now=now)
+
+    context = booking_context(resource, service, from_date, to_date, now=now)
+    if context is None:
+        return []
+    return build_slots(
+        windows=context.windows,
+        bookings=context.bookings,
+        blocks=context.blocks,
+        duration=timedelta(minutes=service.duration_minutes),
+        interval=timedelta(minutes=context.config["slot_interval_minutes"]),
+        buffer=context.buffer,
+        start_from=context.start_from,
+        start_before=context.start_before,
+    )
+
+
+@dataclass(frozen=True)
+class BookingContext:
+    """What both kinds of service need to offer times on a resource: limits, openings and what is taken."""
+
+    config: dict
+    tz: ZoneInfo
+    start_from: datetime
+    start_before: datetime
+    windows: list
+    bookings: list
+    blocks: list
+    buffer: timedelta
+
+
+def booking_context(resource, service, from_date, to_date, *, now=None):
+    """Everything needed to offer times between two local dates; None when nothing can be booked."""
     business = resource.business
     now = now or timezone.now()
     # Suspended, or with the subscription past its grace days: nothing to book (RN-18).
     if not is_operational(business, now) or not resource.is_active or not service.is_active:
-        return []
+        return None
 
     config = effective_settings(business, service)
     tz = ZoneInfo(business.timezone)
@@ -120,25 +156,25 @@ def get_available_slots(resource, service, from_date, to_date=None, *, now=None)
         _local_midnight(local_today + timedelta(days=config["booking_horizon_days"] + 1), tz),
     )
     if start_from >= start_before:
-        return []
+        return None
 
     windows = _opening_windows(resource, from_date, to_date, tz)
     if not windows:
-        return []
+        return None
 
     buffer = timedelta(minutes=config["buffer_minutes"])
     range_start = min(w_start for w_start, _ in windows) - buffer
     range_end = max(w_end for _, w_end in windows) + buffer
 
-    return build_slots(
+    return BookingContext(
+        config=config,
+        tz=tz,
+        start_from=start_from,
+        start_before=start_before,
         windows=windows,
         bookings=_busy_bookings(resource, range_start, range_end, now),
         blocks=_blocks(business, resource, range_start, range_end),
-        duration=timedelta(minutes=service.duration_minutes),
-        interval=timedelta(minutes=config["slot_interval_minutes"]),
         buffer=buffer,
-        start_from=start_from,
-        start_before=start_before,
     )
 
 

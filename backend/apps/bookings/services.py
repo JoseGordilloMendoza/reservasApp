@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.availability.models import Block
+from apps.availability.rental import rental_options, rental_price
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.models import Business
@@ -160,13 +161,36 @@ def _prove_identity(customer, identity, now):
     return True
 
 
+def _offered_rental(resource, service, starts_at, ends_at, tz, now):
+    """The price of a rental from `starts_at` to `ends_at` if that is on offer now; raises otherwise."""
+    local_date = starts_at.astimezone(tz).date()
+    for option in rental_options(resource, service, local_date, now=now):
+        if option.starts_at == starts_at:
+            for end in option.ends:
+                if end.ends_at == ends_at:
+                    return end.price
+            break
+    raise SlotUnavailable()
+
+
 def create_booking(
-    *, business, service, starts_at, customer_name, customer_phone, customer_email="", google_identity=None, now=None
+    *,
+    business,
+    service,
+    starts_at,
+    customer_name,
+    customer_phone,
+    customer_email="",
+    google_identity=None,
+    ends_at=None,
+    now=None,
 ):
     """Create a booking for a slot that is currently offered. Returns (booking, token).
 
     The raw token is only available here; the database keeps its hash. `google_identity` is the verified
-    claims of the Google account the customer signed in with, when they did.
+    claims of the Google account the customer signed in with, when they did. `ends_at` is for a rental
+    (D135): it must be one of the ends offered for that start; without it, the shortest is booked. A
+    fixed service ignores it.
     """
     if service.business_id != business.id:
         raise ValueError("The service does not belong to the business")
@@ -216,13 +240,19 @@ def create_booking(
         if active >= cap:
             raise TooManyActiveBookings()
 
-        ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+        tz = ZoneInfo(business.timezone)
+        if not service.is_rental or ends_at is None:
+            ends_at = starts_at + timedelta(minutes=service.duration_minutes)
         _expire_stale_overlapping(resource, starts_at, ends_at, now)
 
-        local_date = starts_at.astimezone(ZoneInfo(business.timezone)).date()
-        offered = {slot.starts_at for slot in get_available_slots(resource, service, local_date, now=now)}
-        if starts_at not in offered:
-            raise SlotUnavailable()
+        if service.is_rental:
+            price = _offered_rental(resource, service, starts_at, ends_at, tz, now)
+        else:
+            price = service.reference_price
+            local_date = starts_at.astimezone(tz).date()
+            offered = {slot.starts_at for slot in get_available_slots(resource, service, local_date, now=now)}
+            if starts_at not in offered:
+                raise SlotUnavailable()
 
         mode = config["confirmation_mode"]
         if mode == "automatic" or (mode == "trusted" and trusted):
@@ -240,6 +270,7 @@ def create_booking(
             customer=customer,
             starts_at=starts_at,
             ends_at=ends_at,
+            price=price,
             status=status,
             expires_at=expires_at,
             source=Booking.Source.CUSTOMER,
@@ -254,13 +285,14 @@ def create_booking(
 
 
 def create_booking_by_business(
-    *, business, service, starts_at, customer_name, customer_phone, customer_email="", now=None
+    *, business, service, starts_at, customer_name, customer_phone, customer_email="", ends_at=None, now=None
 ):
     """Record a booking the business took itself (phone, WhatsApp). Returns (booking, token).
 
     It is confirmed straight away. Unlike a customer's booking it may fall outside opening
     hours and notice limits, ignores the buffer, and is allowed for a blocked customer or one
     over the cap: the owner decides. It still cannot overlap another booking or a block.
+    A rental takes any `ends_at` after the start, with no minimum, maximum or blocks (RN-111).
     """
     if service.business_id != business.id:
         raise ValueError("The service does not belong to the business")
@@ -268,7 +300,17 @@ def create_booking_by_business(
     now = now or timezone.now()
     phone = normalize_phone(customer_phone)
     token = secrets.token_urlsafe(32)
-    ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    if service.is_rental and ends_at is not None:
+        if ends_at <= starts_at:
+            raise SlotUnavailable()
+        price = rental_price(service, starts_at, ends_at, ZoneInfo(business.timezone))
+    else:
+        ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+        price = (
+            rental_price(service, starts_at, ends_at, ZoneInfo(business.timezone))
+            if service.is_rental
+            else service.reference_price
+        )
 
     if not is_operational(business, now) or not service.is_active:
         raise SlotUnavailable()
@@ -299,6 +341,7 @@ def create_booking_by_business(
             customer=customer,
             starts_at=starts_at,
             ends_at=ends_at,
+            price=price,
             status=BookingStatus.CONFIRMED,
             expires_at=None,
             source=Booking.Source.BUSINESS,
@@ -312,7 +355,20 @@ def create_booking_by_business(
 
 
 def _insert_booking(
-    *, business, resource, service, customer, starts_at, ends_at, status, expires_at, source, token, actor, verified=False
+    *,
+    business,
+    resource,
+    service,
+    customer,
+    starts_at,
+    ends_at,
+    price,
+    status,
+    expires_at,
+    source,
+    token,
+    actor,
+    verified=False,
 ):
     try:
         with transaction.atomic():
@@ -325,8 +381,8 @@ def _insert_booking(
                 ends_at=ends_at,
                 status=status,
                 expires_at=expires_at,
-                price_snapshot=service.reference_price,
-                duration_snapshot=service.duration_minutes,
+                price_snapshot=price,
+                duration_snapshot=int((ends_at - starts_at).total_seconds() // 60),
                 source=source,
                 manage_token_hash=hash_token(token),
                 verified=verified,
