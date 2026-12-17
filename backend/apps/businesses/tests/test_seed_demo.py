@@ -127,3 +127,12 @@ def test_the_demo_businesses_can_be_found_from_the_home_page_search():
     results = APIClient().get(reverse("public-search"), {"q": "lucia"}).json()["results"]
 
     assert [item["slug"] for item in results] == ["consultorio-lucia"]
+
+
+def test_the_courts_are_rented_by_time_with_a_night_rate():
+    seed()
+
+    rental = Service.objects.get(business__slug="canchas-los-andes", resource__name="Cancha 1")
+    assert (rental.kind, rental.duration_minutes, rental.max_duration_minutes) == ("rental", 60, 180)
+    rate = rental.rates.get()
+    assert rate.weekdays == [0, 1, 2, 3, 4] and str(rate.price_per_hour) == "80.00"

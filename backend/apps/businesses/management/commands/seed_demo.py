@@ -9,7 +9,7 @@ from apps.accounts.models import Membership
 from apps.availability.models import AvailabilityRule
 from apps.billing import services as billing
 from apps.businesses.models import Business
-from apps.catalog.models import Resource, Service
+from apps.catalog.models import RentalRate, Resource, Service
 
 DEMO_PASSWORD = "demo12345"
 TEAM_EMAIL = "equipo@demo.pe"
@@ -33,9 +33,10 @@ DEMOS = [
         "owner": "canchas@demo.pe",
         # Paid up, with weeks to go.
         "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
+        # Rented by time (D135): from 1 to 3 hours in blocks of 30 minutes, dearer from 19:00 on weekdays.
         "resources": [
-            {"name": "Cancha 1", "service": "Alquiler 1 hora", "minutes": 60, "price": "60.00"},
-            {"name": "Cancha 2", "service": "Alquiler 1 hora", "minutes": 60, "price": "70.00"},
+            {"name": "Cancha 1", "service": "Alquiler", "minutes": 60, "price": "60.00", "night": "80.00"},
+            {"name": "Cancha 2", "service": "Alquiler", "minutes": 60, "price": "70.00", "night": "90.00"},
         ],
         # Every day, 17:00 to 23:00.
         "schedule": [(day, time(17), time(23)) for day in range(7)],
@@ -90,13 +91,26 @@ class Command(BaseCommand):
             business = Business.objects.create(**data)
             for position, spec in enumerate(demo["resources"]):
                 resource = Resource.objects.create(business=business, name=spec["name"], position=position)
-                Service.objects.create(
+                service = Service.objects.create(
                     business=business,
                     resource=resource,
                     name=spec["service"],
                     duration_minutes=spec["minutes"],
                     reference_price=spec["price"],
+                    **(
+                        {"kind": Service.Kind.RENTAL, "max_duration_minutes": 180, "block_minutes": 30}
+                        if "night" in spec
+                        else {}
+                    ),
                 )
+                if "night" in spec:
+                    RentalRate.objects.create(
+                        service=service,
+                        weekdays=[0, 1, 2, 3, 4],
+                        starts_at=time(19),
+                        ends_at=time(0),
+                        price_per_hour=spec["night"],
+                    )
                 for weekday, start, end in demo["schedule"]:
                     AvailabilityRule.objects.create(
                         business=business,
