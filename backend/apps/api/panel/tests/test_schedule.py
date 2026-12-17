@@ -184,3 +184,32 @@ def test_the_schedule_appears_in_the_api_docs(panel):
     paths = panel.get("/api/schema/", {"format": "json"}).json()["paths"]
 
     assert {"get", "put"} <= set(paths["/api/v1/panel/resources/{id}/schedule/"])
+
+
+def test_the_same_hours_can_be_copied_to_other_resources(panel, business, resource, other_resource):
+    third = Resource.objects.create(business=business, name="Cancha 3")
+    AvailabilityRule.objects.create(
+        business=business, resource=third, weekday=6, start_time=time(8), end_time=time(10)
+    )
+
+    response = panel.put(
+        url(resource),
+        {"rules": [rule(0, "16:00", "23:00")], "also_to": [other_resource.pk, third.pk]},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert "also_to" not in response.json()
+    for target in (resource, other_resource, third):
+        assert stored(target) == [(0, "16:00", "23:00")]
+
+
+def test_hours_are_not_copied_to_a_resource_of_another_business(panel, resource, other_business):
+    foreign = Resource.objects.create(business=other_business, name="Ajena")
+
+    response = panel.put(
+        url(resource), {"rules": [rule(0, "16:00", "23:00")], "also_to": [foreign.pk]}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert stored(resource) == [] and stored(foreign) == []

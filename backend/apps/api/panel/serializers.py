@@ -708,6 +708,13 @@ class ScheduleRuleSerializer(serializers.ModelSerializer):
 
 class ScheduleSerializer(serializers.Serializer):
     rules = ScheduleRuleSerializer(many=True, max_length=MAX_SCHEDULE_RULES)
+    also_to = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        write_only=True,
+        max_length=50,
+        help_text="Other resources of the business that get the same hours, replacing theirs (D135).",
+    )
 
     def validate_rules(self, rules):
         by_day = {}

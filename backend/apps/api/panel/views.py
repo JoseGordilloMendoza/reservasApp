@@ -476,12 +476,19 @@ class ResourceScheduleView(PanelAPIView):
         schedule = s.ScheduleSerializer(data=request.data)
         schedule.is_valid(raise_exception=True)
 
+        # Copying the hours to other resources: all of them must be of this business.
+        others_ids = set(schedule.validated_data.get("also_to", [])) - {resource.pk}
+        others = list(Resource.objects.filter(business=request.business, pk__in=others_ids))
+        if len(others) != len(others_ids):
+            raise serializers.ValidationError({"also_to": "Alguno de esos espacios no existe."})
+
         with transaction.atomic():
-            AvailabilityRule.objects.filter(resource=resource).delete()
-            AvailabilityRule.objects.bulk_create(
-                AvailabilityRule(business=request.business, resource=resource, **rule)
-                for rule in schedule.validated_data["rules"]
-            )
+            for target in [resource, *others]:
+                AvailabilityRule.objects.filter(resource=target).delete()
+                AvailabilityRule.objects.bulk_create(
+                    AvailabilityRule(business=request.business, resource=target, **rule)
+                    for rule in schedule.validated_data["rules"]
+                )
         return self.respond(resource)
 
 
