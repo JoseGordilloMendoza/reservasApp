@@ -43,6 +43,9 @@ SETTINGS_SCHEMA = {
     "max_active_bookings_unverified": Setting(1, min=1, max=50),
     # No-shows after which the customer is blocked by themselves; 0 turns it off.
     "auto_block_no_shows": Setting(2, min=0, max=20),
+    # Rentals (RN-108): "avoid" offers a booking only if the free time it leaves around it is
+    # zero or reaches the shortest booking; "allow" offers every start.
+    "rental_gaps": Setting("avoid", choices=("avoid", "allow")),
 }
 
 
