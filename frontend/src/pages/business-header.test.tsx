@@ -25,7 +25,7 @@ const poster = async () => (await screen.findByRole("heading", { level: 1, name:
 describe("the head of the business page", () => {
   it("says what kind of business it is", async () => {
     page();
-    expect(within(await poster()).getByText("Canchas deportivas")).toBeInTheDocument();
+    expect(within(await poster()).getByText("Deportes")).toBeInTheDocument();
   });
 
   it("does not label a business as 'General'", async () => {

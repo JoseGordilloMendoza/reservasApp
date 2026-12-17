@@ -38,7 +38,7 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_LOOK: Record<Category, { label: string; icon: Icon; accent: Accent }> = {
-  canchas: { label: "Canchas deportivas", icon: SoccerBall, accent: "mint" },
+  canchas: { label: "Deportes", icon: SoccerBall, accent: "mint" },
   psicologia: { label: "Psicología", icon: Brain, accent: "sky" },
   salud: { label: "Salud y consultorios", icon: Stethoscope, accent: "sky" },
   odontologia: { label: "Odontología", icon: Tooth, accent: "sky" },

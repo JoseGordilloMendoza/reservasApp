@@ -74,7 +74,7 @@ describe("the top of the home page on a phone", () => {
     expect(screen.getByRole("link", { name: "¿Qué quieres reservar?" })).toHaveAttribute("href", "/buscar");
     const rubros = await screen.findByRole("link", { name: "Spa y masajes" });
     expect(rubros).toHaveAttribute("href", "/buscar?rubro=spa");
-    expect(screen.getByRole("link", { name: "Canchas deportivas" })).toHaveAttribute("href", "/buscar?rubro=canchas");
+    expect(screen.getByRole("link", { name: "Deportes" })).toHaveAttribute("href", "/buscar?rubro=canchas");
     expect(screen.queryByRole("link", { name: "Barbería" })).not.toBeInTheDocument();
   });
 });

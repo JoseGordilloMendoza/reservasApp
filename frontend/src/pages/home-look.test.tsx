@@ -80,7 +80,7 @@ describe("the business cards", () => {
     const user = userEvent.setup();
 
     const filter = within(await screen.findByRole("group", { name: "Ver por rubro" }));
-    expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Canchas deportivas", "Psicología"]);
+    expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Deportes", "Psicología"]);
     expect(filter.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
 
     await user.click(filter.getByRole("button", { name: "Psicología" }));

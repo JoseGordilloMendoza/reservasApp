@@ -2,7 +2,7 @@
 businesses; separate from the business type, which only sets the default rules."""
 
 CATEGORIES = [
-    ("canchas", "Canchas deportivas"),
+    ("canchas", "Deportes"),
     ("psicologia", "Psicología"),
     ("salud", "Salud y consultorios"),
     ("odontologia", "Odontología"),
