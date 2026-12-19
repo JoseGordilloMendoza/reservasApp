@@ -14,6 +14,8 @@ export interface RateValues {
 export interface ServiceValues {
   /** A resource id; only chosen when the service is created. */
   resource: string;
+  /** Other spaces to create the same service in, at once (D143). */
+  alsoIn: number[];
   name: string;
   /** By appointment, or by time (D135). By time the duration is the shortest booking and the price is per hour. */
   kind: ServiceKind;
@@ -102,6 +104,13 @@ export function fitToBlocks(values: ServiceValues): ServiceValues {
   };
 }
 
+/**
+ * Whether a name sounds like renting by the hour ("Alquiler 2 horas"). As an appointment it needs one service per
+ * length; by time, one is enough and the customer says how long.
+ */
+export const soundsLikeRental = (name: string) =>
+  /\balquiler|\b\d+\s*(h|hr|hrs|hora|horas)\b|\bpor horas?\b|\bmedia hora\b/i.test(name);
+
 /** The rates of a saved service, as the form edits them. */
 export const rateValues = (rates: RentalRate[] | undefined): RateValues[] =>
   (rates ?? []).map((rate) => ({
@@ -144,8 +153,11 @@ export function validateService(values: ServiceValues, { creating }: { creating:
 /** What the API receives. Call it only with values that passed `validateService`. */
 export function serviceInput(values: ServiceValues, { creating }: { creating: boolean }) {
   const price = values.price.trim();
+  // The space chosen above may have been ticked before it was chosen.
+  const alsoIn = values.alsoIn.filter((id) => String(id) !== values.resource);
   return {
     ...(creating ? { resource_id: Number(values.resource) } : {}),
+    ...(creating && alsoIn.length > 0 ? { also_in: alsoIn } : {}),
     name: values.name.trim(),
     kind: values.kind,
     duration_minutes: Number(values.duration.trim()),

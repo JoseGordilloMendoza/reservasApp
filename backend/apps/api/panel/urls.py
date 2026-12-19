@@ -33,6 +33,7 @@ urlpatterns = [
     path("customers/<int:pk>/", views.CustomerDetailView.as_view(), name="panel-customer"),
     path("bookings/", views.BookingListView.as_view(), name="panel-bookings"),
     path("bookings/<int:pk>/", views.BookingDetailView.as_view(), name="panel-booking"),
+    path("bookings/<int:pk>/move/", views.MoveBookingView.as_view(), name="panel-booking-move"),
     path(
         "bookings/<int:pk>/confirm/",
         views.ConfirmBookingView.as_view(),

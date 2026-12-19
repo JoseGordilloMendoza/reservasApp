@@ -2,6 +2,7 @@ import { ApiError, request } from "./http";
 import type { PushBody } from "./push";
 import type {
   BookingAction,
+  BookingMove,
   NewSeries,
   PaymentMethod,
   Series,
@@ -129,6 +130,9 @@ export const panelApi = {
 
   act: (id: number, action: BookingAction) =>
     authed<PanelBookingDetail>(`/panel/bookings/${id}/${action}/`, { method: "POST" }),
+
+  move: (id: number, move: BookingMove) =>
+    authed<PanelBookingDetail>(`/panel/bookings/${id}/move/`, { method: "POST", body: JSON.stringify(move) }),
 
   createBooking: (booking: NewPanelBooking) =>
     authed<PanelCreatedBooking>("/panel/bookings/", { method: "POST", body: JSON.stringify(booking) }),

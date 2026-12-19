@@ -19,7 +19,7 @@ from apps.customers.models import Customer
 from apps.notifications import events
 from apps.notifications.background import run_in_background
 
-from .models import ACTIVE_STATUSES, Booking, BookingEvent, BookingStatus
+from .models import ACTIVE_STATUSES, Booking, BookingEvent, BookingStatus, PaymentStatus
 from .phone import normalize_phone
 
 def _notify_after_commit(notify, *args):
@@ -189,6 +189,7 @@ def create_booking(
     customer_email="",
     google_identity=None,
     ends_at=None,
+    customer_note="",
     now=None,
 ):
     """Create a booking for a slot that is currently offered. Returns (booking, token).
@@ -284,6 +285,7 @@ def create_booking(
             token=token,
             actor=BookingEvent.Actor.CUSTOMER,
             verified=proven,
+            customer_note=customer_note,
             now=now,
         )
 
@@ -380,6 +382,7 @@ def insert_booking(
     actor,
     verified=False,
     series=None,
+    customer_note="",
     now=None,
 ):
     now = now or timezone.now()
@@ -401,6 +404,7 @@ def insert_booking(
                 manage_token_hash=hash_token(token) if token else None,
                 verified=verified,
                 series=series,
+                customer_note=customer_note,
             )
     except IntegrityError:
         # The exclusion constraint caught an overlap the checks above missed.
@@ -468,6 +472,87 @@ def cancel_booking_by_business(booking, now=None):
         now,
         notify=events.booking_cancelled_by_business,
     )
+
+
+def move_booking(booking, *, starts_at, ends_at=None, service=None, keep_price=False, now=None):
+    """The business changes the time, the length or the place of a booking that still stands (D144).
+
+    Like the ones it writes down itself, it may fall outside opening hours and the buffer, but never over
+    another booking or a block. The price follows the new time when it is rented by the hour or the service
+    changes, unless `keep_price`; a date of a weekly deal keeps the one agreed. What was paid stays.
+    """
+    now = now or timezone.now()
+    refresh_if_stale(booking, now)
+    service = service or booking.service
+    if service.business_id != booking.business_id:
+        raise ValueError("The service does not belong to the business")
+    ends_at = ends_at or starts_at + (booking.ends_at - booking.starts_at)
+    if ends_at <= starts_at:
+        raise SlotUnavailable("Debe terminar después de empezar.")
+    if ends_at <= now:
+        raise SlotInPast()
+
+    with transaction.atomic():
+        resource = Resource.objects.select_for_update().get(pk=service.resource_id)
+        booking = Booking.objects.select_for_update(of=("self",)).select_related("business", "service").get(pk=booking.pk)
+        if booking.status == BookingStatus.EXPIRED:
+            raise BookingExpired()
+        if booking.status not in ACTIVE_STATUSES:
+            raise InvalidTransition("Esta reserva ya no está vigente, no se puede mover.")
+
+        before = booking.starts_at
+        same_service = service.pk == booking.service_id
+        if same_service and (starts_at, ends_at) == (booking.starts_at, booking.ends_at):
+            return booking
+        if not same_service and (not service.is_active or not resource.is_active):
+            raise SlotUnavailable("Ese servicio no está activo.")
+
+        release_stale(resource, starts_at, ends_at, now)
+        closed = Block.objects.filter(
+            Q(resource=resource) | Q(resource__isnull=True),
+            business=booking.business,
+            starts_at__lt=ends_at,
+            ends_at__gt=starts_at,
+        ).exists()
+        if closed:
+            raise SlotBlocked()
+
+        if not keep_price and booking.series_id is None and (service.is_rental or not same_service):
+            booking.price_snapshot = (
+                rental_price(service, starts_at, ends_at, ZoneInfo(booking.business.timezone))
+                if service.is_rental
+                else service.reference_price
+            )
+            if booking.price_snapshot is not None and booking.amount_paid > 0:
+                # What was paid is the same; whether it covers everything may not be.
+                covers = booking.amount_paid >= booking.price_snapshot
+                booking.payment_status = PaymentStatus.PAID if covers else PaymentStatus.DEPOSIT
+        booking.service, booking.resource = service, resource
+        booking.starts_at, booking.ends_at = starts_at, ends_at
+        booking.duration_snapshot = int((ends_at - starts_at).total_seconds() // 60)
+        if starts_at != before:
+            booking.customer_confirmed_at = None  # They said they were coming at the other time.
+        if booking.status == BookingStatus.PENDING:
+            # It cannot go on waiting for an answer once it has begun.
+            booking.expires_at = max(min(booking.expires_at, starts_at), now + MIN_PENDING_HOLD)
+            booking.remind_at = reminder_time(now, booking.expires_at)
+        try:
+            with transaction.atomic():
+                booking.save()
+        except IntegrityError:
+            raise SlotUnavailable("Ese horario ya está ocupado por otra reserva.")
+        BookingEvent.objects.create(
+            booking=booking,
+            from_status=booking.status,
+            to_status=booking.status,
+            actor=BookingEvent.Actor.BUSINESS,
+            moved_from=before,
+        )
+
+    _notify_after_commit(events.booking_moved, booking)
+    if booking.status == BookingStatus.PENDING:
+        transaction.on_commit(_wake_clock, robust=True)
+    return booking
 
 
 def complete_booking(booking, now=None):

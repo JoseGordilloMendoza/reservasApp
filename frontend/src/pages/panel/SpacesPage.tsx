@@ -248,6 +248,14 @@ export function SpacesPage() {
         ejemplo, {examples.spaces.join(" y ")} son dos espacios.
       </p>
 
+      {business.data?.category === "canchas" && (
+        <p className="max-w-[65ch] rounded-box border border-edge bg-tint p-4 text-sm">
+          <span className="font-bold">¿Tienes una cancha que se divide en dos?</span> Créala de una sola forma: o la grande, o
+          las dos chicas. Si creas las tres, podrían reservar el mismo piso dos veces. El día que la uses de la otra forma,
+          anota tú la reserva y bloquea el resto.
+        </p>
+      )}
+
       <SetupGuide current="spaces" />
 
       <NewSpace

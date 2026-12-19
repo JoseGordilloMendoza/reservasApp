@@ -102,6 +102,13 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
           )}
         </dl>
 
+        {booking.note && (
+          <div className="text-sm">
+            <p className="text-muted">Tu mensaje</p>
+            <p className="break-words font-semibold">{booking.note}</p>
+          </div>
+        )}
+
         {(booking.business.address || directions) && !dead && (
           <div className="text-sm">
             <p className="text-muted">Dónde</p>

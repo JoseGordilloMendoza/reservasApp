@@ -1,11 +1,11 @@
-import { ArrowLeft, Check, ImageSquare, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Copy, ImageSquare, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
-import { Field } from "../../components/Field";
+import { CheckField, Field } from "../../components/Field";
 import { Picture } from "../../components/Picture";
 import { RentalPrices } from "../../components/RentalPrices";
 import { SelectField } from "../../components/SelectField";
@@ -37,6 +37,7 @@ import {
   priceText,
   rateValues,
   serviceInput,
+  soundsLikeRental,
   validateService,
 } from "../../lib/services";
 import type { ServiceErrors, ServiceValues } from "../../lib/services";
@@ -194,7 +195,24 @@ const KINDS: { id: ServiceKind; label: string; hint: string }[] = [
   { id: "rental", label: "Por tiempo", hint: "El cliente elige cuánto tiempo, como al alquilar un espacio." },
 ];
 
+/** The form's values for a saved service. */
+const valuesOf = (service: PanelService): ServiceValues => ({
+  resource: String(service.resource.id),
+  alsoIn: [],
+  name: service.name,
+  kind: service.kind ?? "fixed",
+  duration: String(service.duration_minutes),
+  longest: String(service.max_duration_minutes ?? ""),
+  block: service.block_minutes === 60 ? "60" : "30",
+  rates: rateValues(service.rates),
+  price: priceText(service.reference_price),
+  description: service.description ?? "",
+  includes: service.includes ?? "",
+});
+
 interface FormProps {
+  /** What the category usually does: with "rental", a name like "Alquiler 1 hora" gets a hint. */
+  usualKind: ServiceKind;
   initial: ServiceValues;
   /** Present when editing: the space is shown but cannot be changed. */
   space?: string;
@@ -207,8 +225,9 @@ interface FormProps {
   onCancel: () => void;
 }
 
-function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
+function ServiceForm({ usualKind, initial, space, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
   const resources = useResources();
+  const services = useServices();
   const kindId = useId();
   const creating = space === undefined;
   const [values, setValues] = useState(initial);
@@ -220,6 +239,13 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
   // With a single space there is nothing to choose, however late the spaces arrive.
   const resource = values.resource || (creating && active.length === 1 ? String(active[0]!.id) : "");
   const byTime = values.kind === "rental";
+  const others = creating ? active.filter((each) => String(each.id) !== resource) : [];
+  // Said, not forbidden: the same name may be there on purpose.
+  const alreadyIn = (id: number) =>
+    (services.data?.results ?? []).some(
+      (each) => each.resource.id === id && each.is_active && each.name.trim().toLowerCase() === values.name.trim().toLowerCase(),
+    );
+  const suggestsTime = usualKind === "rental" && !byTime && soundsLikeRental(values.name);
   const spaceName = space ?? active.find((each) => String(each.id) === resource)?.name ?? "";
   const block = Number(values.block);
   const example = examples.services.find((each) => each.includes) ?? examples.services[0]!;
@@ -317,6 +343,21 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
         error={errors.name}
         onChange={(event) => set({ name: event.target.value })}
       />
+      {suggestsTime && (
+        <div role="status" className="grid gap-2 rounded-box border border-edge bg-tint p-3 text-sm">
+          <p>
+            <span className="font-bold">¿Lo alquilas por horas?</span> Con “Por tiempo” basta un servicio: tu cliente elige si
+            quiere 1 hora, 2 o la que necesite, y el total se calcula solo.
+          </p>
+          <button
+            type="button"
+            onClick={() => chooseKind("rental")}
+            className="min-h-[44px] w-fit font-semibold underline underline-offset-4"
+          >
+            Cambiar a Por tiempo
+          </button>
+        </div>
+      )}
       {byTime ? (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -414,6 +455,26 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
         error={errors.includes}
         onChange={(event) => set({ includes: event.target.value })}
       />
+      {others.length > 0 && resource && (
+        <div role="group" aria-labelledby={`${kindId}-mas`} className="grid gap-3 rounded-box border border-edge bg-paper p-3">
+          <div>
+            <p id={`${kindId}-mas`} className="font-display text-base font-bold">
+              Crear también en
+            </p>
+            <p className="text-sm text-muted">Queda igual en cada uno. Después puedes cambiar el precio de cualquiera por separado.</p>
+          </div>
+          {others.map((each) => (
+            <CheckField
+              key={each.id}
+              label={alreadyIn(each.id) ? `${each.name} (ya tiene “${values.name.trim()}”)` : each.name}
+              checked={values.alsoIn.includes(each.id)}
+              onChange={(event) =>
+                set({ alsoIn: event.target.checked ? [...values.alsoIn, each.id] : values.alsoIn.filter((id) => id !== each.id) })
+              }
+            />
+          ))}
+        </div>
+      )}
       <Preview values={values} space={spaceName} />
       {formError && <Problem message={formError} />}
       <div className="grid grid-cols-2 gap-3">
@@ -428,7 +489,15 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
   );
 }
 
-function ServiceRow({ service, examples }: { service: PanelService; examples: KindExamples }) {
+interface RowProps {
+  service: PanelService;
+  examples: KindExamples;
+  usualKind: ServiceKind;
+  /** Opens the form with this service's data for other spaces; missing when there is no other. */
+  onCopy?: (service: PanelService) => void;
+}
+
+function ServiceRow({ service, examples, usualKind, onCopy }: RowProps) {
   const update = useUpdateService();
   const remove = useDeleteService();
   const [editing, setEditing] = useState(false);
@@ -463,18 +532,8 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
       {editing ? (
         <div className="rounded-box border border-edge p-3">
           <ServiceForm
-            initial={{
-              resource: String(service.resource.id),
-              name: service.name,
-              kind: service.kind ?? "fixed",
-              duration: String(service.duration_minutes),
-              longest: String(service.max_duration_minutes ?? ""),
-              block: service.block_minutes === 60 ? "60" : "30",
-              rates: rateValues(service.rates),
-              price: priceText(service.reference_price),
-              description: service.description ?? "",
-              includes: service.includes ?? "",
-            }}
+            usualKind={usualKind}
+            initial={valuesOf(service)}
             space={service.resource.name}
             examples={examples}
             submitLabel="Guardar"
@@ -493,6 +552,12 @@ function ServiceRow({ service, examples }: { service: PanelService; examples: Ki
         <Button variant="plain" onClick={() => setEditing(true)}>
           <PencilSimple aria-hidden="true" />
           Editar
+        </Button>
+      )}
+      {!editing && onCopy && (
+        <Button variant="plain" onClick={() => onCopy(service)}>
+          <Copy aria-hidden="true" />
+          Copiar a otro espacio
         </Button>
       )}
 
@@ -536,6 +601,7 @@ function NewService({
   suggestedKind,
   examples,
   space,
+  copied,
   onClose,
 }: {
   suggestedDuration: number | undefined;
@@ -543,16 +609,18 @@ function NewService({
   examples: KindExamples;
   /** The space it was asked for from the spaces page, already chosen. */
   space: string;
+  /** The service whose data it starts with, to have it in another space (D143). */
+  copied: PanelService | null;
   onClose: () => void;
 }) {
   const create = useCreateService();
-  const [open, setOpen] = useState(Boolean(space));
+  const [open, setOpen] = useState(Boolean(space) || copied !== null);
   const ref = useRef<HTMLElement>(null);
 
   // Arriving from "Agregar un servicio en ..." the form is open: bring it into view.
   useEffect(() => {
-    if (space) ref.current?.scrollIntoView?.({ block: "start" });
-  }, [space]);
+    if (space || copied) ref.current?.scrollIntoView?.({ block: "start" });
+  }, [space, copied]);
 
   const close = () => {
     setOpen(false);
@@ -571,11 +639,14 @@ function NewService({
   return (
     <section ref={ref} aria-labelledby="nuevo" className="grid scroll-mt-4 gap-4 rounded-box border border-edge bg-surface p-4 text-text shadow-card">
       <h2 id="nuevo" className="font-display text-2xl font-bold">
-        Nuevo servicio
+        {copied ? `Copiar “${copied.name}” de ${copied.resource.name}` : "Nuevo servicio"}
       </h2>
+      {copied && <p className="text-sm text-muted">Elige el espacio y cambia lo que sea distinto, como el precio. La foto se sube aparte.</p>}
       <ServiceForm
-        initial={{
+        usualKind={suggestedKind}
+        initial={copied ? { ...valuesOf(copied), resource: "" } : {
           resource: space,
+          alsoIn: [],
           name: "",
           kind: suggestedKind,
           duration: String(suggestedDuration ?? 60),
@@ -602,11 +673,12 @@ function SpaceGroup({
   space,
   services,
   examples,
+  usualKind,
+  onCopy,
 }: {
   space: PanelResource | null;
   services: PanelService[];
-  examples: KindExamples;
-}) {
+} & Omit<RowProps, "service">) {
   const name = space?.name ?? services[0]?.resource.name ?? "";
   return (
     <section aria-label={`Servicios en ${name}`} className="grid gap-3">
@@ -617,7 +689,7 @@ function SpaceGroup({
       </h2>
       <ul className="grid items-start gap-4 xl:grid-cols-2">
         {services.map((service) => (
-          <ServiceRow key={service.id} service={service} examples={examples} />
+          <ServiceRow key={service.id} service={service} examples={examples} usualKind={usualKind} onCopy={onCopy} />
         ))}
       </ul>
     </section>
@@ -629,6 +701,8 @@ export function ServicesPage() {
   const services = useServices();
   const resources = useResources();
   const [params, setParams] = useSearchParams();
+  const [copied, setCopied] = useState<PanelService | null>(null);
+  const usualKind = business.data?.suggested_service_kind ?? "fixed";
   const examples = examplesFor(business.data);
   const spaces = resources.data?.results ?? [];
   const noSpaces = resources.isSuccess && spaces.filter((space) => space.is_active).length === 0;
@@ -667,12 +741,14 @@ export function ServicesPage() {
         </div>
       ) : (
         <NewService
-          key={params.get("espacio") ?? ""}
+          key={copied ? `copia-${copied.id}` : (params.get("espacio") ?? "")}
           suggestedDuration={business.data?.suggested_service_duration_minutes}
-          suggestedKind={business.data?.suggested_service_kind ?? "fixed"}
+          suggestedKind={usualKind}
+          copied={copied}
           examples={examples}
           space={params.get("espacio") ?? ""}
           onClose={() => {
+            setCopied(null);
             if (params.has("espacio")) setParams({}, { replace: true });
           }}
         />
@@ -711,6 +787,8 @@ export function ServicesPage() {
             space={spaces.find((space) => space.id === id) ?? null}
             services={all.filter((service) => service.resource.id === id)}
             examples={examples}
+            usualKind={usualKind}
+            onCopy={spaces.filter((space) => space.is_active).length > 1 ? setCopied : undefined}
           />
         ))}
     </div>

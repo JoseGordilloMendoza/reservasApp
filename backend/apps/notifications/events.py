@@ -92,6 +92,12 @@ def booking_cancelled_by_business(booking):
     _tell_customer(booking, "booking_cancelled", messages.customer_cancelled_by_business(booking))
 
 
+def booking_moved(booking):
+    """The business changed the time or the place (D144): the notice says the new one."""
+    _push_customer(booking, "booking_moved", "El negocio cambió tu reserva")
+    _tell_customer(booking, "booking_moved", messages.customer_moved(booking))
+
+
 def booking_cancelled_by_customer(booking):
     _push_team(booking, "booking_cancelled_by_customer", "Cancelaron una reserva")
     _tell_team(booking, "booking_cancelled_by_customer", messages.business_cancelled_by_customer(booking))

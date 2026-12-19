@@ -5,6 +5,7 @@ import { todayKey } from "./dates";
 import { panelApi } from "./panelApi";
 import type {
   BookingAction,
+  BookingMove,
   BookingFilters,
   BookingRecordChanges,
   BusinessChanges,
@@ -113,6 +114,22 @@ export function useBookingAction() {
       queryClient.setQueryData(["panel", scope, "booking", updated.id], updated);
     },
     // Whatever the outcome, the server knows best: a rejected action usually means the state moved.
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
+  });
+}
+
+/** Another time, length or space (D144); everything that shows bookings is asked again. */
+export function useMoveBooking(id: number) {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (move: BookingMove) => panelApi.move(id, move),
+    onSuccess: (updated) => queryClient.setQueryData(["panel", scope, "booking", updated.id], updated),
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),

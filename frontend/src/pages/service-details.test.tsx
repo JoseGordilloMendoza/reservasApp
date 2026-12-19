@@ -60,6 +60,12 @@ describe("what a service is and includes, on the business page (D128)", () => {
     expect(screen.queryByText("Incluye")).not.toBeInTheDocument();
   });
 
+  it("always says where, also when only one space has something to book (D143)", async () => {
+    page({ ...WITH_DETAILS, resources: [{ ...WITH_DETAILS.resources[0]!, services: [WITH_DETAILS.resources[0]!.services[0]!, { id: 12, name: "Alquiler 2 horas", duration_minutes: 120, reference_price: "110.00" }] }, { id: 3, name: "Cancha 3", services: [] }] });
+
+    for (const option of await screen.findAllByRole("radio")) expect(option).toHaveTextContent("En Cancha 1");
+  });
+
   it("still says what the only service is and includes, when there is nothing to choose", async () => {
     page({ ...WITH_DETAILS, resources: [WITH_DETAILS.resources[0]!] });
 

@@ -157,6 +157,60 @@ describe("adding a service", () => {
   });
 });
 
+describe("the same service in other spaces (D143)", () => {
+  it("is created in all of them with one form", async () => {
+    const api = open([service({ id: 30, name: "Corte", resource: { id: 2, name: "Cancha 2" } })], { "POST /panel/services/": { status: 201, body: service({ id: 20 }) } });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await user.click(await screen.findByRole("button", { name: "Nuevo servicio" }));
+    await screen.findByRole("option", { name: "Cancha 2" });
+    expect(screen.queryByRole("group", { name: "Crear también en" })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Espacio"), "Cancha 1");
+    await user.type(screen.getByLabelText("Nombre"), "Corte");
+    const more = within(screen.getByRole("group", { name: "Crear también en" }));
+    expect(more.getAllByRole("checkbox")).toHaveLength(1);
+    await user.click(more.getByLabelText("Cancha 2 (ya tiene “Corte”)"));
+    await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+    await waitFor(() => expect(api.calls.find((call) => call.method === "POST")?.body).toMatchObject({ resource_id: 1, also_in: [2], name: "Corte" }));
+  });
+
+  it("can be copied from one that exists, changing only what differs", async () => {
+    const rental = service({ name: "Alquiler", kind: "rental", max_duration_minutes: 180, block_minutes: 30, rates: [{ weekdays: [5], starts_at: "19:00:00", ends_at: "00:00:00", price_per_hour: "80.00" }] });
+    const api = open([rental], { "POST /panel/services/": { status: 201, body: service({ id: 20 }) } });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await user.click((await row("Alquiler")).getByRole("button", { name: "Copiar a otro espacio" }));
+    const form = within(screen.getByRole("region", { name: "Copiar “Alquiler” de Cancha 1" }));
+    await user.selectOptions(form.getByLabelText("Espacio"), "Cancha 2");
+    const price = form.getByLabelText("Precio por hora (S/)");
+    await user.clear(price);
+    await user.type(price, "70");
+    await user.click(form.getByRole("button", { name: "Agregar" }));
+
+    await waitFor(() => expect(api.calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      resource_id: 2, kind: "rental", reference_price: "70.00", max_duration_minutes: 180,
+      rates: [{ weekdays: [5], starts_at: "19:00", ends_at: "00:00", price_per_hour: "80.00" }],
+    }));
+  });
+
+  it("a name that rents by the hour is offered to be by time, where that is usual", async () => {
+    open([], { "GET /panel/business/": { status: 200, body: { ...PANEL_BUSINESS, suggested_service_kind: "rental" } } });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await user.click(await screen.findByRole("button", { name: "Nuevo servicio" }));
+    await user.click(screen.getByRole("radio", { name: /Por cita/ }));
+    await user.type(screen.getByLabelText("Nombre"), "Alquiler 2 horas");
+    await user.click(screen.getByRole("button", { name: "Cambiar a Por tiempo" }));
+
+    expect(screen.getByRole("radio", { name: /Por tiempo/ })).toBeChecked();
+    expect(screen.queryByText(/¿Lo alquilas por horas\?/)).not.toBeInTheDocument();
+  });
+});
+
 describe("the advice about resting between appointments", () => {
   const business = (rest: number) => ({ status: 200, body: { ...PANEL_BUSINESS, settings: { buffer_minutes: rest } } });
 
