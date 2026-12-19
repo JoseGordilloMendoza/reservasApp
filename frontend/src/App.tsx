@@ -12,6 +12,9 @@ import { LoginPage } from "./pages/panel/LoginPage";
 
 // Each of these is downloaded when its screen is first opened, not with the home page.
 const MyBookingsPage = lazy(() => import("./pages/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })));
+const SeriesPage = lazy(() => import("./pages/panel/SeriesPage").then((m) => ({ default: m.SeriesPage })));
+const NewSeriesPage = lazy(() => import("./pages/panel/NewSeriesPage").then((m) => ({ default: m.NewSeriesPage })));
+const SeriesDetailPage = lazy(() => import("./pages/panel/SeriesDetailPage").then((m) => ({ default: m.SeriesDetailPage })));
 const NoticesPage = lazy(() => import("./pages/panel/NoticesPage").then((m) => ({ default: m.NoticesPage })));
 const AgendaPage = lazy(() => import("./pages/panel/AgendaPage").then((m) => ({ default: m.AgendaPage })));
 const BlocksPage = lazy(() => import("./pages/panel/BlocksPage").then((m) => ({ default: m.BlocksPage })));
@@ -97,6 +100,9 @@ export function App() {
         <Route path="reservas/:id" element={<BookingDetailPage />} />
         <Route path="clientes" element={<CustomersPage />} />
         <Route path="clientes/:id" element={<CustomerDetailPage />} />
+        <Route path="fijos" element={<SeriesPage />} />
+        <Route path="fijos/nuevo" element={<NewSeriesPage />} />
+        <Route path="fijos/:id" element={<SeriesDetailPage />} />
         <Route path="bloqueos" element={<BlocksPage />} />
         <Route path="ajustes" element={<SettingsPage />} />
         <Route path="ajustes/negocio" element={<BusinessSettingsPage />} />

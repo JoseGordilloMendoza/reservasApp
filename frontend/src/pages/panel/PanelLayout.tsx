@@ -1,5 +1,5 @@
 import { ThemeButton } from "../../components/ThemeButton";
-import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, SignOut, Star, Users } from "@phosphor-icons/react";
+import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, Repeat, SignOut, Star, Users } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
@@ -26,13 +26,14 @@ interface Item {
   covers?: string[];
 }
 
-const MORE_SECTIONS = ["/panel/clientes", "/panel/resenas", "/panel/bloqueos", "/panel/ajustes"];
+const MORE_SECTIONS = ["/panel/clientes", "/panel/fijos", "/panel/resenas", "/panel/bloqueos", "/panel/ajustes"];
 
 const ITEMS: Item[] = [
   { to: "/panel", label: "Inicio", icon: House, end: true },
   { to: "/panel/reservas/nueva", label: "Anotar", icon: Plus, highlight: true },
   { to: "/panel/reservas", label: "Reservas", icon: ListChecks, end: true, covers: ["/panel/reservas/agenda"] },
   { to: "/panel/clientes", label: "Clientes", icon: Users, only: "desktop" },
+  { to: "/panel/fijos", label: "Clientes fijos", icon: Repeat, only: "desktop" },
   { to: "/panel/resenas", label: "Reseñas", icon: Star, only: "desktop" },
   { to: "/panel/bloqueos", label: "Bloqueos", icon: CalendarX, only: "desktop" },
   { to: "/panel/ajustes", label: "Ajustes", icon: Gear, only: "desktop" },

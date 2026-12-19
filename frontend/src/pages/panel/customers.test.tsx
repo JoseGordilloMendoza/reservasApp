@@ -162,7 +162,7 @@ describe("the more menu", () => {
 
     // The tab bar and the sidebar are the same element here; the menu itself lives in <main>.
     const menu = within(await screen.findByRole("main"));
-    expect(menu.getByRole("link", { name: /Clientes/ })).toHaveAttribute("href", "/panel/clientes");
+    expect(menu.getByRole("link", { name: /^Clientes Quién/ })).toHaveAttribute("href", "/panel/clientes");
     expect(menu.getByRole("link", { name: /Bloqueos/ })).toHaveAttribute("href", "/panel/bloqueos");
     expect(menu.getByRole("link", { name: /Ajustes/ })).toHaveAttribute("href", "/panel/ajustes");
   });

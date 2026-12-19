@@ -2,6 +2,12 @@ import { ApiError, request } from "./http";
 import type { PushBody } from "./push";
 import type {
   BookingAction,
+  NewSeries,
+  PaymentMethod,
+  Series,
+  SeriesDate,
+  SeriesDetail,
+  SeriesPlan,
   PanelReview,
   BookingFilters,
   BookingRecordChanges,
@@ -191,6 +197,27 @@ export const panelApi = {
 
   removeServiceImage: (id: number) =>
     authed<PanelService>(`/panel/services/${id}/image/`, { method: "DELETE" }),
+
+  // Regular customers (D141).
+  series: () => authed<Series[]>("/panel/series/"),
+
+  seriesDetail: (id: string) => authed<SeriesDetail>(`/panel/series/${id}/`),
+
+  planSeries: (plan: SeriesPlan) => authed<SeriesDate[]>("/panel/series/plan/", { method: "POST", body: JSON.stringify(plan) }),
+
+  createSeries: (series: NewSeries) => authed<SeriesDetail>("/panel/series/", { method: "POST", body: JSON.stringify(series) }),
+
+  extendSeries: (id: string, body: { ends_on: string; skip: string[] }) =>
+    authed<SeriesDetail>(`/panel/series/${id}/extend/`, { method: "POST", body: JSON.stringify(body) }),
+
+  endSeries: (id: string, fromDate: string) =>
+    authed<{ cancelled: number }>(`/panel/series/${id}/cancel/`, { method: "POST", body: JSON.stringify({ from_date: fromDate }) }),
+
+  stopRenewing: (id: string) =>
+    authed<SeriesDetail>(`/panel/series/${id}/`, { method: "PATCH", body: JSON.stringify({ renewal_off: true }) }),
+
+  paySeriesMonth: (id: string, payment: { month: string; amount: string; method: PaymentMethod | ""; settled: boolean }) =>
+    authed<SeriesDetail>(`/panel/series/${id}/payments/`, { method: "PUT", body: JSON.stringify(payment) }),
 
   /** Notices on this device about every booking of the person's businesses (D139). */
   savePush: (body: PushBody) => authed<null>("/panel/push/", { method: "PUT", body: JSON.stringify(body) }),

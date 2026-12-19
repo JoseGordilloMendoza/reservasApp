@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { buttonClass } from "../../components/Button";
 import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
 import { ConfirmedNotice } from "../../components/panel/ConfirmedNotice";
+import { SeriesEnding } from "../../components/panel/SeriesEnding";
 import { PushCard } from "../../components/panel/PushCard";
 import { OpenNowSwitch } from "../../components/panel/OpenNowSwitch";
 import { VerifyBooking } from "../../components/panel/VerifyBooking";
@@ -61,6 +62,7 @@ export function PanelHome() {
       </div>
 
       <PushCard />
+      <SeriesEnding />
 
       <section aria-labelledby="por-confirmar" className="half grid gap-4">
         <Heading id="por-confirmar" count={pending.data?.count}>

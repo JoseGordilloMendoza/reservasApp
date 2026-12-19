@@ -59,9 +59,11 @@ export function PaymentCard({ booking, timeZone }: Props) {
       <div className="grid gap-3 border-t border-dashed border-edge pt-5">
         <p className="flex items-center gap-2 font-semibold">
           <HandCoins aria-hidden="true" />
-          {paymentLine(booking)}
+          {booking.paid_by_month ? "Se paga por mes, con todas sus fechas" : paymentLine(booking)}
         </p>
 
+        {!booking.paid_by_month && (
+        <>
         <fieldset className="grid gap-2">
           <legend className="font-display text-base font-bold">¿Cómo pagó?</legend>
           <div className="flex flex-wrap gap-2">
@@ -128,6 +130,8 @@ export function PaymentCard({ booking, timeZone }: Props) {
           >
             Quitar el pago
           </Button>
+        )}
+        </>
         )}
       </div>
 

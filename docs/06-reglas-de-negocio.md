@@ -198,6 +198,9 @@ Por validar con los negocios piloto: los valores por defecto y la regla de hueco
 - **RN-111.** Una reserva manual del negocio en un servicio por tiempo elige su inicio y su fin, y como las demás manuales (RN-09) no respeta mínimo, máximo, bloques ni huecos. El precio se calcula igual que en RN-107.
 - **RN-112.** **Cada cuánto empieza un horario** en un servicio por cita. Por defecto es **automático**: lo que dura el servicio más el descanso, hasta un máximo de una hora. Así un corte de 30 min sale a las 8:00, 8:30 y 9:00, sin huecos; una sesión de 50 min con 10 de descanso, cada hora; y uno de 90 min, también cada hora. El negocio puede fijar otro valor, por ejemplo 60 para empezar siempre a la hora en punto.
 - **RN-113.** **Recordatorio.** Una reserva pendiente que nadie respondió se recuerda al negocio **una sola vez**, cuando queda la mitad de su plazo o 30 minutos, lo que sea menos. Con un plazo de menos de 10 minutos no hay recordatorio.
+- **RN-114.** Un **cliente fijo** tiene los mismos días de la semana y la misma hora entre dos fechas. Lo crea el negocio; todas sus fechas nacen confirmadas. Una fecha ocupada o bloqueada se salta solo si el dueño la vio; si se ocupó mientras tanto, no se guarda nada.
+- **RN-115.** Si paga **por fecha**, debe lo de las fechas que ya pasaron y no están pagadas; las futuras no aparecen en "Con saldo". Si paga **por mes**, debe los meses ya empezados con al menos una fecha, hasta que se paguen o el dueño los cierre por menos.
+- **RN-116.** Terminar un horario fijo cancela sus fechas desde el día elegido y conserva lo anterior. Renovarlo sigue con los mismos días, hora y precio.
 
 ## Pendiente de decidir
 

@@ -1,5 +1,5 @@
 import { paymentText } from "../../lib/paymentMethods";
-import { ArrowLeft, Check, X } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Repeat, X } from "@phosphor-icons/react";
 import { Link, useParams } from "react-router-dom";
 
 import { Button } from "../../components/Button";
@@ -198,6 +198,16 @@ export function BookingDetailPage() {
           </p>
         ) : (
           attendanceIsDue(booking) && <p className="font-semibold text-danger">Todavía no avisa que va</p>
+        )}
+
+        {booking.series && (
+          <Link
+            to={`/panel/fijos/${booking.series}`}
+            className="inline-flex min-h-[44px] w-fit items-center gap-2 font-semibold underline underline-offset-4"
+          >
+            <Repeat aria-hidden="true" />
+            Es de un cliente fijo: ver sus fechas{booking.paid_by_month ? " y sus pagos" : ""}
+          </Link>
         )}
 
         <ContactLinks phone={booking.customer.phone} message={greeting(booking, business.data.name, timeZone)} />

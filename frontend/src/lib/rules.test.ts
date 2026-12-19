@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { RULES, describeMinutes, describeValue, ruleError } from "./rules";
+import { RULES, RULE_GROUPS, describeMinutes, describeValue, groupSummary, optionText, ruleError } from "./rules";
 
 const rule = (key: string) => RULES.find((item) => item.key === key)!;
 
@@ -60,5 +60,21 @@ describe("how often a time starts", () => {
     expect(describeValue(interval, "0")).toMatch(/Automático/);
     expect(ruleError(interval, "3")).toBe("Debe ser 0 (automático) o al menos 5.");
     expect(ruleError(rule("pending_hold_minutes"), "0")).toBe("Debe ser al menos 5.");
+  });
+});
+
+describe("the rules by subject", () => {
+  const texts = Object.fromEntries(RULES.map((each) => [each.key, String(each.options[1])]));
+
+  it("has every rule in one group, with options inside its limits", () => {
+    expect(RULE_GROUPS.flatMap((group) => group.keys).sort()).toEqual(RULES.map((each) => each.key).sort());
+    for (const each of RULES) for (const value of each.options) expect(ruleError(each, String(value))).toBeNull();
+  });
+
+  it("says in one line how the business works now", () => {
+    expect(groupSummary("cancel", { ...texts, cancellation_notice_minutes: "720" }, "manual")).toBe("El cliente puede cancelar hasta 12 h antes");
+    expect(groupSummary("confirm", texts, "automatic")).toBe("Todas se confirman solas");
+    expect(groupSummary("times", { ...texts, buffer_minutes: "0", booking_horizon_days: "30" }, "manual")).toBe("Sin descanso entre reservas; se reserva hasta 30 días adelante");
+    expect(optionText(rule("buffer_minutes"), 0)).toBe("Sin descanso");
   });
 });
