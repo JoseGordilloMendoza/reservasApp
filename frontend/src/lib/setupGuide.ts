@@ -16,8 +16,8 @@ export const EXAMPLES: Record<BusinessKind, KindExamples> = {
     space: "cada cancha",
     spaces: ["Cancha 1", "Cancha 2"],
     services: [
-      { name: "Alquiler 1 hora", minutes: 60, price: 60, includes: ["Pelota", "Chalecos", "Luces de noche"] },
-      { name: "Alquiler 90 minutos", minutes: 90, price: 85 },
+      { name: "Alquiler por hora", minutes: 60, price: 60, includes: ["Pelota", "Chalecos", "Luces de noche"] },
+      { name: "Clase de fútbol", minutes: 60, price: 40 },
     ],
   },
   psychologist: {

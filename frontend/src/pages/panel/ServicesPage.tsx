@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ImageSquare, PencilSimple, Plus, SquaresFour, WarningCircle } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -7,9 +7,11 @@ import { Button, buttonClass } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { Field } from "../../components/Field";
 import { Picture } from "../../components/Picture";
+import { RentalPrices } from "../../components/RentalPrices";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { TextAreaField } from "../../components/TextAreaField";
+import { RateEditor } from "../../components/panel/RateEditor";
 import { SetupGuide } from "../../components/panel/SetupGuide";
 import { formatDuration, formatPrice } from "../../lib/format";
 import { ApiError } from "../../lib/http";
@@ -24,7 +26,18 @@ import {
   useUpdateService,
   useUploadServiceImage,
 } from "../../lib/panelQueries";
-import { MAX_INCLUDES, includesOf, priceText, serviceInput, validateService } from "../../lib/services";
+import { isRental } from "../../lib/rental";
+import type { ServiceKind } from "../../lib/types";
+import {
+  MAX_INCLUDES,
+  fitToBlocks,
+  includesOf,
+  lengthsFor,
+  priceText,
+  rateValues,
+  serviceInput,
+  validateService,
+} from "../../lib/services";
 import type { ServiceErrors, ServiceValues } from "../../lib/services";
 import { examplesFor } from "../../lib/setupGuide";
 import type { KindExamples } from "../../lib/setupGuide";
@@ -32,6 +45,7 @@ import type { KindExamples } from "../../lib/setupGuide";
 const FIELD_OF_SERVER: Record<string, keyof ServiceValues> = {
   name: "name",
   duration_minutes: "duration",
+  max_duration_minutes: "longest",
   reference_price: "price",
   resource_id: "resource",
   description: "description",
@@ -48,7 +62,8 @@ function Problem({ message }: { message: string }) {
 }
 
 /** What the customer will see, as the owner types: the same order and words as the booking page. */
-function Preview({ values }: { values: ServiceValues }) {
+function Preview({ values, space }: { values: ServiceValues; space: string }) {
+  const byTime = values.kind === "rental";
   const price = formatPrice(values.price.trim() ? Number(values.price.replace(",", ".")).toFixed(2) : null);
   const minutes = Number(values.duration);
   const items = includesOf(values.includes);
@@ -57,10 +72,23 @@ function Preview({ values }: { values: ServiceValues }) {
       <p className="text-xs font-bold uppercase tracking-wide text-muted">Así lo verá tu cliente</p>
       <div className="flex items-start justify-between gap-3">
         <span className="grid">
-          <span className="font-display text-lg font-bold leading-tight">{values.name.trim() || "Nombre del servicio"}</span>
-          <span className="text-sm text-muted">{Number.isFinite(minutes) && minutes > 0 ? formatDuration(minutes) : "Duración"}</span>
+          <span className="font-display text-lg font-bold leading-tight">
+            {(byTime && space) || values.name.trim() || "Nombre del servicio"}
+          </span>
+          <span className="text-sm text-muted">
+            {byTime
+              ? `De ${formatDuration(minutes)} a ${formatDuration(Number(values.longest))}, lo que tu cliente elija`
+              : Number.isFinite(minutes) && minutes > 0
+                ? formatDuration(minutes)
+                : "Duración"}
+          </span>
         </span>
-        {price && <span className="font-mono font-bold">{price}</span>}
+        {price && (
+          <span className="shrink-0 font-mono font-bold">
+            {price}
+            {byTime && <span className="font-sans text-sm font-semibold"> la hora</span>}
+          </span>
+        )}
       </div>
       {values.description.trim() && <p className="text-sm">{values.description.trim()}</p>}
       {items.length > 0 && (
@@ -160,11 +188,15 @@ function ServiceImageControl({ service }: { service: PanelService }) {
   );
 }
 
+const KINDS: { id: ServiceKind; label: string; hint: string }[] = [
+  { id: "fixed", label: "Por cita", hint: "Duración y precio fijos, como una sesión o un corte." },
+  { id: "rental", label: "Por tiempo", hint: "El cliente elige cuánto tiempo, como una cancha o una sala." },
+];
+
 interface FormProps {
   initial: ServiceValues;
   /** Present when editing: the space is shown but cannot be changed. */
   space?: string;
-  isBlocksMode?: boolean;
   examples: KindExamples;
   submitLabel: string;
   busyLabel: string;
@@ -174,8 +206,9 @@ interface FormProps {
   onCancel: () => void;
 }
 
-function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
+function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, onSubmit, onCancel }: FormProps) {
   const resources = useResources();
+  const kindId = useId();
   const creating = space === undefined;
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ServiceErrors>({});
@@ -185,13 +218,27 @@ function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLab
   const active = (resources.data?.results ?? []).filter((resource) => resource.is_active);
   // With a single space there is nothing to choose, however late the spaces arrive.
   const resource = values.resource || (creating && active.length === 1 ? String(active[0]!.id) : "");
+  const byTime = values.kind === "rental";
+  const spaceName = space ?? active.find((each) => String(each.id) === resource)?.name ?? "";
+  const block = Number(values.block);
   const example = examples.services.find((each) => each.includes) ?? examples.services[0]!;
+
+  function chooseKind(kind: ServiceKind) {
+    if (kind === values.kind) return;
+    setErrors({});
+    setValues((current) => {
+      // "S/ 90 for an hour and a half" is not "S/ 90 an hour": a saved price is asked again when its meaning changes.
+      const price = creating ? current.price : kind === initial.kind ? initial.price : "";
+      const next = { ...current, kind, price };
+      return kind === "rental" ? fitToBlocks(next) : next;
+    });
+  }
 
   function fail(error: Error) {
     if (error instanceof ApiError && error.code === "invalid") {
       const fromServer: ServiceErrors = {};
       for (const [field, message] of Object.entries(error.fields)) {
-        const key = FIELD_OF_SERVER[field];
+        const key = field.startsWith("rates") ? "rates" : FIELD_OF_SERVER[field];
         if (key) fromServer[key] = message;
       }
       setErrors(fromServer);
@@ -232,36 +279,121 @@ function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLab
           Espacio: <span className="font-semibold text-text">{space}</span>
         </p>
       )}
+      <div className="grid gap-2">
+        <p id={kindId} className="font-display text-base font-bold">
+          ¿Cómo se reserva?
+        </p>
+        <div role="radiogroup" aria-labelledby={kindId} className="grid gap-3 sm:grid-cols-2">
+          {KINDS.map(({ id, label, hint }) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={values.kind === id}
+              onClick={() => chooseKind(id)}
+              className={
+                "press grid content-start gap-1 rounded-box border border-edge px-4 py-3 text-left " +
+                (values.kind === id ? "bg-accent text-on-accent shadow-card" : "bg-surface text-text shadow-card-sm")
+              }
+            >
+              <span className="font-display text-lg font-bold leading-tight">{label}</span>
+              <span className="text-sm">{hint}</span>
+            </button>
+          ))}
+        </div>
+        {!creating && values.kind !== initial.kind && (
+          <p role="status" className="text-sm font-semibold">
+            {byTime ? "Ahora el precio es por hora: escríbelo otra vez." : "Ahora el precio es por la cita completa: escríbelo otra vez."}
+          </p>
+        )}
+      </div>
       <Field
         label="Nombre"
         autoComplete="off"
-        placeholder={examples.services[0]!.name}
-        hint="Como lo diría tu cliente."
+        placeholder={byTime ? "Alquiler" : examples.services[0]!.name}
+        hint={byTime ? "Tu cliente verá sobre todo el nombre del espacio." : "Como lo diría tu cliente."}
         value={values.name}
         error={errors.name}
         onChange={(event) => set({ name: event.target.value })}
       />
-      <div className="grid grid-cols-2 gap-4">
-        <Field
-          label={isBlocksMode ? "Duración base (min)" : "Duración (minutos)"}
-          inputMode="numeric"
-          autoComplete="off"
-          hint={isBlocksMode ? "Mínimo por bloque (el cliente elige cuántos)." : "El tiempo que ocupa el espacio."}
-          value={values.duration}
-          error={errors.duration}
-          onChange={(event) => set({ duration: event.target.value })}
-        />
-        <Field
-          label={isBlocksMode ? "Precio por hora (S/)" : "Precio (S/)"}
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="Opcional"
-          hint={isBlocksMode ? "Referencia por hora; el total suma los bloques." : "Una referencia; el pago lo acuerdas tú."}
-          value={values.price}
-          error={errors.price}
-          onChange={(event) => set({ price: event.target.value })}
-        />
-      </div>
+      {byTime ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SelectField
+              label="Bloques de"
+              value={values.block}
+              hint="Cómo se divide el día."
+              onChange={(event) =>
+                setValues((current) => fitToBlocks({ ...current, block: event.target.value === "60" ? "60" : "30" }))
+              }
+            >
+              <option value="30">30 min</option>
+              <option value="60">60 min</option>
+            </SelectField>
+            <SelectField
+              label="Mínimo"
+              value={values.duration}
+              error={errors.duration}
+              hint="Lo más corto que aceptas."
+              onChange={(event) => setValues((current) => fitToBlocks({ ...current, duration: event.target.value }))}
+            >
+              {lengthsFor(block, 240, values.duration).map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {formatDuration(minutes)}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              label="Máximo"
+              value={values.longest}
+              error={errors.longest}
+              hint="Lo más largo en una reserva."
+              onChange={(event) => set({ longest: event.target.value })}
+            >
+              {lengthsFor(block, 720, values.longest)
+                .filter((minutes) => minutes >= Number(values.duration))
+                .map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {formatDuration(minutes)}
+                  </option>
+                ))}
+            </SelectField>
+          </div>
+          <Field
+            label="Precio por hora (S/)"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Opcional"
+            hint="El total se calcula solo, según el tiempo. El pago lo acuerdas tú."
+            value={values.price}
+            error={errors.price}
+            onChange={(event) => set({ price: event.target.value })}
+          />
+          <RateEditor rates={values.rates} error={errors.rates} onChange={(rates) => set({ rates })} />
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <Field
+            label="Duración (minutos)"
+            inputMode="numeric"
+            autoComplete="off"
+            hint="El tiempo que ocupa el espacio."
+            value={values.duration}
+            error={errors.duration}
+            onChange={(event) => set({ duration: event.target.value })}
+          />
+          <Field
+            label="Precio (S/)"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Opcional"
+            hint="Una referencia; el pago lo acuerdas tú."
+            value={values.price}
+            error={errors.price}
+            onChange={(event) => set({ price: event.target.value })}
+          />
+        </div>
+      )}
       <TextAreaField
         label="Descripción (opcional)"
         rows={2}
@@ -281,7 +413,7 @@ function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLab
         error={errors.includes}
         onChange={(event) => set({ includes: event.target.value })}
       />
-      <Preview values={values} />
+      <Preview values={values} space={spaceName} />
       {formError && <Problem message={formError} />}
       <div className="grid grid-cols-2 gap-3">
         <Button type="submit" disabled={busy}>
@@ -295,11 +427,12 @@ function ServiceForm({ initial, space, isBlocksMode = false, examples, submitLab
   );
 }
 
-function ServiceRow({ service, examples, isBlocksMode }: { service: PanelService; examples: KindExamples; isBlocksMode: boolean }) {
+function ServiceRow({ service, examples }: { service: PanelService; examples: KindExamples }) {
   const update = useUpdateService();
   const remove = useDeleteService();
   const [editing, setEditing] = useState(false);
   const price = formatPrice(service.reference_price);
+  const byTime = isRental(service);
   const items = includesOf(service.includes ?? "");
 
   return (
@@ -309,9 +442,11 @@ function ServiceRow({ service, examples, isBlocksMode }: { service: PanelService
           <p className="break-words font-display text-2xl font-bold leading-tight">{service.name}</p>
           <p className="mt-1 text-sm text-muted">
             {service.resource.name}
-            {!isBlocksMode && ` · ${formatDuration(service.duration_minutes)}`}
-            {price ? ` · ${price}${isBlocksMode ? "/h" : ""}` : ""}
+            {byTime
+              ? ` · Por tiempo, de ${formatDuration(service.duration_minutes)} a ${formatDuration(service.max_duration_minutes ?? service.duration_minutes)}`
+              : ` · ${formatDuration(service.duration_minutes)}${price ? ` · ${price}` : ""}`}
           </p>
+          {byTime && <RentalPrices service={service} className="mt-1" />}
           {service.description && <p className="mt-2 text-sm">{service.description}</p>}
           {items.length > 0 && <p className="mt-1 text-sm text-muted">Incluye: {items.join(", ")}.</p>}
         </div>
@@ -330,13 +465,16 @@ function ServiceRow({ service, examples, isBlocksMode }: { service: PanelService
             initial={{
               resource: String(service.resource.id),
               name: service.name,
+              kind: service.kind ?? "fixed",
               duration: String(service.duration_minutes),
+              longest: String(service.max_duration_minutes ?? ""),
+              block: service.block_minutes === 60 ? "60" : "30",
+              rates: rateValues(service.rates),
               price: priceText(service.reference_price),
               description: service.description ?? "",
               includes: service.includes ?? "",
             }}
             space={service.resource.name}
-            isBlocksMode={isBlocksMode}
             examples={examples}
             submitLabel="Guardar"
             busyLabel="Guardando"
@@ -394,13 +532,13 @@ function ServiceRow({ service, examples, isBlocksMode }: { service: PanelService
 
 function NewService({
   suggestedDuration,
-  isBlocksMode,
+  suggestedKind,
   examples,
   space,
   onClose,
 }: {
   suggestedDuration: number | undefined;
-  isBlocksMode: boolean;
+  suggestedKind: ServiceKind;
   examples: KindExamples;
   /** The space it was asked for from the spaces page, already chosen. */
   space: string;
@@ -435,8 +573,18 @@ function NewService({
         Nuevo servicio
       </h2>
       <ServiceForm
-        initial={{ resource: space, name: "", duration: String(suggestedDuration ?? 60), price: "", description: "", includes: "" }}
-        isBlocksMode={isBlocksMode}
+        initial={{
+          resource: space,
+          name: "",
+          kind: suggestedKind,
+          duration: String(suggestedDuration ?? 60),
+          longest: "180",
+          block: "30",
+          rates: [],
+          price: "",
+          description: "",
+          includes: "",
+        }}
         examples={examples}
         submitLabel="Agregar"
         busyLabel="Agregando"
@@ -453,12 +601,10 @@ function SpaceGroup({
   space,
   services,
   examples,
-  isBlocksMode,
 }: {
   space: PanelResource | null;
   services: PanelService[];
   examples: KindExamples;
-  isBlocksMode: boolean;
 }) {
   const name = space?.name ?? services[0]?.resource.name ?? "";
   return (
@@ -470,7 +616,7 @@ function SpaceGroup({
       </h2>
       <ul className="grid items-start gap-4 xl:grid-cols-2">
         {services.map((service) => (
-          <ServiceRow key={service.id} service={service} examples={examples} isBlocksMode={isBlocksMode || service.kind === "rental"} />
+          <ServiceRow key={service.id} service={service} examples={examples} />
         ))}
       </ul>
     </section>
@@ -483,7 +629,6 @@ export function ServicesPage() {
   const resources = useResources();
   const [params, setParams] = useSearchParams();
   const examples = examplesFor(business.data?.business_type);
-  const isBlocksMode = business.data?.settings?.booking_mode === "blocks";
   const spaces = resources.data?.results ?? [];
   const noSpaces = resources.isSuccess && spaces.filter((space) => space.is_active).length === 0;
 
@@ -522,12 +667,8 @@ export function ServicesPage() {
       ) : (
         <NewService
           key={params.get("espacio") ?? ""}
-          suggestedDuration={
-            isBlocksMode
-              ? Number(business.data?.settings?.default_block_minutes ?? 30)
-              : business.data?.suggested_service_duration_minutes
-          }
-          isBlocksMode={isBlocksMode}
+          suggestedDuration={business.data?.suggested_service_duration_minutes}
+          suggestedKind={business.data?.suggested_service_kind ?? "fixed"}
           examples={examples}
           space={params.get("espacio") ?? ""}
           onClose={() => {
@@ -565,7 +706,6 @@ export function ServicesPage() {
             space={spaces.find((space) => space.id === id) ?? null}
             services={all.filter((service) => service.resource.id === id)}
             examples={examples}
-            isBlocksMode={isBlocksMode}
           />
         ))}
     </div>
