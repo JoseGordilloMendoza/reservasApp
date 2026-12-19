@@ -236,6 +236,21 @@ describe("the booking rules", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Cambios guardados");
   });
 
+  it("takes a usual value with one touch", async () => {
+    const api = open({}, { "PATCH /panel/business/": { status: 200, body: business({ buffer_minutes: 10 }) } });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    const usual = within(await screen.findByRole("group", { name: "Valores usuales de descanso entre reservas", hidden: true }));
+    await user.click(usual.getByRole("button", { name: "10 min", hidden: true }));
+    expect(screen.getByLabelText("Descanso entre reservas")).toHaveValue("10");
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => {
+      expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({ settings: { buffer_minutes: 10 } });
+    });
+  });
+
   it("switches to automatic confirmation", async () => {
     const api = open({}, { "PATCH /panel/business/": { status: 200, body: business({ confirmation_mode: "automatic" }) } });
     const user = userEvent.setup();
