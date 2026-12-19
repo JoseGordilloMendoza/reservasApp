@@ -195,6 +195,7 @@ class CreateBookingView(PublicAPIView):
                 service=service,
                 starts_at=data["starts_at"],
                 ends_at=data.get("ends_at"),
+                customer_note=data["note"],
                 customer_name=data["customer"]["name"],
                 customer_phone=data["customer"]["phone"],
                 customer_email=data["customer"]["email"],

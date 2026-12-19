@@ -268,6 +268,17 @@ class CreateBookingSerializer(serializers.Serializer):
         ),
     )
 
+    note = serializers.CharField(
+        max_length=300,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Anything the business should know (D144). Only the business and the customer see it.",
+    )
+
+    def validate_note(self, value):
+        return " ".join(value.split())
+
     def validate_accepted_terms(self, value):
         if not value:
             raise serializers.ValidationError("Debes aceptar los términos para reservar.")
@@ -314,6 +325,7 @@ class BookingPublicSerializer(serializers.ModelSerializer):
         source="price_snapshot", max_digits=8, decimal_places=2, allow_null=True
     )
     duration_minutes = serializers.IntegerField(source="duration_snapshot")
+    note = serializers.CharField(source="customer_note", help_text="What the customer told the business when booking.")
     can_cancel = serializers.SerializerMethodField()
     cancel_deadline = serializers.SerializerMethodField()
     attendance_confirmed = serializers.SerializerMethodField(help_text="Whether the customer already said they are coming.")
@@ -344,6 +356,7 @@ class BookingPublicSerializer(serializers.ModelSerializer):
             "customer_name",
             "price",
             "duration_minutes",
+            "note",
             "can_cancel",
             "cancel_deadline",
             "attendance_confirmed",

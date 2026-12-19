@@ -738,6 +738,39 @@ class BlockDetailView(PanelAPIView):
         return Response(status=204)
 
 
+class MoveBookingView(PanelAPIView):
+    @extend_schema(
+        summary="Move a booking to another time, length or space",
+        description=(
+            "Pending or confirmed bookings. May fall outside opening hours, but never over another booking or a "
+            "block. The customer is told. The price is worked out again when it is rented by the hour or the "
+            "service changes, unless `keep_price`."
+        ),
+        request=s.MoveBookingSerializer,
+        responses={
+            200: s.PanelBookingDetailSerializer,
+            400: s.ErrorSerializer,
+            404: OpenApiResponse(description="No such booking or service in this business."),
+            409: s.ErrorSerializer,
+        },
+    )
+    def post(self, request, pk):
+        booking = get_object_or_404(bookings_of(request.business), pk=pk)
+        body = s.MoveBookingSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        if "service" in data:
+            data["service"] = get_object_or_404(
+                Service.objects.prefetch_related("rates"), pk=data["service"], business=request.business
+            )
+        try:
+            services.move_booking(booking, **data)
+        except services.BookingError as error:
+            return error_response(error)
+        booking = get_object_or_404(bookings_of(request.business), pk=pk)
+        return Response(s.PanelBookingDetailSerializer(booking).data)
+
+
 class BookingActionView(PanelAPIView):
     """Applies one status change to a booking of the acting business."""
 

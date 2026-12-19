@@ -147,6 +147,18 @@ def customer_rejected(booking):
     )
 
 
+def customer_moved(booking):
+    business = booking.business
+    return (
+        f"{business.name} cambió tu reserva",
+        _customer_mail(
+            booking,
+            f"{business.name} cambió tu reserva. Ahora es así:",
+            closing="Si no te queda bien, escríbeles para coordinar otra hora.",
+        ),
+    )
+
+
 def customer_cancelled_by_business(booking):
     business = booking.business
     return (
@@ -192,6 +204,7 @@ def business_new_booking(booking):
         [
             f"Llegó una reserva nueva en {business.name}.",
             f"{_details(booking)}\n{contact}",
+            *([f"Te dejó un mensaje: {booking.customer_note}"] if booking.customer_note else []),
             status,
             f"Ábrela en el panel:\n{panel_url(booking)}",
         ]

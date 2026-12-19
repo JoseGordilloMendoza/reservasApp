@@ -95,6 +95,8 @@ class Booking(models.Model):
     # When the customer said they are coming, from their ticket, in the day before the booking.
     customer_confirmed_at = models.DateTimeField(null=True, blank=True)
     internal_note = models.CharField(max_length=500, blank=True)
+    # What the customer wanted the business to know when booking (D144). Only the two of them see it.
+    customer_note = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
@@ -196,6 +198,8 @@ class BookingEvent(models.Model):
     from_status = models.CharField(max_length=20, blank=True)
     to_status = models.CharField(max_length=20, choices=BookingStatus.choices)
     actor = models.CharField(max_length=20, choices=Actor.choices)
+    # When the business moved it (D144): the time it had before. The status is the same on both sides then.
+    moved_from = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

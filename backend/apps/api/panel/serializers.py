@@ -260,7 +260,7 @@ class PanelCustomerSerializer(serializers.ModelSerializer):
 class BookingEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = BookingEvent
-        fields = ["from_status", "to_status", "actor", "created_at"]
+        fields = ["from_status", "to_status", "actor", "moved_from", "created_at"]
 
 
 class TrustSerializer(serializers.Serializer):
@@ -301,6 +301,7 @@ class PanelBookingSerializer(serializers.ModelSerializer):
             "arrived_at",
             "customer_confirmed_at",
             "internal_note",
+            "customer_note",
             "starts_at",
             "ends_at",
             "expires_at",
@@ -403,6 +404,17 @@ class PanelBookingCreateSerializer(serializers.Serializer):
         help_text="By time only: any end after the start (RN-111). Without it, the shortest booking.",
     )
     customer = CustomerInputSerializer()
+
+
+class MoveBookingSerializer(serializers.Serializer):
+    """The new time of a booking (D144)."""
+
+    starts_at = serializers.DateTimeField()
+    ends_at = serializers.DateTimeField(required=False, help_text="Without it, it lasts the same.")
+    service = serializers.IntegerField(required=False, help_text="Another service of the business, maybe in another space.")
+    keep_price = serializers.BooleanField(
+        required=False, default=False, help_text="Do not work out the price again for the new time or service."
+    )
 
 
 class PanelBookingCreatedSerializer(PanelBookingDetailSerializer):
