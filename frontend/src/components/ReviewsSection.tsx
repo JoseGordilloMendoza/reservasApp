@@ -13,7 +13,7 @@ export function RatingPill({ business }: { business: PublicBusiness }) {
   return (
     <a
       href="#resenas"
-      className="inline-flex min-h-[36px] items-center gap-1.5 text-sm text-text underline-offset-4 hover:underline"
+      className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-text underline-offset-4 hover:underline"
     >
       <Star aria-hidden="true" weight="fill" />
       <span className="font-bold">{formatAverage(summary.average)}</span>

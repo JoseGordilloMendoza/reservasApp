@@ -59,7 +59,7 @@ export function ChangePasswordPage() {
   return (
     <div className="mx-auto grid min-h-dvh max-w-[28rem] content-center gap-6 px-4 py-10">
       {!forced && (
-        <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+        <Link to="/panel/ajustes" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
           <ArrowLeft aria-hidden="true" />
           Ajustes
         </Link>

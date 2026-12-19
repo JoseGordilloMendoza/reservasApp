@@ -61,7 +61,7 @@ function ServiceChoice({
                 {isRental(service) ? "Por tiempo" : formatDuration(service.duration_minutes)}
               </span>
             </span>
-            <span className="text-right font-mono font-bold">
+            <span className="shrink-0 whitespace-nowrap text-right font-mono font-bold">
               {price}
               {price && isRental(service) && <span className="block font-sans text-sm font-semibold">la hora</span>}
             </span>
@@ -277,7 +277,7 @@ function NewBookingForm() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <Link to="/panel" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+      <Link to="/panel" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Inicio
       </Link>
@@ -302,7 +302,7 @@ function NewBookingForm() {
 
           <section aria-labelledby="cuando" className="grid gap-4">
             <h2 id="cuando" className="font-display text-2xl font-bold">¿Cuándo?</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
               <Field
                 label="Día"
                 type="date"

@@ -75,7 +75,7 @@ function NewBlockForm({
 
       <CheckField label="Todo el día" checked={form.allDay} onChange={(event) => set({ allDay: event.target.checked })} />
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
         <Field label="Desde el día" type="date" value={form.fromDate} onChange={(event) => set({ fromDate: event.target.value })} />
         {!form.allDay && (
           <Field label="Hora de inicio" type="time" step={300} value={form.fromTime} onChange={(event) => set({ fromTime: event.target.value })} />

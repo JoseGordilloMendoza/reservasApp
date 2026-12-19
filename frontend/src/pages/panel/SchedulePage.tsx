@@ -217,7 +217,7 @@ function ScheduleScreen({ id }: { id: number }) {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <Link to="/panel/ajustes/espacios" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+      <Link to="/panel/ajustes/espacios" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Espacios
       </Link>

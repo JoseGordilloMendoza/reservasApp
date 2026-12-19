@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 /** The mark and the name of the platform, which also lead home. */
 function Logotype() {
   return (
-    <Link to="/" aria-label={BRAND} className="inline-flex">
+    <Link to="/" aria-label={BRAND} className="inline-flex min-h-[44px] items-center">
       <Logo />
     </Link>
   );
@@ -26,14 +26,15 @@ function AccountLink() {
     return (
       <Link to="/entrar" className={chip}>
         <UserCircle aria-hidden="true" />
-        Entrar
+        {/* On the narrowest phones the icon alone, or the header would not fit. */}
+        <span className="max-[380px]:sr-only">Entrar</span>
       </Link>
     );
   }
   return (
     <Link to="/mi-cuenta" className={chip} aria-label={`Mi cuenta, ${account.name || account.email}`}>
       <UserCircle aria-hidden="true" weight="fill" />
-      <span className="max-w-[7rem] truncate">{firstName(account)}</span>
+      <span className="max-w-[7rem] truncate max-[380px]:sr-only">{firstName(account)}</span>
     </Link>
   );
 }

@@ -89,7 +89,7 @@ function ServiceList({ options, onBook }: { options: BookableOption[]; onBook: (
         return (
           <li
             key={key}
-            className="flex items-center gap-3.5 rounded-box border border-edge bg-paper p-3"
+            className="flex items-center gap-3.5 rounded-box border border-edge bg-paper p-3 max-[350px]:flex-wrap"
           >
             {option.service.image_url && (
               <Picture src={option.service.image_url} className="size-16 shrink-0 rounded-xl border border-edge object-cover" />
@@ -110,7 +110,7 @@ function ServiceList({ options, onBook }: { options: BookableOption[]; onBook: (
               )}
             </div>
 
-            <Button onClick={() => onBook(key)} aria-label={`Reservar ${name}`} className="shrink-0">
+            <Button onClick={() => onBook(key)} aria-label={`Reservar ${name}`} className="shrink-0 max-[350px]:w-full">
               Reservar
             </Button>
           </li>
@@ -773,7 +773,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 <button
                   type="button"
                   onClick={() => goTo("que")}
-                  className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 text-sm font-semibold"
+                  className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 text-sm font-semibold"
                 >
                   <span className="sr-only">Cambiar el servicio: </span>
                   {optionDisplayName}
@@ -783,7 +783,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                   <button
                     type="button"
                     onClick={() => goTo("cuando")}
-                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 font-mono text-sm font-bold"
+                    className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 font-mono text-sm font-bold"
                   >
                     <span className="sr-only">Cambiar el día y la hora: </span>
                     {chosenWhen}

@@ -27,7 +27,7 @@ export function CategoryGrid({ categories, current }: { categories: Category[]; 
               >
                 <Glyph size={28} weight="bold" />
               </span>
-              <span className={`text-xs leading-tight ${here ? "font-bold" : "font-semibold"}`}>{label}</span>
+              <span className={`text-xs leading-tight max-[350px]:text-[11px] ${here ? "font-bold" : "font-semibold"}`}>{label}</span>
             </Link>
           </li>
         );

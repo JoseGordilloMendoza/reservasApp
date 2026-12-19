@@ -41,7 +41,7 @@ const VISIBLE = { phone: "lg:hidden", desktop: "max-lg:hidden" } as const;
 function tabClass({ isActive }: { isActive: boolean }, highlight?: boolean) {
   const base =
     "press flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-box border border-edge " +
-    "px-2 py-1 font-display text-sm font-bold leading-none lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-lg ";
+    "px-1 py-1 font-display text-sm font-bold leading-none max-[350px]:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-lg ";
   if (highlight) return base + "bg-accent text-on-accent shadow-card-sm";
   return base + (isActive ? "bg-line text-paper" : "bg-surface text-text shadow-card-sm");
 }

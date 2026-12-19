@@ -180,7 +180,7 @@ function TicketView({
       <div className="grid gap-6">
         <Link
           to={`/${data.business.slug}`}
-          className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
+          className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
         >
           <ArrowLeft aria-hidden="true" />
           {data.business.name}
