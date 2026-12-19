@@ -11,6 +11,7 @@ import { RentalPrices } from "../../components/RentalPrices";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { TextAreaField } from "../../components/TextAreaField";
+import { RestAdvice } from "../../components/panel/RestAdvice";
 import { RateEditor } from "../../components/panel/RateEditor";
 import { SetupGuide } from "../../components/panel/SetupGuide";
 import { formatDuration, formatPrice } from "../../lib/format";
@@ -675,6 +676,10 @@ export function ServicesPage() {
             if (params.has("espacio")) setParams({}, { replace: true });
           }}
         />
+      )}
+
+      {business.data && all.some((service) => service.is_active && !isRental(service)) && (
+        <RestAdvice key={business.data.slug} slug={business.data.slug} rest={business.data.settings.buffer_minutes} />
       )}
 
       {services.isPending && (

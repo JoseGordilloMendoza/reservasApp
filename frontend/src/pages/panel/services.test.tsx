@@ -157,6 +157,44 @@ describe("adding a service", () => {
   });
 });
 
+describe("the advice about resting between appointments", () => {
+  const business = (rest: number) => ({ status: 200, body: { ...PANEL_BUSINESS, settings: { buffer_minutes: rest } } });
+
+  it("sets the rest with one touch", async () => {
+    const api = open([service()], { "GET /panel/business/": business(0), "PATCH /panel/business/": business(10) });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await screen.findByRole("heading", { name: "¿Necesitas un respiro entre citas?" });
+    await user.click(screen.getByRole("button", { name: "10 min" }));
+
+    expect(await screen.findByText(/dejan 10 minutos libres entre citas/)).toBeInTheDocument();
+    expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({ settings: { buffer_minutes: 10 } });
+  });
+
+  it("is only advice: it goes away for good when it is not needed", async () => {
+    open([service()], { "GET /panel/business/": business(0) });
+    const user = userEvent.setup();
+    const { unmount } = renderApp(PATH);
+
+    await user.click(await screen.findByRole("button", { name: "No lo necesito" }));
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+
+    unmount();
+    renderApp(PATH);
+    await screen.findByText("Alquiler 1 hora");
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+  });
+
+  it("says nothing when there is a rest already, or everything is by time", async () => {
+    open([service({ kind: "rental" })], { "GET /panel/business/": business(0) });
+    renderApp(PATH);
+
+    await screen.findByText("Alquiler 1 hora");
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+  });
+});
+
 describe("a service by time (D135)", () => {
   it("is what the rubro suggests, and takes the night rate", async () => {
     const api = open([], {
