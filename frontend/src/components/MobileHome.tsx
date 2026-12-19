@@ -8,7 +8,7 @@ import { CategoryGrid } from "./CategoryGrid";
 
 /**
  * The top of the home page on a phone, as in the app mockups (D133): a greeting, a search that opens the search
- * screen, and the rubros within reach of the thumb. On a wider screen the big welcome block does this job.
+ * screen, and the categories within reach of the thumb. On a wider screen the big welcome block does this job.
  */
 export function MobileHome() {
   const account = useAccount();
@@ -36,7 +36,7 @@ export function MobileHome() {
 
       {categories.length > 0 && (
         <div className="grid gap-3">
-          <h2 className="font-display text-xl font-bold">Rubros</h2>
+          <h2 className="font-display text-xl font-bold">Categorías</h2>
           <CategoryGrid categories={categories} />
         </div>
       )}

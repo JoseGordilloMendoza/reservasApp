@@ -171,7 +171,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
             onChange={(event) => set({ name: event.target.value })}
           />
           <SelectField
-            label="Rubro"
+            label="Categoría"
             hint="Así te encuentran en la página de inicio, junto a los negocios como el tuyo."
             value={values.category}
             error={errors.category}

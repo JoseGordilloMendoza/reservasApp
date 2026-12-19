@@ -4,22 +4,22 @@ import { CATEGORY_LOOK } from "../lib/categories";
 import type { Category } from "../lib/categories";
 
 /**
- * The rubros as a grid of big round icons, as in the app mockups (D133): one touch leads to the businesses of
- * that rubro. Only the rubros that have businesses are given, so none leads to an empty list.
+ * The categories as a grid of big round icons, as in the app mockups (D133): one touch leads to the businesses of
+ * that category. Only the ones that have businesses are given, so none leads to an empty list.
  */
 export function CategoryGrid({ categories, current }: { categories: Category[]; current?: Category | null }) {
   return (
-    <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
+    <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-3">
       {categories.map((category) => {
         const { label, icon: Glyph, accent } = CATEGORY_LOOK[category];
         const here = category === current;
         return (
           <li key={category}>
             <Link
-              to={here ? "/buscar" : `/buscar?rubro=${category}`}
+              to={here ? "/buscar" : `/buscar?categoria=${category}`}
               aria-current={here ? "page" : undefined}
               data-accent={accent}
-              className="press grid justify-items-center gap-1.5 text-center"
+              className="press grid justify-items-center gap-1.5 text-center sm:w-24"
             >
               <span
                 aria-hidden="true"

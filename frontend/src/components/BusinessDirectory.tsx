@@ -52,6 +52,9 @@ function CategoryButton({
 export function BusinessCard({ business, index }: { business: DirectoryEntry; index: number }) {
   const tone = TONES[index % TONES.length]!;
   const label = categoryLabel(business);
+  const category = categoryOf(business);
+  const Glyph = CATEGORY_LOOK[category].icon;
+  const drawn = category === "canchas" || category === "psicologia";
   const initial = business.name.trim().charAt(0).toUpperCase();
 
   return (
@@ -65,8 +68,15 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
           src={business.cover_url}
           className="aspect-[2/1] w-full object-cover"
           fallback={
-            <span className={`grid h-20 w-full place-items-center ${tone.panel}`}>
-              <BusinessShape kind={business.business_type} tone={tone} className={`h-16 w-full max-w-[200px] ${index % 2 ? "-scale-x-100" : ""}`} />
+            // As tall as a photo, so the cards of a row line up. With no drawing of its own, the category's icon.
+            <span className={`grid aspect-[2/1] w-full place-items-center ${drawn ? tone.panel : "bg-accent-soft"}`}>
+              {drawn ? (
+                <BusinessShape kind={business.business_type} tone={tone} className={`h-24 w-full max-w-[200px] ${index % 2 ? "-scale-x-100" : ""}`} />
+              ) : (
+                <span className="grid size-20 place-items-center rounded-3xl bg-surface text-text shadow-card-sm">
+                  <Glyph aria-hidden="true" size={44} />
+                </span>
+              )}
             </span>
           }
         />
@@ -84,7 +94,7 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
         </span>
       </span>
 
-      <span className="grid content-start gap-1.5 px-4 pb-4 pt-9">
+      <span className="flex flex-col gap-1.5 px-4 pb-4 pt-9">
         {label && (
           <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide">{label}</span>
         )}
@@ -96,9 +106,11 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
             <span className="truncate">{business.address}</span>
           </span>
         )}
-        <span className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 font-display font-semibold text-on-accent">
-          Ver horarios
-          <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+        <span className="mt-auto pt-2">
+          <span className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 font-display font-semibold text-on-accent">
+            Ver horarios
+            <ArrowRight aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </span>
         </span>
       </span>
     </Link>
@@ -133,9 +145,9 @@ export function BusinessDirectory() {
       </h2>
       <p className="mt-3 max-w-[40ch] text-lg text-muted">Estos negocios ya reciben reservas por MiReserva. Elige uno.</p>
 
-      {/* On a phone the rubros are a grid of their own, above (MobileHome); here they are chips for wider screens. */}
+      {/* On a phone the categories are a grid of their own, above (MobileHome); here they are chips for wider screens. */}
       {categories.length > 1 && (
-        <div role="group" aria-label="Ver por rubro" className="-mx-4 mt-6 flex max-md:hidden gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+        <div role="group" aria-label="Ver por categoría" className="mt-6 flex flex-wrap gap-3 max-md:hidden">
           <CategoryButton label="Todos" icon={SquaresFour} accent="brand" pressed={category === null} onPress={() => setCategory(null)} />
           {categories.map((each) => (
             <CategoryButton

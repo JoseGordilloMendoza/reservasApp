@@ -66,21 +66,21 @@ describe("the bar at the bottom of the phone (D133)", () => {
 });
 
 describe("the top of the home page on a phone", () => {
-  it("greets who is signed in, opens the search, and lists only rubros that have businesses", async () => {
+  it("greets who is signed in, opens the search, and lists only categories that have businesses", async () => {
     startSession("session-1", { name: "Rosa Quispe", email: "rosa@gmail.com", phone: "", favorites: [] });
     open("/");
 
     expect(await screen.findByText("Hola, Rosa")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "¿Qué quieres reservar?" })).toHaveAttribute("href", "/buscar");
-    const rubros = await screen.findByRole("link", { name: "Spa y masajes" });
-    expect(rubros).toHaveAttribute("href", "/buscar?rubro=spa");
-    expect(screen.getByRole("link", { name: "Deportes" })).toHaveAttribute("href", "/buscar?rubro=canchas");
+    const categories = await screen.findByRole("link", { name: "Spa y masajes" });
+    expect(categories).toHaveAttribute("href", "/buscar?categoria=spa");
+    expect(screen.getByRole("link", { name: "Deportes" })).toHaveAttribute("href", "/buscar?categoria=canchas");
     expect(screen.queryByRole("link", { name: "Barbería" })).not.toBeInTheDocument();
   });
 });
 
 describe("the search screen", () => {
-  it("has the box ready to type and the rubros as a shortcut", async () => {
+  it("has the box ready to type and the categories as a shortcut", async () => {
     open("/buscar");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Buscar" })).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("the search screen", () => {
     expect(await screen.findByRole("link", { name: "Spa y masajes" })).toBeInTheDocument();
   });
 
-  it("lists the businesses of the rubro chosen, and marks it", async () => {
+  it("lists the businesses of the category chosen, also from an old link, and marks it", async () => {
     open("/buscar?rubro=spa");
 
     const section = within(await screen.findByRole("region", { name: "Spa y masajes" }));

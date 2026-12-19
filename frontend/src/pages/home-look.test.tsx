@@ -79,7 +79,7 @@ describe("the business cards", () => {
     home([ANDES, LUCIA, NORTE]);
     const user = userEvent.setup();
 
-    const filter = within(await screen.findByRole("group", { name: "Ver por rubro" }));
+    const filter = within(await screen.findByRole("group", { name: "Ver por categoría" }));
     expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Deportes", "Psicología"]);
     expect(filter.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
 
@@ -97,7 +97,7 @@ describe("the business cards", () => {
     home([ANDES, NORTE]);
     await screen.findByRole("link", { name: /Canchas Los Andes/ });
 
-    expect(screen.queryByRole("group", { name: "Ver por rubro" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Ver por categoría" })).not.toBeInTheDocument();
   });
 });
 
@@ -120,7 +120,7 @@ describe("categories (D129)", () => {
     home([entry({ name: "Barbería Don Lucho", slug: "don-lucho", business_type: "generic", category: "barberia", accent: "tangerine" }), LUCIA]);
     const user = userEvent.setup();
 
-    const filter = within(await screen.findByRole("group", { name: "Ver por rubro" }));
+    const filter = within(await screen.findByRole("group", { name: "Ver por categoría" }));
     expect(filter.getAllByRole("button").map((button) => button.textContent)).toEqual(["Todos", "Psicología", "Barbería"]);
     await user.click(filter.getByRole("button", { name: "Barbería" }));
 
