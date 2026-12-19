@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
 import { formatTime } from "../lib/dates";
-import { STATUS_LABEL } from "../lib/status";
 import type { BookingStatus } from "../lib/types";
+import { StatusBadge } from "./StatusBadge";
 
 interface Props {
   to: string;
@@ -42,8 +42,10 @@ export function BookingTile({ to, business, service, startsAt, timeZone, status 
           <span className="sr-only">{part(startsAt, timeZone, { weekday: "long", day: "numeric", month: "long" })}, </span>
           {formatTime(startsAt, timeZone)}
         </span>
+        <span className="mt-1.5">
+          <StatusBadge status={status} />
+        </span>
       </span>
-      <span className="shrink-0 rounded-full border border-current px-2 py-1 font-display text-xs font-bold">{STATUS_LABEL[status]}</span>
     </Link>
   );
 }

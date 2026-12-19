@@ -116,8 +116,11 @@ export function BookingRow({ booking, timeZone, showDay = false }: { booking: Pa
             {owesSomething(booking) && <span className="text-danger">Falta S/ {Number(booking.balance)}</span>}
             {booking.customer_trust.level === "flagged" && <span className="text-danger">Con faltas</span>}
           </span>
+          {/* Under the name: beside it, on a phone, there is no room for both. */}
+          <span className="mt-2 block">
+            <StatusBadge status={booking.status} />
+          </span>
         </span>
-        <StatusBadge status={booking.status} />
       </Link>
     </li>
   );

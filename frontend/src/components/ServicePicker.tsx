@@ -80,7 +80,7 @@ export function ServicePicker({ options, selected, onSelect }: Props) {
 
             <span className="flex shrink-0 items-center gap-1.5 font-display text-sm font-bold">
               {active ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface/20 px-2.5 py-1">
+                <span className="inline-flex items-center gap-1">
                   <Check aria-hidden="true" size={16} />
                   Elegido
                 </span>

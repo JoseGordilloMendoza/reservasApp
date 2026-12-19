@@ -84,9 +84,9 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
                   Ninguno todavía: tus clientes no lo ven.
                 </span>
               ) : (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid gap-1">
                   {services.map((service) => (
-                    <li key={service.id} className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface px-2.5 py-1">
+                    <li key={service.id} className="inline-flex items-center gap-1.5">
                       <Tag aria-hidden="true" />
                       {service.name} · {formatDuration(service.duration_minutes)}
                     </li>

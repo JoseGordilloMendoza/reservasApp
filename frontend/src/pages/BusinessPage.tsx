@@ -16,7 +16,7 @@ import { refreshFavorite } from "../lib/favorites";
 import { dateKey, todayKey } from "../lib/dates";
 import { formatPrice } from "../lib/format";
 import { ApiError } from "../lib/api";
-import { categoryLabel } from "../lib/categories";
+import { CATEGORY_LOOK, categoryLabel, categoryOf } from "../lib/categories";
 import { useAccent, useBusiness } from "../lib/queries";
 import { isRental } from "../lib/rental";
 import type { PublicBusiness } from "../lib/types";
@@ -85,6 +85,7 @@ function Poster({ business, updatedAt }: { business: PublicBusiness; updatedAt: 
   const phone = telLink(business.phone);
   const chat = whatsappLink(business.whatsapp, `Hola ${business.name}, quisiera hacer una consulta.`);
   const kind = categoryLabel(business);
+  const KindIcon = CATEGORY_LOOK[categoryOf(business)].icon;
 
   return (
     <motion.header
@@ -121,9 +122,10 @@ function Poster({ business, updatedAt }: { business: PublicBusiness; updatedAt: 
         </div>
 
         <div className="mt-3 grid gap-1.5">
-          <div className="mb-1 flex flex-wrap items-center gap-2 empty:hidden">
+          <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
             {kind && (
-              <span className="inline-flex min-h-[32px] items-center rounded-full border border-edge bg-paper px-3 py-1 text-sm font-bold text-text">
+              <span className="inline-flex min-h-[32px] items-center gap-1.5 text-sm font-semibold text-text">
+                <KindIcon aria-hidden="true" size={18} weight="bold" />
                 {kind}
               </span>
             )}

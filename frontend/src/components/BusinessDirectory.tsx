@@ -96,7 +96,10 @@ export function BusinessCard({ business, index }: { business: DirectoryEntry; in
 
       <span className="flex flex-col gap-1.5 px-4 pb-4 pt-9">
         {label && (
-          <span className="w-fit rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide">{label}</span>
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-muted">
+            <Glyph aria-hidden="true" size={16} weight="bold" />
+            {label}
+          </span>
         )}
         <span className="font-display text-2xl font-bold leading-tight">{business.name}</span>
         {business.description && <span className="line-clamp-2 text-muted">{business.description}</span>}
