@@ -15,7 +15,7 @@ import {
   useResources,
   useServices,
 } from "../../lib/panelQueries";
-import { examplesFor, setupProgress } from "../../lib/setupGuide";
+import { examplesFor, serviceExample, setupProgress } from "../../lib/setupGuide";
 import type { StepState } from "../../lib/setupGuide";
 
 type StepKey = "spaces" | "hours" | "services";
@@ -95,9 +95,8 @@ export function SetupGuide({ current }: { current?: "spaces" | "services" }) {
   const services = useServices();
   if (!business.data || !resources.data || !services.data) return null;
 
-  const examples = examplesFor(business.data.business_type);
+  const examples = examplesFor(business.data);
   const progress = setupProgress(resources.data.results, services.data.results);
-  const firstService = examples.services[0]!;
 
   const steps: Step[] = [
     {
@@ -126,7 +125,7 @@ export function SetupGuide({ current }: { current?: "spaces" | "services" }) {
       icon: Tag,
       title: "Los servicios",
       text: "Qué reserva tu cliente, en qué espacio, cuánto dura y cuánto cuesta.",
-      example: `Por ejemplo: ${firstService.name}, ${firstService.minutes} minutos${firstService.price ? `, S/ ${firstService.price}` : ""}.`,
+      example: `Por ejemplo: ${serviceExample(examples)}.`,
       to: "/panel/ajustes/servicios",
       go: "Ir a servicios",
     },

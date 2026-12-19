@@ -189,8 +189,8 @@ function ServiceImageControl({ service }: { service: PanelService }) {
 }
 
 const KINDS: { id: ServiceKind; label: string; hint: string }[] = [
-  { id: "fixed", label: "Por cita", hint: "Duración y precio fijos, como una sesión o un corte." },
-  { id: "rental", label: "Por tiempo", hint: "El cliente elige cuánto tiempo, como una cancha o una sala." },
+  { id: "fixed", label: "Por cita", hint: "Duración y precio fijos, como una consulta o una clase." },
+  { id: "rental", label: "Por tiempo", hint: "El cliente elige cuánto tiempo, como al alquilar un espacio." },
 ];
 
 interface FormProps {
@@ -310,7 +310,7 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
       <Field
         label="Nombre"
         autoComplete="off"
-        placeholder={byTime ? "Alquiler" : examples.services[0]!.name}
+        placeholder={(examples.services.find((each) => Boolean(each.byTime) === byTime) ?? examples.services[0]!).name}
         hint={byTime ? "Tu cliente verá sobre todo el nombre del espacio." : "Como lo diría tu cliente."}
         value={values.name}
         error={errors.name}
@@ -628,7 +628,7 @@ export function ServicesPage() {
   const services = useServices();
   const resources = useResources();
   const [params, setParams] = useSearchParams();
-  const examples = examplesFor(business.data?.business_type);
+  const examples = examplesFor(business.data);
   const spaces = resources.data?.results ?? [];
   const noSpaces = resources.isSuccess && spaces.filter((space) => space.is_active).length === 0;
 
@@ -651,7 +651,7 @@ export function ServicesPage() {
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Servicios</h1>
       <p className="max-w-[65ch] text-muted">
         Un servicio es lo que tu cliente reserva: cómo se llama, cuánto dura y cuánto cuesta. Cada uno se atiende en un
-        espacio; si lo ofreces en dos canchas, agrégalo en cada una.
+        espacio; si lo ofreces en dos espacios, agrégalo en cada uno.
       </p>
 
       <SetupGuide current="services" />

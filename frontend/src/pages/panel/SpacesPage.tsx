@@ -232,7 +232,7 @@ export function SpacesPage() {
   const resources = useResources();
   const services = useServices();
   const business = usePanelBusiness();
-  const examples = examplesFor(business.data?.business_type);
+  const examples = examplesFor(business.data);
   const servicesOf = (space: PanelResource) =>
     (services.data?.results ?? []).filter((service) => service.resource.id === space.id && service.is_active);
 
@@ -244,8 +244,8 @@ export function SpacesPage() {
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Espacios</h1>
       <p className="max-w-[65ch] text-muted">
-        Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Si
-        tienes dos canchas, son dos espacios.
+        Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Por
+        ejemplo, {examples.spaces.join(" y ")} son dos espacios.
       </p>
 
       <SetupGuide current="spaces" />
