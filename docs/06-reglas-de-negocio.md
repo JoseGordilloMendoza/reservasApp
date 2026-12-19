@@ -197,6 +197,7 @@ Por validar con los negocios piloto: los valores por defecto y la regla de hueco
 - **RN-110.** Una reserva por tiempo cumple todas las demás reglas: anticipación, horizonte, descanso entre reservas, tope por cliente, confirmación y espera de las pendientes.
 - **RN-111.** Una reserva manual del negocio en un servicio por tiempo elige su inicio y su fin, y como las demás manuales (RN-09) no respeta mínimo, máximo, bloques ni huecos. El precio se calcula igual que en RN-107.
 - **RN-112.** **Cada cuánto empieza un horario** en un servicio por cita. Por defecto es **automático**: lo que dura el servicio más el descanso, hasta un máximo de una hora. Así un corte de 30 min sale a las 8:00, 8:30 y 9:00, sin huecos; una sesión de 50 min con 10 de descanso, cada hora; y uno de 90 min, también cada hora. El negocio puede fijar otro valor, por ejemplo 60 para empezar siempre a la hora en punto.
+- **RN-113.** **Recordatorio.** Una reserva pendiente que nadie respondió se recuerda al negocio **una sola vez**, cuando queda la mitad de su plazo o 30 minutos, lo que sea menos. Con un plazo de menos de 10 minutos no hay recordatorio.
 
 ## Pendiente de decidir
 
