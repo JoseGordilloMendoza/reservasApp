@@ -13,37 +13,36 @@ import { RatingPill, ReviewsSection } from "../components/ReviewsSection";
 import { SectionNav } from "../components/SectionNav";
 import { Skeleton } from "../components/Skeleton";
 import { refreshFavorite } from "../lib/favorites";
+import { dateKey, todayKey } from "../lib/dates";
 import { formatPrice } from "../lib/format";
 import { ApiError } from "../lib/api";
-import { categoryLabel } from "../lib/categories";
+import { CATEGORY_LOOK, categoryLabel, categoryOf } from "../lib/categories";
 import { useAccent, useBusiness } from "../lib/queries";
+import { isRental } from "../lib/rental";
 import type { PublicBusiness } from "../lib/types";
 import { displayPhone, telLink, whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
 
-/** The cheapest price on offer, for the sticker. */
+/** The cheapest price on offer, for the sticker. With something by time, a price per hour and one per visit do not compare. */
 function lowestPrice(business: PublicBusiness): string | null {
-  const prices = business.resources
-    .flatMap((resource) => resource.services)
+  const services = business.resources.flatMap((resource) => resource.services);
+  if (services.some(isRental)) return null;
+  const prices = services
     .map((service) => Number(service.reference_price))
     .filter((price) => Number.isFinite(price) && price > 0);
   return prices.length ? formatPrice(String(Math.min(...prices))) : null;
 }
 
 const CHIP =
-  "inline-flex min-h-[44px] items-center gap-2 rounded-box border border-edge bg-surface px-3 py-2 " +
+  "inline-flex min-h-[44px] items-center gap-2 rounded-box border border-edge bg-paper px-3 py-2 " +
   "text-sm font-semibold text-text";
 
-/** On a phone a chip becomes a big button: the icon over the word, the whole width of its column. */
-const BIG_ON_PHONE = "max-md:min-h-[64px] max-md:w-full max-md:flex-col max-md:justify-center max-md:gap-1 max-md:text-center";
-
-/**
- * Over the cover on a phone (D133): back to the start and share the page, the way apps do. The site's own header
- * gives way on this screen, so these are the way out.
- */
-function PhoneTopBar({ business }: { business: PublicBusiness }) {
+/** Top bar over the hero image: back button on mobile, Save (Favorite) + Share together on all screens. */
+function HeaderTopBar({ business }: { business: PublicBusiness }) {
   const [shared, setShared] = useState("");
-  const round = "press grid size-11 place-items-center rounded-full bg-surface/95 text-text shadow-card-sm backdrop-blur";
+  const pill =
+    "press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-edge bg-surface/95 px-3 py-1.5 text-sm font-semibold text-text shadow-card-sm backdrop-blur";
+  const round = "press grid size-10 place-items-center rounded-full border border-edge bg-surface/95 text-text shadow-card-sm backdrop-blur";
 
   async function share() {
     const url = window.location.href;
@@ -60,112 +59,119 @@ function PhoneTopBar({ business }: { business: PublicBusiness }) {
   }
 
   return (
-    <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-3 md:hidden">
-      <Link to="/" aria-label="Volver al inicio" className={round}>
-        <ArrowLeft aria-hidden="true" size={22} />
+    <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 p-3 md:justify-end">
+      <Link to="/" aria-label="Volver al inicio" className={`${round} md:hidden`}>
+        <ArrowLeft aria-hidden="true" size={20} />
       </Link>
       <span aria-live="polite" className="sr-only">
         {shared}
       </span>
-      <button type="button" onClick={() => void share()} aria-label={`Compartir ${business.name}`} className={round}>
-        <ShareNetwork aria-hidden="true" size={22} />
-      </button>
+      <div className="flex items-center gap-2">
+        <FavoriteButton business={business} className={pill} />
+        <button type="button" onClick={() => void share()} aria-label={`Compartir ${business.name}`} className={pill}>
+          <ShareNetwork aria-hidden="true" size={18} />
+          <span>Compartir</span>
+        </button>
+      </div>
     </div>
   );
 }
 
-/** Long words need a smaller title or they would be cut in the middle. */
-function titleSize(name: string): string {
-  const longest = Math.max(...name.split(/\s+/).map((word) => word.length));
-  if (longest <= 8) return "text-[clamp(2.75rem,14vw,6.25rem)]";
-  if (longest <= 11) return "text-[clamp(2.25rem,11vw,5.5rem)]";
-  return "text-[clamp(1.9rem,9vw,4.5rem)]";
-}
-
-function Poster({ business }: { business: PublicBusiness }) {
+function Poster({ business, updatedAt }: { business: PublicBusiness; updatedAt: number }) {
+  // "Closed today" lasts only that day: in an answer saved on another day it says nothing about today.
+  const override =
+    dateKey(new Date(updatedAt), business.timezone) === todayKey(business.timezone) ? business.open_override : null;
   const price = lowestPrice(business);
   const phone = telLink(business.phone);
   const chat = whatsappLink(business.whatsapp, `Hola ${business.name}, quisiera hacer una consulta.`);
-  // Its category (D129); "Otros" says nothing about a business, so it gets no label.
   const kind = categoryLabel(business);
+  const KindIcon = CATEGORY_LOOK[categoryOf(business)].icon;
 
   return (
     <motion.header
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 140, damping: 20 }}
-      // On a phone (D133) the head runs from edge to edge, like an app; from 768 px it is a card.
-      className="relative bg-accent text-on-accent max-md:-mx-4 max-md:pb-2 md:rounded-box md:border md:border-edge md:shadow-card"
+      className="relative overflow-visible rounded-box border border-edge bg-surface text-text shadow-card max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-t-0"
     >
-      <PhoneTopBar business={business} />
+      <HeaderTopBar business={business} />
 
-      {/* The cover leads the page, in a strip of its own above the color block: nothing is written over a
-          photo, so the contrast of the name and the text never depends on the picture (RN-98). */}
-      <Picture
-        src={business.cover_url}
-        className="block aspect-[2/1] max-h-56 w-full object-cover md:rounded-t-[15px] md:border-b md:border-edge"
-      />
+      {/* Hero Image: panoramic cover at the top, or a clean accent strip when there is no cover photo. */}
+      {business.cover_url ? (
+        <Picture
+          src={business.cover_url}
+          className="block aspect-[2/1] max-h-56 w-full object-cover md:rounded-t-[15px]"
+        />
+      ) : (
+        <div aria-hidden="true" className="h-28 w-full bg-accent-soft md:h-32 md:rounded-t-[15px]" />
+      )}
 
-      {/* On a phone the color block rises over the photo like a sheet; without a photo it simply starts, leaving
-          room for the buttons at the top. */}
-      <div className="relative bg-accent max-md:pt-14 max-md:[img+&]:-mt-6 max-md:[img+&]:rounded-t-3xl max-md:[img+&]:pt-0 md:rounded-b-[15px]">
-      {/* The logo sits on the edge of the cover, like a profile; without a cover it simply opens the block. */}
-      <Picture
-        src={business.logo_url}
-        className="relative ml-6 mt-6 block size-20 rounded-2xl border-4 border-surface bg-surface object-contain p-1 shadow-card-sm md:ml-10 md:size-24 [img+div>&]:-mt-10 md:[img+div>&]:-mt-12"
-      />
-
-      <div className="px-6 pb-14 pt-5 md:px-10 md:pb-14 md:pt-6">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          {kind && (
-            <span className="inline-flex min-h-[36px] items-center rounded-full border border-edge bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wide text-text">
-              {kind}
-            </span>
+      {/* Card body overlapping slightly on mobile like a sheet, with the circular logo straddling the boundary. */}
+      <div className={`relative -mt-4 rounded-t-3xl bg-surface px-5 pt-0 md:mt-0 md:rounded-b-[15px] md:px-8 ${price ? "pb-12" : "pb-6 md:pb-8"}`}>
+        {/* The logo sits on the line between the cover and the card, with the name beside it. */}
+        <div className="flex items-start gap-4">
+          {business.logo_url && (
+            <Picture
+              src={business.logo_url}
+              className="relative z-10 -mt-10 block size-20 shrink-0 rounded-full border-4 border-surface bg-surface object-cover shadow-card-sm md:-mt-12 md:size-24"
+            />
           )}
-          <OpenNow days={business.opening_hours} timeZone={business.timezone} override={business.open_override} />
-          <RatingPill business={business} />
+          <h1 className={`min-w-0 text-balance break-words font-display text-2xl font-bold leading-tight tracking-[-0.02em] sm:text-3xl ${business.logo_url ? "pt-2" : "pt-5 md:pt-6"}`}>
+            {business.name}
+          </h1>
         </div>
 
-        <h1 className={`text-balance break-words font-display font-bold leading-[1.1] tracking-[-0.02em] ${titleSize(business.name)}`}>
-          {business.name}
-        </h1>
+        <div className="mt-3 grid gap-1.5">
+          <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
+            {kind && (
+              <span className="inline-flex min-h-[32px] items-center gap-1.5 text-sm font-semibold text-text">
+                <KindIcon aria-hidden="true" size={18} weight="bold" />
+                {kind}
+              </span>
+            )}
+            <RatingPill business={business} />
+          </div>
+
+          {business.address && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-muted">
+              <MapPin aria-hidden="true" size={16} className="shrink-0" />
+              <span>{business.address}</span>
+            </p>
+          )}
+
+          <OpenNow
+            days={business.opening_hours}
+            timeZone={business.timezone}
+            override={override}
+            variant="inline"
+            className="mt-0.5"
+          />
+        </div>
 
         {business.description && (
-          <p className="mt-5 max-w-[34ch] text-lg font-medium leading-snug">{business.description}</p>
+          <p className="mt-4 max-w-[52ch] text-base leading-snug text-text">{business.description}</p>
         )}
 
-      {/* On a phone the ways to reach the business are three big buttons, as in the mockups; wider, chips. */}
-      <ul className="mt-6 flex flex-wrap gap-2 max-md:grid max-md:grid-cols-3">
-        {business.address && (
-          <li className={`${CHIP} max-md:order-last max-md:col-span-3 max-md:border-0 max-md:bg-transparent max-md:px-0 max-md:text-on-accent`}>
-            <MapPin aria-hidden="true" className="shrink-0" />
-            {business.address}
-          </li>
+        {(chat || phone) && (
+          <ul className="mt-5 flex flex-wrap gap-2.5">
+            {chat && (
+              <li>
+                <a href={chat} target="_blank" rel="noreferrer" className={`${CHIP} press shadow-card-sm`}>
+                  <WhatsappLogo aria-hidden="true" />
+                  WhatsApp
+                </a>
+              </li>
+            )}
+            {phone && (
+              <li>
+                <a href={phone} className={`${CHIP} press shadow-card-sm`}>
+                  <Phone aria-hidden="true" />
+                  <span>{displayPhone(business.phone)}</span>
+                </a>
+              </li>
+            )}
+          </ul>
         )}
-        {chat && (
-          <li>
-            <a href={chat} target="_blank" rel="noreferrer" className={`${CHIP} ${BIG_ON_PHONE} press shadow-card-sm`}>
-              <WhatsappLogo aria-hidden="true" />
-              WhatsApp
-            </a>
-          </li>
-        )}
-        {phone && (
-          <li>
-            <a href={phone} className={`${CHIP} ${BIG_ON_PHONE} press shadow-card-sm`}>
-              <Phone aria-hidden="true" />
-              <span className="max-md:sr-only">{displayPhone(business.phone)}</span>
-              <span aria-hidden="true" className="md:hidden">
-                Llamar
-              </span>
-            </a>
-          </li>
-        )}
-        <li>
-          <FavoriteButton business={business} className={`${CHIP} ${BIG_ON_PHONE}`} />
-        </li>
-      </ul>
-      </div>
       </div>
 
       {price && (
@@ -244,7 +250,7 @@ export function BusinessPage() {
     // A column on a phone (a flex column, so the tabs can stay stuck while the whole page scrolls), a grid on a desk.
     <div className="flex flex-col gap-8 md:pt-4 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-10">
       <div className="min-w-0 lg:col-span-7">
-        <Poster business={business} />
+        <Poster business={business} updatedAt={query.dataUpdatedAt} />
       </div>
       {/* On a phone the sections are one under the other: tabs jump between them. On a desk they are in view. */}
       <SectionNav

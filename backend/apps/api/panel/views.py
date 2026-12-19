@@ -18,6 +18,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.api.errors import error_response
+from apps.api.push import PushEndpointSerializer, PushSentSerializer, PushSubscriptionSerializer
 from apps.availability.models import AvailabilityRule, Block
 from apps.reviews.models import Review
 from apps.bookings import services
@@ -27,6 +28,8 @@ from apps.catalog.models import Resource, Service
 from apps.customers.models import Customer
 from apps.images import storage as image_storage
 from apps.images.processing import CONTENT_TYPE, InvalidImage, process_image
+from apps.notifications import subscriptions
+from apps.notifications.push import send_push
 
 from . import serializers as s
 from .permissions import HasBusiness
@@ -539,10 +542,114 @@ class ServiceDetailView(generics.RetrieveUpdateDestroyAPIView):
         responses={204: None, 409: s.ErrorSerializer},
     )
     def delete(self, request, *args, **kwargs):
+        image = self.get_object().image
         try:
-            return super().delete(request, *args, **kwargs)
+            response = super().delete(request, *args, **kwargs)
         except RestrictedError:
             return Response(HAS_BOOKINGS, status=status.HTTP_409_CONFLICT)
+        image_storage.delete_quietly(image)
+        return response
+
+
+class ServiceImageView(PanelAPIView):
+    """Upload, replace or remove a service's thumbnail image (D119)."""
+
+    parser_classes = [MultiPartParser]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "panel_images"
+
+    def _service(self, request, pk):
+        return get_object_or_404(
+            Service.objects.select_related("resource").prefetch_related("rates"),
+            pk=pk,
+            business=request.business,
+        )
+
+    @extend_schema(
+        summary="Upload or replace the service image",
+        request={"multipart/form-data": {"type": "object", "properties": {"file": {"type": "string", "format": "binary"}}, "required": ["file"]}},
+        responses={200: s.ServiceSerializer, 400: s.ErrorSerializer, 503: s.ErrorSerializer},
+    )
+    def put(self, request, pk):
+        service = self._service(request, pk)
+        upload = request.FILES.get("file")
+        if upload is None:
+            return Response({"code": "invalid_image", "detail": "Elige una imagen."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            data = process_image(upload.read(), "service")
+        except InvalidImage as error:
+            return Response({"code": "invalid_image", "detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = image_storage.new_key(request.business.pk, "service")
+        try:
+            image_storage.get_storage().put(key, data, CONTENT_TYPE)
+        except Exception:
+            logger.exception("could not keep a service image")
+            return Response(
+                {"code": "images_unavailable", "detail": "No pudimos guardar la imagen ahora. Intenta de nuevo en un rato."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        previous = service.image
+        service.image = key
+        service.save(update_fields=["image"])
+        image_storage.delete_quietly(previous)
+        return Response(s.ServiceSerializer(service).data)
+
+    @extend_schema(summary="Remove the service image", responses={200: s.ServiceSerializer})
+    def delete(self, request, pk):
+        service = self._service(request, pk)
+        previous = service.image
+        if previous:
+            service.image = ""
+            service.save(update_fields=["image"])
+            image_storage.delete_quietly(previous)
+        return Response(s.ServiceSerializer(service).data)
+
+
+class PushView(PanelAPIView):
+    """The notices on this phone for whoever is signed in (D139), about every business they work in."""
+
+    @extend_schema(
+        summary="Be told on this device about new bookings",
+        description="Send the subscription as the browser gives it. Sending it again is fine.",
+        request=PushSubscriptionSerializer,
+        responses={204: None, 400: OpenApiResponse(description="Not a known push service, or invalid keys.")},
+    )
+    def put(self, request):
+        data = PushSubscriptionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        subscriptions.subscribe_user(request.user, **data.fields_of())
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        summary="Stop being told on this device", request=PushEndpointSerializer, responses={204: None}
+    )
+    def delete(self, request):
+        data = PushEndpointSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        request.user.push_subscriptions.filter(endpoint=data.validated_data["endpoint"]).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PushTestView(PanelAPIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "panel_push_test"
+
+    @extend_schema(
+        summary="Send yourself a test notice", request=None, responses={200: PushSentSerializer}
+    )
+    def post(self, request):
+        sent = send_push(
+            list(request.user.push_subscriptions.all()),
+            title="Así te avisaremos",
+            body=f"Cuando alguien reserve en {request.business.name}, te llegará un aviso como este.",
+            url="/panel",
+            tag="prueba",
+            event="push_test",
+        )
+        return Response({"sent": sent})
 
 
 class BlockListCreateView(generics.ListAPIView):

@@ -44,7 +44,7 @@ def test_opens_a_business_with_its_owner_and_subscription(team, db, create):
     business = Business.objects.get(slug="canchas-el-sol")
     assert business.name == "Canchas El Sol"
     assert business.business_type == "court"
-    assert business.settings["slot_interval_minutes"] == 60  # its type's preset applied
+    assert business.settings["cancellation_notice_minutes"] == 720  # its type's preset applied
     owner = User.objects.get(email="rosa@example.com")
     assert Membership.objects.get(user=owner, business=business).role == "owner"
     assert business.subscription.price == 80
@@ -224,3 +224,18 @@ def test_a_failure_halfway_leaves_nothing_behind(team, db, monkeypatch, create):
     assert not User.objects.filter(email="rosa@example.com").exists()
     assert Subscription.objects.count() == 0
     assert mail.outbox == []
+
+
+@pytest.mark.parametrize(
+    ("category", "business_type"), [("barberia", "generic"), ("canchas", "court"), ("psicologia", "psychologist")]
+)
+def test_the_category_picks_the_default_rules(team, db, category, business_type):
+    data = body(category=category)
+    del data["business_type"]
+
+    response = team.post(reverse("platform-businesses"), data, format="json")
+
+    assert response.status_code == 201
+    assert response.json()["category"] == category
+    business = Business.objects.get(slug="canchas-el-sol")
+    assert (business.category, business.business_type) == (category, business_type)

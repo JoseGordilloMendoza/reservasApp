@@ -31,11 +31,13 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // What to do with a notice on the phone (D139), kept in its own file.
+        importScripts: ["/push-sw.js"],
         // Only the app itself is cached; bookings and availability always come from the server.
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Spanish only needs the latin subsets; the browser never asks for the others.
-        globIgnores: ["**/*-cyrillic*", "**/*-vietnamese*", "**/*-greek*"],
+        globIgnores: ["push-sw.js", "**/*-cyrillic*", "**/*-vietnamese*", "**/*-greek*"],
       },
     }),
   ],

@@ -1,10 +1,26 @@
 // The service form: what is typed, what is wrong with it, and what the API gets.
 
+import { weekdaysText } from "./rental";
+import type { RentalRate, ServiceKind } from "./types";
+
+/** A price per hour for some days and hours, as typed. "00:00" as an end is midnight. */
+export interface RateValues {
+  weekdays: number[];
+  from: string;
+  to: string;
+  price: string;
+}
+
 export interface ServiceValues {
   /** A resource id; only chosen when the service is created. */
   resource: string;
   name: string;
+  /** By appointment, or by time (D135). By time the duration is the shortest booking and the price is per hour. */
+  kind: ServiceKind;
   duration: string;
+  longest: string;
+  block: "30" | "60";
+  rates: RateValues[];
   /** In soles. Empty means the service has no reference price. */
   price: string;
   /** A few words for the customer (D128). */
@@ -31,6 +47,70 @@ export const includesOf = (text: string) =>
 /** "60", "60.5" and "60,50" are all fine; the comma is how many people type decimals. */
 const PRICE = /^\d{1,6}([.,]\d{1,2})?$/;
 
+const priceOf = (text: string) => Number(text.trim().replace(",", ".")).toFixed(2);
+
+const minutesOf = (clock: string, isEnd = false) => {
+  const [hours = 0, minutes = 0] = clock.split(":").map(Number);
+  const total = hours * 60 + minutes;
+  return isEnd && total === 0 ? 24 * 60 : total;
+};
+
+export const MAX_RATES = 20;
+/** A first rate to start from: the dearer nights of the week. */
+export const NEW_RATE: RateValues = { weekdays: [0, 1, 2, 3, 4], from: "19:00", to: "00:00", price: "" };
+
+/** The first thing wrong with the rates, in words; the server checks the same. */
+export function ratesError(rates: RateValues[]): string | undefined {
+  if (rates.length > MAX_RATES) return `Puedes tener hasta ${MAX_RATES} tarifas.`;
+  for (const [index, rate] of rates.entries()) {
+    const which = `Tarifa ${index + 1}`;
+    if (rate.weekdays.length === 0) return `${which}: elige al menos un día.`;
+    if (!rate.from || !rate.to) return `${which}: pon desde y hasta qué hora.`;
+    if (minutesOf(rate.to, true) <= minutesOf(rate.from)) {
+      return `${which}: debe terminar después de empezar. Si pasa la medianoche, crea dos: hasta las 00:00 y desde las 00:00.`;
+    }
+    if (!PRICE.test(rate.price.trim())) return `${which}: escribe el precio por hora, por ejemplo 80.`;
+    for (const [before, other] of rates.slice(0, index).entries()) {
+      const shared = rate.weekdays.filter((day) => other.weekdays.includes(day));
+      const crossed =
+        minutesOf(rate.from) < minutesOf(other.to, true) && minutesOf(rate.to, true) > minutesOf(other.from);
+      if (shared.length > 0 && crossed) {
+        return `Las tarifas ${before + 1} y ${index + 1} se cruzan (${weekdaysText(shared)}). Cada hora puede tener un solo precio.`;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** Lengths to choose from, in whole blocks, up to `max`; a saved one that is longer stays in the list. */
+export function lengthsFor(block: number, max: number, current: string): number[] {
+  const lengths = Array.from({ length: Math.floor(max / block) }, (_, index) => (index + 1) * block);
+  const own = Number(current);
+  if (own > max && own % block === 0) lengths.push(own);
+  return lengths;
+}
+
+/** The same values in whole blocks, with the longest booking never below the shortest. */
+export function fitToBlocks(values: ServiceValues): ServiceValues {
+  const block = Number(values.block);
+  const round = (minutes: number) => Math.max(block, Math.ceil(minutes / block) * block);
+  const shortest = round(Number(values.duration) || block);
+  return {
+    ...values,
+    duration: String(shortest),
+    longest: String(Math.max(shortest, round(Number(values.longest) || 180))),
+  };
+}
+
+/** The rates of a saved service, as the form edits them. */
+export const rateValues = (rates: RentalRate[] | undefined): RateValues[] =>
+  (rates ?? []).map((rate) => ({
+    weekdays: rate.weekdays,
+    from: rate.starts_at.slice(0, 5),
+    to: rate.ends_at.slice(0, 5),
+    price: priceText(rate.price_per_hour),
+  }));
+
 export function validateService(values: ServiceValues, { creating }: { creating: boolean }): ServiceErrors {
   const errors: ServiceErrors = {};
 
@@ -42,6 +122,12 @@ export function validateService(values: ServiceValues, { creating }: { creating:
     errors.duration = "Escribe los minutos, con un número entero.";
   } else if (Number(duration) < MIN_DURATION || Number(duration) > MAX_DURATION) {
     errors.duration = `Debe durar entre ${MIN_DURATION} y ${MAX_DURATION} minutos.`;
+  }
+
+  if (values.kind === "rental" && !errors.duration) {
+    if (Number(values.longest) < Number(duration)) errors.longest = "El máximo no puede ser menor que el mínimo.";
+    const rates = ratesError(values.rates);
+    if (rates) errors.rates = rates;
   }
 
   const price = values.price.trim();
@@ -61,8 +147,21 @@ export function serviceInput(values: ServiceValues, { creating }: { creating: bo
   return {
     ...(creating ? { resource_id: Number(values.resource) } : {}),
     name: values.name.trim(),
+    kind: values.kind,
     duration_minutes: Number(values.duration.trim()),
-    reference_price: price === "" ? null : Number(price.replace(",", ".")).toFixed(2),
+    ...(values.kind === "rental"
+      ? {
+          max_duration_minutes: Number(values.longest),
+          block_minutes: values.block === "60" ? (60 as const) : (30 as const),
+          rates: values.rates.map((rate) => ({
+            weekdays: [...rate.weekdays].sort((a, b) => a - b),
+            starts_at: rate.from,
+            ends_at: rate.to,
+            price_per_hour: priceOf(rate.price),
+          })),
+        }
+      : {}),
+    reference_price: price === "" ? null : priceOf(price),
     description: values.description.trim(),
     includes: includesOf(values.includes).join("\n"),
   };

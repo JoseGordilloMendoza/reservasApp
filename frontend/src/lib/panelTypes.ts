@@ -192,6 +192,7 @@ export interface PanelService {
   description?: string;
   /** What it includes, one item per line. */
   includes?: string;
+  image_url?: string | null;
 }
 
 export interface PanelResource {

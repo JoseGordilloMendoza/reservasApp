@@ -4,11 +4,12 @@ import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
+import { CheckField, Field } from "../../components/Field";
 import { Skeleton } from "../../components/Skeleton";
 import { ApiError } from "../../lib/http";
 import type { PanelBusiness } from "../../lib/panelTypes";
-import { usePanelBusiness, useUpdateBusiness } from "../../lib/panelQueries";
+import { usePanelBusiness, useServices, useUpdateBusiness } from "../../lib/panelQueries";
+import { isRental } from "../../lib/rental";
 import { RULES, describeValue, ruleError } from "../../lib/rules";
 
 type Mode = "manual" | "automatic" | "trusted";
@@ -28,6 +29,10 @@ const textOf = (business: PanelBusiness) =>
 
 function RulesForm({ business }: { business: PanelBusiness }) {
   const update = useUpdateBusiness();
+  // The gap rule (RN-108) is only about what is booked by time, so it is asked only where there is some.
+  const services = useServices();
+  const byTime = (services.data?.results ?? []).some(isRental);
+  const [avoidGaps, setAvoidGaps] = useState(business.settings.rental_gaps !== "allow");
   const [mode, setMode] = useState<Mode>(
     business.settings.confirmation_mode === "automatic" || business.settings.confirmation_mode === "trusted"
       ? business.settings.confirmation_mode
@@ -57,6 +62,8 @@ function RulesForm({ business }: { business: PanelBusiness }) {
     // Only what changed is sent; the server keeps the other options as they are.
     const changes: Record<string, number | string> = {};
     if (mode !== business.settings.confirmation_mode) changes.confirmation_mode = mode;
+    const gaps = avoidGaps ? "avoid" : "allow";
+    if (byTime && gaps !== (business.settings.rental_gaps ?? "avoid")) changes.rental_gaps = gaps;
     for (const rule of shown) {
       const value = Number(texts[rule.key]);
       if (value !== business.settings[rule.key]) changes[rule.key] = value;
@@ -108,6 +115,26 @@ function RulesForm({ business }: { business: PanelBusiness }) {
         </div>
       </section>
 
+      {byTime && (
+        <section aria-labelledby="huecos" className="grid gap-3 rounded-box border border-edge bg-surface p-4 text-text">
+          <h2 id="huecos" className="font-display text-xl font-bold">
+            Servicios por tiempo
+          </h2>
+          <CheckField
+            label="No dejar huecos que nadie pueda reservar"
+            checked={avoidGaps}
+            onChange={(event) => {
+              setSaved(false);
+              setAvoidGaps(event.target.checked);
+            }}
+          />
+          <p className="text-sm text-muted">
+            Si tu mínimo es 1 hora, nadie podrá reservar dejando media hora suelta antes o después. Tú siempre puedes
+            anotar cualquier horario.
+          </p>
+        </section>
+      )}
+
       {shown.map((rule) => {
         const echo = describeValue(rule, texts[rule.key] ?? "");
         return (
@@ -153,7 +180,7 @@ export function RulesSettingsPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+      <Link to="/panel/ajustes" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Ajustes
       </Link>

@@ -293,7 +293,11 @@ export function useSetOpenNow() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mode: "auto" | "open" | "closed") => panelApi.setOpenNow(mode),
-    onSuccess: (updated) => queryClient.setQueryData(["panel", scope, "business"], updated),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["panel", scope, "business"], updated);
+      // The owner's own view of the public page, in this same tab.
+      void queryClient.invalidateQueries({ queryKey: ["business", scope] });
+    },
   });
 }
 
@@ -338,9 +342,12 @@ export function useSaveSchedule(resourceId: number) {
   const scope = useScope();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (rules: ScheduleRule[]) => panelApi.saveSchedule(resourceId, rules),
-    onSuccess: (saved) => {
+    mutationFn: ({ rules, alsoTo }: { rules: ScheduleRule[]; alsoTo: number[] }) =>
+      panelApi.saveSchedule(resourceId, rules, alsoTo),
+    onSuccess: (saved, { alsoTo }) => {
       queryClient.setQueryData(["panel", scope, "schedule", resourceId], saved);
+      // The editor takes the saved week once, so a copy must not open with the old one.
+      for (const other of alsoTo) queryClient.removeQueries({ queryKey: ["panel", scope, "schedule", other] });
       // Whether the space has hours is shown with the spaces, and may have just changed.
       void queryClient.invalidateQueries({ queryKey: ["panel", scope, "resources"] });
     },
@@ -370,6 +377,24 @@ export function useDeleteService() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => panelApi.deleteService(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
+  });
+}
+
+export function useUploadServiceImage() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: number; file: File }) => panelApi.uploadServiceImage(id, file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
+  });
+}
+
+export function useRemoveServiceImage() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => panelApi.removeServiceImage(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
   });
 }

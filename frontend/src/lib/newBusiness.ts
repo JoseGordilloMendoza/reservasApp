@@ -1,11 +1,13 @@
-import type { BusinessKind, Delivery, NewPlatformBusiness } from "./platformTypes";
+import type { Category } from "./categories";
+import type { Delivery, NewPlatformBusiness } from "./platformTypes";
 
 // The form for opening a business: what is typed, what is wrong with it, and what the API gets.
 
 export interface NewBusinessValues {
   name: string;
   slug: string;
-  kind: BusinessKind;
+  /** Chosen on purpose: one picked beforehand would go unnoticed, with the wrong rules and examples. */
+  category: Category | "";
   ownerEmail: string;
   ownerFirstName: string;
   ownerLastName: string;
@@ -27,7 +29,7 @@ export const DEFAULT_TRIAL_DAYS = "30";
 export const emptyBusiness = (): NewBusinessValues => ({
   name: "",
   slug: "",
-  kind: "court",
+  category: "",
   ownerEmail: "",
   ownerFirstName: "",
   ownerLastName: "",
@@ -48,6 +50,8 @@ export function validateNewBusiness(values: NewBusinessValues): NewBusinessError
   const errors: NewBusinessErrors = {};
 
   if (!values.name.trim()) errors.name = "Escribe el nombre del negocio.";
+
+  if (!values.category) errors.category = "Elige la categoría del negocio.";
 
   const slug = values.slug.trim();
   if (slug && !SLUG.test(slug)) errors.slug = "Solo minúsculas, números y guiones, por ejemplo canchas-el-sol.";
@@ -79,7 +83,7 @@ export function toNewBusiness(values: NewBusinessValues): NewPlatformBusiness {
   return {
     name: values.name.trim(),
     ...(slug ? { slug } : {}),
-    business_type: values.kind,
+    category: values.category as Category,
     delivery: values.delivery,
     owner: {
       email: values.ownerEmail.trim(),
@@ -98,7 +102,7 @@ export function toNewBusiness(values: NewBusinessValues): NewPlatformBusiness {
 export const SERVER_FIELD: Record<string, keyof NewBusinessValues> = {
   name: "name",
   slug: "slug",
-  business_type: "kind",
+  category: "category",
   "owner.email": "ownerEmail",
   "owner.first_name": "ownerFirstName",
   "owner.last_name": "ownerLastName",

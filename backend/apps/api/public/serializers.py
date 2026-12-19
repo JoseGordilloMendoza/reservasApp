@@ -32,6 +32,7 @@ class ServicePublicSerializer(serializers.ModelSerializer):
     rates = RentalRatePublicSerializer(
         many=True, read_only=True, help_text="By time only: prices per hour by day and time (RN-107)."
     )
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
@@ -46,6 +47,7 @@ class ServicePublicSerializer(serializers.ModelSerializer):
             "rates",
             "description",
             "includes",
+            "image_url",
         ]
         extra_kwargs = {
             "kind": {"help_text": "fixed: by appointment. rental: by time (D135)."},
@@ -55,6 +57,9 @@ class ServicePublicSerializer(serializers.ModelSerializer):
 
     def get_includes(self, service) -> list[str]:
         return [line for line in service.includes.splitlines() if line.strip()]
+
+    def get_image_url(self, service) -> str | None:
+        return public_url(service.image)
 
 
 class ResourcePublicSerializer(serializers.ModelSerializer):

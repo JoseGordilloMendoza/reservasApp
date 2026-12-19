@@ -91,6 +91,7 @@ describe("adding a service", () => {
       expect(api.calls.find((call) => call.method === "POST")?.body).toEqual({
         resource_id: 2,
         name: "Alquiler 2 horas",
+        kind: "fixed",
         duration_minutes: 120,
         reference_price: "110.50",
         description: "",
@@ -156,6 +157,112 @@ describe("adding a service", () => {
   });
 });
 
+describe("the advice about resting between appointments", () => {
+  const business = (rest: number) => ({ status: 200, body: { ...PANEL_BUSINESS, settings: { buffer_minutes: rest } } });
+
+  it("sets the rest with one touch", async () => {
+    const api = open([service()], { "GET /panel/business/": business(0), "PATCH /panel/business/": business(10) });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await screen.findByRole("heading", { name: "¿Necesitas un respiro entre citas?" });
+    await user.click(screen.getByRole("button", { name: "10 min" }));
+
+    expect(await screen.findByText(/dejan 10 minutos libres entre citas/)).toBeInTheDocument();
+    expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({ settings: { buffer_minutes: 10 } });
+  });
+
+  it("is only advice: it goes away for good when it is not needed", async () => {
+    open([service()], { "GET /panel/business/": business(0) });
+    const user = userEvent.setup();
+    const { unmount } = renderApp(PATH);
+
+    await user.click(await screen.findByRole("button", { name: "No lo necesito" }));
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+
+    unmount();
+    renderApp(PATH);
+    await screen.findByText("Alquiler 1 hora");
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+  });
+
+  it("says nothing when there is a rest already, or everything is by time", async () => {
+    open([service({ kind: "rental" })], { "GET /panel/business/": business(0) });
+    renderApp(PATH);
+
+    await screen.findByText("Alquiler 1 hora");
+    expect(screen.queryByText(/respiro entre citas/)).not.toBeInTheDocument();
+  });
+});
+
+describe("a service by time (D135)", () => {
+  it("is what the rubro suggests, and takes the night rate", async () => {
+    const api = open([], {
+      "GET /panel/business/": { status: 200, body: { ...PANEL_BUSINESS, suggested_service_kind: "rental" } },
+      "POST /panel/services/": { status: 201, body: service({ id: 20, kind: "rental" }) },
+    }, [SPACES[0]!]);
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    await user.click(await screen.findByRole("button", { name: "Nuevo servicio" }));
+    expect(screen.getByRole("radio", { name: /Por tiempo/ })).toBeChecked();
+    await user.type(screen.getByLabelText("Nombre"), "Alquiler");
+    await user.type(screen.getByLabelText("Precio por hora (S/)"), "60");
+    await user.click(screen.getByRole("button", { name: "Agregar otro precio" }));
+    await user.type(screen.getByLabelText("S/ la hora"), "80");
+    await user.click(screen.getByRole("button", { name: "Agregar" }));
+
+    await waitFor(() => {
+      expect(api.calls.find((call) => call.method === "POST")?.body).toEqual({
+        resource_id: 1,
+        name: "Alquiler",
+        kind: "rental",
+        duration_minutes: 60,
+        max_duration_minutes: 180,
+        block_minutes: 30,
+        rates: [{ weekdays: [0, 1, 2, 3, 4], starts_at: "19:00", ends_at: "00:00", price_per_hour: "80.00" }],
+        reference_price: "60.00",
+        description: "",
+        includes: "",
+      });
+    });
+  });
+
+  it("asks for the price again when a saved one would change its meaning", async () => {
+    open([service({ duration_minutes: 90, reference_price: "90.00" })]);
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    const item = await row("Alquiler 1 hora");
+    await user.click(item.getByRole("button", { name: "Editar" }));
+    await user.click(item.getByRole("radio", { name: /Por tiempo/ }));
+    expect(item.getByLabelText("Precio por hora (S/)")).toHaveValue("");
+
+    await user.click(item.getByRole("radio", { name: /Por cita/ }));
+    expect(item.getByLabelText("Precio (S/)")).toHaveValue("90");
+  });
+
+  it("shows the server's complaint about the rates with them", async () => {
+    const rental = service({
+      kind: "rental",
+      max_duration_minutes: 180,
+      block_minutes: 30,
+      rates: [{ weekdays: [5], starts_at: "19:00:00", ends_at: "00:00:00", price_per_hour: "80.00" }],
+    });
+    open([rental], {
+      "PATCH /panel/services/11/": { status: 400, body: { rates: ["Dos franjas se pisan el sábado."] } },
+    });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    const item = await row("Alquiler 1 hora");
+    expect(item.getByText(/sáb desde las 19:00: S\/ 80 la hora/)).toBeInTheDocument();
+    await user.click(item.getByRole("button", { name: "Editar" }));
+    await user.click(item.getByRole("button", { name: "Guardar" }));
+    expect(await item.findByText("Dos franjas se pisan el sábado.")).toBeInTheDocument();
+  });
+});
+
 describe("changing a service", () => {
   it("edits name, duration and price, but not the space", async () => {
     const api = open([service()], { "PATCH /panel/services/11/": { status: 200, body: service({ name: "Alquiler largo", duration_minutes: 90 }) } });
@@ -178,6 +285,7 @@ describe("changing a service", () => {
     await waitFor(() => {
       expect(api.calls.find((call) => call.method === "PATCH")?.body).toEqual({
         name: "Alquiler largo",
+        kind: "fixed",
         duration_minutes: 90,
         reference_price: "60.00",
         description: "",

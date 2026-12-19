@@ -10,6 +10,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.api.errors import error_response
+from apps.api.push import PushEndpointSerializer, PushKeySerializer, PushSubscriptionSerializer
 from apps.accounts.google import GoogleSignInError, GoogleEmailNotVerified, verify_google_credential
 from apps.availability.hours import opening_hours
 from apps.availability.rental import rental_day
@@ -19,10 +20,11 @@ from apps.businesses.search import normalize_for_search
 from apps.reviews import services as reviews
 from apps.customers import session as customer_session
 from apps.customers.models import CustomerAccount
-from apps.bookings.models import Booking
+from apps.bookings.models import ACTIVE_STATUSES, Booking
 from apps.bookings import services
 from apps.businesses.models import Business
 from apps.catalog.models import Resource, Service
+from apps.notifications import push, subscriptions
 
 from . import serializers as s
 
@@ -249,6 +251,45 @@ class BookingDetailView(ManagedBookingView):
         if booking is None:
             return Response({"code": "not_found", "detail": "Reserva no encontrada."}, status=404)
         return Response(s.BookingPublicSerializer(booking).data)
+
+
+class PushKeyView(PublicAPIView):
+    @extend_schema(summary="Key to subscribe to notices on the phone", responses={200: PushKeySerializer})
+    def get(self, request):
+        return Response({"public_key": push.public_key()})
+
+
+class BookingPushView(ManagedBookingView):
+    """Tell this phone what happens to this booking (D139)."""
+
+    @extend_schema(
+        summary="Be told on this device about a booking",
+        description="Send the subscription as the browser gives it. Only while the booking still stands.",
+        request=PushSubscriptionSerializer,
+        responses={204: None, 404: OpenApiResponse(description="Unknown token."), 409: s.ErrorSerializer},
+    )
+    def put(self, request, token):
+        booking = self.booking_or_404(token)
+        if booking is None:
+            return Response({"code": "not_found", "detail": "Reserva no encontrada."}, status=404)
+        if booking.status not in ACTIVE_STATUSES:
+            return Response({"code": "booking_over", "detail": "Esta reserva ya no tiene avisos pendientes."}, status=409)
+        data = PushSubscriptionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        subscriptions.subscribe_booking(booking, **data.fields_of())
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        summary="Stop being told on this device", request=PushEndpointSerializer, responses={204: None}
+    )
+    def delete(self, request, token):
+        booking = self.booking_or_404(token)
+        if booking is None:
+            return Response({"code": "not_found", "detail": "Reserva no encontrada."}, status=404)
+        data = PushEndpointSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        subscriptions.of_booking(booking).filter(endpoint=data.validated_data["endpoint"]).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CancelBookingView(ManagedBookingView):
@@ -611,6 +652,10 @@ class AccountBookingMixin:
 
 
 class AccountBookingDetailView(AccountBookingMixin, BookingDetailView):
+    pass
+
+
+class AccountBookingPushView(AccountBookingMixin, BookingPushView):
     pass
 
 

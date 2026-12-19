@@ -15,17 +15,22 @@ import { formatShortDate, formatTime, groupSlotsByDay, upcomingDays } from "../l
 import { formatDuration, formatPrice } from "../lib/format";
 import { readGoogleProfile } from "../lib/google";
 import type { GoogleProfile } from "../lib/google";
-import { useAvailability } from "../lib/queries";
+import { useAvailability, useRentalDay } from "../lib/queries";
 import { saveBooking } from "../lib/storage";
 import type { PublicBusiness } from "../lib/types";
 import { whatsappLink } from "../lib/whatsapp";
+import { chosenEnd, isRental, minutesBetween } from "../lib/rental";
+import type { RentalChoice } from "../lib/rental";
 import { Box } from "./Box";
 import { Button, ButtonLink } from "./Button";
 import { DateStrip } from "./DateStrip";
 import { CheckField, Field } from "./Field";
 import { GoogleSignInButton, googleClientId } from "./GoogleSignInButton";
+import { Picture } from "./Picture";
+import { RentalGrid } from "./RentalGrid";
+import { RentalPrices } from "./RentalPrices";
 import { ServiceDetails, hasDetails } from "./ServiceDetails";
-import { ServicePicker, bookableOptions, optionId } from "./ServicePicker";
+import { ServicePicker, bookableOptions, optionId, optionTitle } from "./ServicePicker";
 import type { BookableOption } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
 import { SlotGrid } from "./SlotGrid";
@@ -72,28 +77,40 @@ const STEP_TITLE: Record<StepKey, string> = {
 };
 
 /**
- * The services on the business page of a phone, each with its own "Reservar", as in the mockups: choosing one
- * opens the steps on its days and hours.
+ * Organized service rows on a phone, each with a rounded thumbnail, title, duration/rate and a "Reservar" CTA.
  */
 function ServiceList({ options, onBook }: { options: BookableOption[]; onBook: (key: string) => void }) {
-  const severalResources = new Set(options.map((option) => option.resource.id)).size > 1;
   return (
     <ul className="grid gap-3">
       {options.map((option) => {
         const key = optionId(option);
         const price = formatPrice(option.service.reference_price);
-        const name = severalResources ? `${option.resource.name} · ${option.service.name}` : option.service.name;
+        const name = optionTitle(option, options);
         return (
-          <li key={key} className="grid gap-3 rounded-box border border-edge bg-paper p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-display text-lg font-bold leading-tight">{name}</p>
-                <p className="text-sm text-muted">{formatDuration(option.service.duration_minutes)}</p>
-              </div>
-              {price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
+          <li
+            key={key}
+            className="flex items-center gap-3.5 rounded-box border border-edge bg-paper p-3 max-[350px]:flex-wrap"
+          >
+            {option.service.image_url && (
+              <Picture src={option.service.image_url} className="size-16 shrink-0 rounded-xl border border-edge object-cover" />
+            )}
+
+            <div className="min-w-0 flex-1">
+              <p className="break-words font-display text-lg font-bold leading-tight">{name}</p>
+              {isRental(option.service) ? (
+                <RentalPrices service={option.service} className="mt-0.5 text-muted" />
+              ) : (
+                <p className="mt-0.5 text-sm text-muted">
+                  {formatDuration(option.service.duration_minutes)}
+                  {price ? ` · ${price}` : ""}
+                </p>
+              )}
+              {option.service.description && (
+                <p className="mt-0.5 line-clamp-2 text-sm text-muted">{option.service.description}</p>
+              )}
             </div>
-            {option.service.description && <p className="line-clamp-2 text-sm">{option.service.description}</p>}
-            <Button onClick={() => onBook(key)} aria-label={`Reservar ${name}`}>
+
+            <Button onClick={() => onBook(key)} aria-label={`Reservar ${name}`} className="shrink-0 max-[350px]:w-full">
               Reservar
             </Button>
           </li>
@@ -112,6 +129,9 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   const [optionKey, setOptionKey] = useState(() => (options[0] ? optionId(options[0]) : ""));
   const option = options.find((candidate) => optionId(candidate) === optionKey) ?? options[0];
 
+  // By time (D135): the customer picks where it starts and how long it lasts, instead of a fixed slot.
+  const byTime = Boolean(option && isRental(option.service));
+
   const days = useMemo(() => upcomingDays(timeZone, DAYS_SHOWN), [timeZone]);
   const availability = useAvailability(
     business.slug,
@@ -127,9 +147,11 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   const availableDays = useMemo(() => new Set(slotsByDay.keys()), [slotsByDay]);
   const firstDay = days.find((day) => availableDays.has(day)) ?? null;
 
-  // Until the customer touches anything, the nearest free slot is already chosen.
+  // Until the customer touches anything, the nearest free slot is already chosen. By time nothing is: how long
+  // it lasts is theirs to say.
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [pickedSlot, setPickedSlot] = useState<string | null>(null);
+  const [pickedTime, setPickedTime] = useState<RentalChoice | null>(null);
   const day = pickedDay && availableDays.has(pickedDay) ? pickedDay : firstDay;
   const daySlots = (day && slotsByDay.get(day)) || [];
   const nearest = firstDay ? (slotsByDay.get(firstDay)?.[0]?.starts_at ?? null) : null;
@@ -139,6 +161,18 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       : pickedDay
         ? null
         : nearest;
+
+  const rentalDay = useRentalDay(
+    business.slug,
+    byTime && option && day
+      ? { resource: option.resource.id, service: option.service.id, date: day }
+      : null,
+  );
+
+  // Only what the server still offers counts as chosen: a block someone else took drops the choice.
+  const end = chosenEnd(rentalDay.data, pickedTime);
+  const time = end && pickedTime ? pickedTime : null;
+  const hasTimeSelection = byTime ? time !== null : Boolean(slot);
 
   // What this person typed on an earlier booking, if they asked to keep it. The terms are never kept.
   const account = useAccount();
@@ -151,7 +185,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   const asked = params.get("paso") as StepKey | null;
   const current = !wide && asked && flowSteps.includes(asked) ? asked : null;
   // The last step needs an hour: without one (it was taken, or the address was typed), back to choosing it.
-  const shown: StepKey | null = current === "datos" && !slot ? "cuando" : current;
+  const shown: StepKey | null = current === "datos" && !hasTimeSelection ? "cuando" : current;
   // Where the steps were opened, to close them with as many "backs" as steps were walked.
   const openedAt = useRef<number | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -249,6 +283,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     setOptionKey(key);
     setPickedDay(null);
     setPickedSlot(null);
+    setPickedTime(null);
   }
 
   const create = useMutation({
@@ -259,7 +294,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       api.createBooking(business.slug, {
         ...(google ? { google_credential: google.credential } : {}),
         service: option!.service.id,
-        starts_at: slot!,
+        ...(time ? { starts_at: time.start, ends_at: time.end } : { starts_at: slot! }),
         customer: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() },
         accepted_terms: form.accepted,
       }),
@@ -297,7 +332,9 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         setSlotConflict(true);
         // Someone else took it: forget the choice and show what is free now.
         setPickedSlot(null);
+        setPickedTime(null);
         void queryClient.invalidateQueries({ queryKey: ["availability", business.slug] });
+        void queryClient.invalidateQueries({ queryKey: ["rentalDay", business.slug] });
         // In steps, back to the hours, where the message is read next to what is free now.
         if (current === "datos" && openedAt.current !== null) navigate(-1);
       }
@@ -305,11 +342,11 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   });
 
   // Errors make no sense once the booking being described changes.
-  useEffect(() => setFormError(null), [slot, optionKey]);
+  useEffect(() => setFormError(null), [slot, pickedTime, optionKey]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (sending.current || uncertain || !slot) return;
+    if (sending.current || uncertain || !hasTimeSelection) return;
     if (!navigator.onLine) {
       setFormError("Conéctate a internet para enviar la reserva.");
       return;
@@ -333,8 +370,12 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     );
   }
 
-  const price = formatPrice(option.service.reference_price);
-  const contact = whatsappLink(business.whatsapp, `Hola, quisiera reservar ${option.service.name}.`);
+  const optionDisplayName = optionTitle(option, options);
+  // By time there is a price only once there is a stretch of time to put a price on.
+  const price = byTime
+    ? formatPrice(end?.price)
+    : formatPrice(option.service.reference_price);
+  const contact = whatsappLink(business.whatsapp, `Hola, quisiera reservar ${optionDisplayName}.`);
   const noSlotsAtAll = availability.isSuccess && availableDays.size === 0;
 
   // --- The pieces, the same on every screen. ---
@@ -343,7 +384,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     <>
       <ServicePicker options={options} selected={optionId(option)} onSelect={chooseOption} />
       {(option.service.includes?.length ?? 0) > 0 && (
-        <section aria-label={`Sobre ${option.service.name}`} className="rounded-box border border-edge bg-paper p-4">
+        <section aria-label={`Sobre ${optionDisplayName}`} className="rounded-box border border-edge bg-paper p-4">
           <ServiceDetails service={{ ...option.service, description: "" }} />
         </section>
       )}
@@ -400,33 +441,82 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             onSelect={(next) => {
               setPickedDay(next);
               setPickedSlot(null);
+              setPickedTime(null);
             }}
           />
-          <SlotGrid
-            slots={daySlots}
-            timeZone={timeZone}
-            selected={slot}
-            nearest={nearest}
-            onSelect={(startsAt) => {
-              setPickedDay(day);
-              setSlotConflict(false);
-              setPickedSlot(startsAt);
-            }}
-          />
+          {byTime ? (
+            <>
+              {rentalDay.isPending && (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <Skeleton key={index} className="h-[54px]" />
+                  ))}
+                </div>
+              )}
+              {rentalDay.isError && (
+                <div role="alert" className="flex flex-col gap-3 rounded-box border border-danger p-4">
+                  <p className="flex items-center gap-2 font-semibold text-danger">
+                    <WarningCircle aria-hidden="true" />
+                    No pudimos cargar las horas de ese día.
+                  </p>
+                  <Button variant="plain" onClick={() => void rentalDay.refetch()}>
+                    Intentar otra vez
+                  </Button>
+                </div>
+              )}
+              {rentalDay.isSuccess && (
+                <RentalGrid
+                  day={rentalDay.data}
+                  shortest={option.service.duration_minutes}
+                  longest={option.service.max_duration_minutes}
+                  timeZone={timeZone}
+                  choice={time}
+                  onChange={(next) => {
+                    setPickedDay(day);
+                    setSlotConflict(false);
+                    setPickedTime(next);
+                  }}
+                />
+              )}
+            </>
+          ) : (
+            <SlotGrid
+              slots={daySlots}
+              timeZone={timeZone}
+              selected={slot}
+              nearest={nearest}
+              onSelect={(startsAt) => {
+                setPickedDay(day);
+                setSlotConflict(false);
+                setPickedSlot(startsAt);
+              }}
+            />
+          )}
         </>
       )}
     </>
   );
 
-  const selectedSlot = daySlots.find((item) => item.starts_at === slot);
+  const selectedSlot = byTime ? undefined : daySlots.find((item) => item.starts_at === slot);
   const whoStep = (
     <div className="grid gap-5">
-      {selectedSlot && (
+      {(time || selectedSlot) && (
         <section aria-label="Resumen de la reserva" className="grid gap-1 rounded-box border border-edge bg-tint p-4">
           <h3 className="font-bold">Revisa tu reserva</h3>
-          <p>{option.service.name} · {option.resource.name}</p>
-          <p>{formatShortDate(selectedSlot.starts_at, timeZone)} · {formatTime(selectedSlot.starts_at, timeZone)} a {formatTime(selectedSlot.ends_at, timeZone)}</p>
-          {price && <p className="font-semibold">Precio de referencia: {price}</p>}
+          <p>{optionDisplayName}</p>
+          {time ? (
+            <>
+              <p>{formatShortDate(time.start, timeZone)} · {formatTime(time.start, timeZone)} a {formatTime(time.end, timeZone)}</p>
+              <p className="font-semibold">Total: {formatDuration(minutesBetween(time.start, time.end))}{price ? ` · ${price}` : ""}</p>
+            </>
+          ) : (
+            selectedSlot && (
+              <>
+                <p>{formatShortDate(selectedSlot.starts_at, timeZone)} · {formatTime(selectedSlot.starts_at, timeZone)} a {formatTime(selectedSlot.ends_at, timeZone)}</p>
+                {price && <p className="font-semibold">Precio de referencia: {price}</p>}
+              </>
+            )
+          )}
           <p className="text-sm text-muted">Al enviar, te mostraremos si quedó confirmada o pendiente.</p>
         </section>
       )}
@@ -536,7 +626,13 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   );
 
   const bookLabel = create.isPending ? "Reservando" : price ? `Reservar ${price}` : "Reservar";
-  const chosenWhen = slot ? `${formatShortDate(slot, timeZone)} ${formatTime(slot, timeZone)}` : null;
+  const chosenWhen = byTime
+    ? time
+      ? `${formatShortDate(time.start, timeZone)} ${formatTime(time.start, timeZone)} a ${formatTime(time.end, timeZone)}`
+      : null
+    : slot
+      ? `${formatShortDate(slot, timeZone)} ${formatTime(slot, timeZone)}`
+      : null;
 
   // --- A computer: everything in view, one form with its steps one under the other. ---
 
@@ -551,9 +647,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           )}
 
           {/* With a single service there is nothing to choose, but what it is and includes is still worth saying. */}
-          {options.length === 1 && hasDetails(option.service) && (
-            <section aria-label={`Sobre ${option.service.name}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
-              <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
+          {options.length === 1 && (byTime || hasDetails(option.service)) && (
+            <section aria-label={`Sobre ${optionDisplayName}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
+              <p className="font-display text-xl font-bold leading-tight">{optionDisplayName}</p>
+              {byTime && <RentalPrices service={option.service} className="text-muted" />}
               <ServiceDetails service={option.service} />
             </section>
           )}
@@ -562,7 +659,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             {whenStep}
           </Step>
 
-          {slot && (
+          {hasTimeSelection && (
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 200, damping: 24 }}>
               <Step number={options.length > 1 ? 3 : 2} title="¿A nombre de quién?">
                 {whoStep}
@@ -576,14 +673,14 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             <p className="min-w-0 text-sm leading-tight">
               {chosenWhen ? (
                 <>
-                  <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
+                  <span className="block truncate font-display text-base font-bold">{optionDisplayName}</span>
                   <span className="font-mono text-sm">{chosenWhen}</span>
                 </>
               ) : (
                 <span className="text-muted">Elige un horario para continuar.</span>
               )}
             </p>
-            <Button type="submit" disabled={!slot || create.isPending || uncertain} className="shrink-0 lg:min-w-[200px]">
+            <Button type="submit" disabled={!hasTimeSelection || create.isPending || uncertain} className="shrink-0 lg:min-w-[200px]">
               {bookLabel}
             </Button>
           </div>
@@ -611,9 +708,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         ) : (
           <div className="grid gap-3">
             <div className="flex items-start justify-between gap-3">
-              <p className="font-display text-xl font-bold leading-tight">{option.service.name}</p>
-              {price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
+              <p className="font-display text-xl font-bold leading-tight">{optionDisplayName}</p>
+              {!byTime && price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
             </div>
+            {byTime && <RentalPrices service={option.service} className="text-muted" />}
             <ServiceDetails service={option.service} />
             <Button onClick={() => openAt("cuando")}>Elegir día y hora</Button>
           </div>
@@ -625,8 +723,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4">
             <p className="min-w-0 text-sm leading-tight">
-              <span className="block truncate font-display text-base font-bold">{option.service.name}</span>
-              <span className="text-muted">{price ? `Desde ${price}` : "Elige día y hora"}</span>
+              <span className="block truncate font-display text-base font-bold">{optionDisplayName}</span>
+              <span className="text-muted">
+                {!byTime && price ? price : "Elige día y hora"}
+              </span>
             </p>
             <Button onClick={() => openAt(flowSteps[0]!)} className="shrink-0">
               Reservar
@@ -673,18 +773,17 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 <button
                   type="button"
                   onClick={() => goTo("que")}
-                  className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 text-sm font-semibold"
+                  className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 text-sm font-semibold"
                 >
                   <span className="sr-only">Cambiar el servicio: </span>
-                  {options.length > 1 && option.resource.name !== option.service.name ? `${option.resource.name} · ` : ""}
-                  {option.service.name}
-                  {price ? ` · ${price}` : ""}
+                  {optionDisplayName}
+                  {!byTime && price ? ` · ${price}` : ""}
                 </button>
                 {chosenWhen && shown !== "cuando" && (
                   <button
                     type="button"
                     onClick={() => goTo("cuando")}
-                    className="press inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 font-mono text-sm font-bold"
+                    className="press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-edge bg-paper px-3 font-mono text-sm font-bold"
                   >
                     <span className="sr-only">Cambiar el día y la hora: </span>
                     {chosenWhen}
@@ -703,14 +802,26 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
             </form>
 
             <footer className="border-t border-edge bg-paper px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <div className="mx-auto max-w-2xl">
+              <div className="mx-auto grid max-w-2xl gap-2">
+                {/* By time the grid is long: what was picked and its total stay in view above the button. */}
+                {shown === "cuando" && time && (
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold">
+                    <span className="font-mono">
+                      {formatTime(time.start, timeZone)} a {formatTime(time.end, timeZone)}
+                    </span>
+                    <span>
+                      {formatDuration(minutesBetween(time.start, time.end))}
+                      {price ? ` · ${price}` : ""}
+                    </span>
+                  </p>
+                )}
                 {shown === "datos" ? (
-                  <Button type="submit" form={FORM_ID} disabled={!slot || create.isPending || uncertain} className="w-full">
+                  <Button type="submit" form={FORM_ID} disabled={!hasTimeSelection || create.isPending || uncertain} className="w-full">
                     {bookLabel}
                   </Button>
                 ) : (
-                  <Button onClick={stepForward} disabled={shown === "cuando" && !slot} className="w-full">
-                    {shown === "cuando" && !slot ? "Elige una hora" : "Continuar"}
+                  <Button onClick={stepForward} disabled={shown === "cuando" && !hasTimeSelection} className="w-full">
+                    {shown === "cuando" && !hasTimeSelection ? "Elige una hora" : "Continuar"}
                   </Button>
                 )}
               </div>

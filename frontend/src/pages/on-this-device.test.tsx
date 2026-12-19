@@ -28,9 +28,9 @@ describe("favorites", () => {
     const user = userEvent.setup();
     renderApp(PATH);
 
-    await user.click(await screen.findByRole("button", { name: "Guardar en favoritos" }));
+    await user.click(await screen.findByRole("button", { name: "Guardar" }));
 
-    expect(screen.getByRole("button", { name: "En tus favoritos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardado" })).toBeInTheDocument();
     expect(screen.getByText("Guardado en tus favoritos.")).toBeInTheDocument();
     expect(listFavorites().map((item) => item.slug)).toEqual(["canchas-los-andes"]);
   });
@@ -41,9 +41,9 @@ describe("favorites", () => {
     const user = userEvent.setup();
     renderApp(PATH);
 
-    await user.click(await screen.findByRole("button", { name: "En tus favoritos" }));
+    await user.click(await screen.findByRole("button", { name: "Guardado" }));
 
-    expect(screen.getByRole("button", { name: "Guardar en favoritos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeInTheDocument();
     expect(listFavorites()).toEqual([]);
   });
 
@@ -55,7 +55,7 @@ describe("favorites", () => {
 
     const section = within(await screen.findByRole("region", { name: "Tus favoritos" }));
     expect(section.getByRole("link", { name: /Canchas Los Andes/ })).toHaveAttribute("href", "/canchas-los-andes");
-    expect(section.getByText("Cancha deportiva")).toBeInTheDocument();
+    expect(section.getByText("Deportes")).toBeInTheDocument();
 
     await user.click(section.getByRole("button", { name: "Quitar Canchas Los Andes de tus favoritos" }));
 

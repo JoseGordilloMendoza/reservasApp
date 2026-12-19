@@ -1,10 +1,10 @@
 import type { BusinessKind } from "./platformTypes";
 
-/** What each business type is called on screen. */
+/** What to call a saved business, of which only the type is known (favorites). Elsewhere, the category. */
 export const KIND_LABEL: Record<BusinessKind, string> = {
-  court: "Cancha deportiva",
-  psychologist: "Psicólogo",
-  generic: "General",
+  court: "Deportes",
+  psychologist: "Psicología",
+  generic: "Negocio",
 };
 
 export const KINDS = Object.keys(KIND_LABEL) as BusinessKind[];

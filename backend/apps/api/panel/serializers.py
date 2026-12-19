@@ -193,7 +193,7 @@ class BusinessUpdateSerializer(serializers.ModelSerializer):
     category = serializers.ChoiceField(
         choices=CATEGORIES,
         required=False,
-        error_messages={"invalid_choice": "Elige un rubro de la lista."},
+        error_messages={"invalid_choice": "Elige una categoría de la lista."},
         help_text="What customers look for it as (D129).",
     )
 
@@ -553,6 +553,7 @@ class ServiceSerializer(serializers.ModelSerializer):
         required=False,
         help_text="By time only: prices per hour by day and time (RN-107). Sending it replaces them all.",
     )
+    image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
@@ -571,11 +572,15 @@ class ServiceSerializer(serializers.ModelSerializer):
             "is_active",
             "description",
             "includes",
+            "image_url",
         ]
         extra_kwargs = {
             "description": {"help_text": "A few words the customer reads before choosing it (D128)."},
             "includes": {"help_text": f"What it includes, one item per line, up to {MAX_INCLUDES}."},
         }
+
+    def get_image_url(self, service) -> str | None:
+        return public_url(service.image)
 
     def validate_description(self, value):
         return " ".join(value.split())

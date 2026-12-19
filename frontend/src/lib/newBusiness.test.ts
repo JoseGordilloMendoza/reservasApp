@@ -6,6 +6,7 @@ import type { NewBusinessValues } from "./newBusiness";
 const valid = (overrides: Partial<NewBusinessValues> = {}): NewBusinessValues => ({
   ...emptyBusiness(),
   name: "Canchas El Sol",
+  category: "canchas",
   ownerEmail: "rosa@example.com",
   price: "80",
   ...overrides,
@@ -19,6 +20,7 @@ describe("checking the form to open a business", () => {
   it("asks for what is missing", () => {
     expect(validateNewBusiness(emptyBusiness())).toEqual({
       name: "Escribe el nombre del negocio.",
+      category: "Elige la categoría del negocio.",
       ownerEmail: "Escribe el correo del dueño.",
       price: "Escribe el precio mensual acordado.",
     });
@@ -67,7 +69,7 @@ describe("what the API receives", () => {
   it("sends the minimum, leaving out what was not filled in", () => {
     expect(toNewBusiness(valid())).toEqual({
       name: "Canchas El Sol",
-      business_type: "court",
+      category: "canchas",
       delivery: "email",
       owner: { email: "rosa@example.com" },
       subscription: { price: "80.00", trial_days: 30 },
@@ -79,7 +81,7 @@ describe("what the API receives", () => {
       valid({
         name: "  Canchas El Sol ",
         slug: " el-sol ",
-        kind: "psychologist",
+        category: "psicologia",
         ownerFirstName: " Rosa ",
         ownerLastName: "Quispe",
         plan: " Mensual ",
@@ -90,7 +92,7 @@ describe("what the API receives", () => {
     expect(result).toEqual({
       name: "Canchas El Sol",
       slug: "el-sol",
-      business_type: "psychologist",
+      category: "psicologia",
       delivery: "email",
       owner: { email: "rosa@example.com", first_name: "Rosa", last_name: "Quispe" },
       subscription: { plan_name: "Mensual", price: "79.90", trial_days: 30 },

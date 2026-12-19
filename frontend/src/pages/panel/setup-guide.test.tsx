@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PanelResource, PanelService } from "../../lib/panelTypes";
-import { page, renderApp, signedInRoutes } from "../../test/helpers";
+import { PANEL_BUSINESS, page, renderApp, signedInRoutes } from "../../test/helpers";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -46,6 +46,18 @@ describe("the guide to spaces, hours and services (D128)", () => {
     ]);
     // The demo business is a court: the examples are courts.
     expect(steps.getByText("Por ejemplo: Cancha 1, Cancha 2.")).toBeInTheDocument();
+  });
+
+  it("speaks the language of the business's category, whatever rules it started with", async () => {
+    open([], [], {
+      "GET /panel/business/": { status: 200, body: { ...PANEL_BUSINESS, name: "Cortes Pepo", category: "barberia" } },
+    });
+    renderApp("/panel/ajustes/espacios");
+
+    const steps = await guide();
+    expect(steps.getByText("Por ejemplo: Sillón 1, Barbero Luis.")).toBeInTheDocument();
+    expect(steps.getByText("Por ejemplo: Corte de cabello, 30 minutos, S/ 25.")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByText(/cancha/i)).not.toBeInTheDocument();
   });
 
   it("says, space by space, what is missing before anyone can book", async () => {

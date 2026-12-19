@@ -17,19 +17,21 @@ from apps.catalog.models import Resource
 from apps.customers import trust
 from apps.customers.models import Customer
 from apps.notifications import events
+from apps.notifications.background import run_in_background
 
 from .models import ACTIVE_STATUSES, Booking, BookingEvent, BookingStatus
 from .phone import normalize_phone
 
 def _notify_after_commit(notify, *args):
-    """Run a notice once the surrounding change is committed, so a rollback sends nothing.
+    """Run a notice once the surrounding change is committed, so a rollback sends nothing, and in the
+    background, so nobody waits for the mail server.
 
     robust=True logs a failing notice instead of raising it: the change has already happened.
     It must be a real function, not a partial: Django names the callback when it logs a failure.
     """
 
     def send_notice():
-        notify(*args)
+        run_in_background(notify, *args)
 
     transaction.on_commit(send_notice, robust=True)
 
@@ -37,6 +39,10 @@ def _notify_after_commit(notify, *args):
 # A pending booking should not hold the slot into the last half hour before it starts.
 PENDING_EXPIRY_CUTOFF = timedelta(minutes=30)
 MIN_PENDING_HOLD = timedelta(minutes=5)
+# The business is reminded half way through the hold, or half an hour before its end if that is later.
+# A hold too short for both the first notice and a reminder gets only the first.
+REMINDER_LEAD = timedelta(minutes=30)
+SHORTEST_HOLD_WITH_REMINDER = timedelta(minutes=10)
 
 
 class BookingError(Exception):
@@ -277,10 +283,13 @@ def create_booking(
             token=token,
             actor=BookingEvent.Actor.CUSTOMER,
             verified=proven,
+            now=now,
         )
 
     booking.manage_token = token
     _notify_after_commit(events.booking_created_online, booking, token)
+    if booking.remind_at or booking.expires_at:
+        transaction.on_commit(_wake_clock, robust=True)
     return booking, token
 
 
@@ -369,7 +378,9 @@ def _insert_booking(
     token,
     actor,
     verified=False,
+    now=None,
 ):
+    now = now or timezone.now()
     try:
         with transaction.atomic():
             booking = Booking.objects.create(
@@ -381,6 +392,7 @@ def _insert_booking(
                 ends_at=ends_at,
                 status=status,
                 expires_at=expires_at,
+                remind_at=reminder_time(now, expires_at),
                 price_snapshot=price,
                 duration_snapshot=int((ends_at - starts_at).total_seconds() // 60),
                 source=source,
@@ -597,6 +609,36 @@ def expire_stale_bookings(now=None, *, business=None):
     if business is not None:
         stale = stale.filter(business=business)
     return sum(_mark_expired(pk, now) for pk in list(stale.values_list("pk", flat=True)))
+
+
+def reminder_time(now, expires_at):
+    """When to remind the business of a pending booking, or None when there is nothing to remind."""
+    if expires_at is None or expires_at - now < SHORTEST_HOLD_WITH_REMINDER:
+        return None
+    return expires_at - min((expires_at - now) / 2, REMINDER_LEAD)
+
+
+def remind_expiring_bookings(now=None):
+    """Tell each business about the pending bookings that are about to be released. Returns how many."""
+    now = now or timezone.now()
+    due = Booking.objects.filter(status=BookingStatus.PENDING, remind_at__lte=now, expires_at__gt=now)
+    told = 0
+    for pk in list(due.values_list("pk", flat=True)):
+        with transaction.atomic():
+            # Emptying the moment is what claims it: of two processes, only one gets to tell.
+            claimed = Booking.objects.filter(
+                pk=pk, status=BookingStatus.PENDING, remind_at__lte=now, expires_at__gt=now
+            ).update(remind_at=None)
+            if claimed:
+                _notify_after_commit(events.booking_about_to_expire, pk)
+                told += 1
+    return told
+
+
+def _wake_clock():
+    from . import clock
+
+    clock.wake()
 
 
 def _is_stale_pending(booking, now):

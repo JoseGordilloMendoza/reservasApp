@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { priceText, serviceInput, validateService } from "./services";
+import { fitToBlocks, priceText, ratesError, serviceInput, validateService } from "./services";
 import type { ServiceValues } from "./services";
 
 const values = (overrides: Partial<ServiceValues> = {}): ServiceValues => ({
   resource: "1",
   name: "Alquiler 1 hora",
+  kind: "fixed",
   duration: "60",
+  longest: "180",
+  block: "30",
+  rates: [],
   price: "60",
   description: "",
   includes: "",
@@ -59,6 +63,7 @@ describe("what the API receives", () => {
   it("trims, converts and formats", () => {
     expect(serviceInput(values({ name: "  Corte ", duration: " 45 ", price: "45,5" }), { creating: false })).toEqual({
       name: "Corte",
+      kind: "fixed",
       duration_minutes: 45,
       reference_price: "45.50",
       description: "",
@@ -81,6 +86,42 @@ describe("what the API receives", () => {
 
   it("sends no price when it is empty", () => {
     expect(serviceInput(values({ price: " " }), { creating: false }).reference_price).toBeNull();
+  });
+});
+
+describe("a service by time (D135)", () => {
+  const night = { weekdays: [4, 0, 1, 2, 3], from: "19:00", to: "00:00", price: "80" };
+  const rental = (overrides: Partial<ServiceValues> = {}) => values({ kind: "rental", rates: [night], ...overrides });
+
+  it("sends the shortest and longest booking, the blocks and the rates", () => {
+    expect(validateService(rental(), { creating: false })).toEqual({});
+    expect(serviceInput(rental(), { creating: false })).toMatchObject({
+      kind: "rental",
+      duration_minutes: 60,
+      max_duration_minutes: 180,
+      block_minutes: 30,
+      reference_price: "60.00",
+      rates: [{ weekdays: [0, 1, 2, 3, 4], starts_at: "19:00", ends_at: "00:00", price_per_hour: "80.00" }],
+    });
+  });
+
+  it("sends nothing of that for a service by appointment", () => {
+    const input = serviceInput(values({ rates: [night] }), { creating: false });
+    expect(input).not.toHaveProperty("rates");
+    expect(input).not.toHaveProperty("max_duration_minutes");
+  });
+
+  it("says what is wrong with a rate, and which one", () => {
+    expect(ratesError([{ ...night, weekdays: [] }])).toMatch(/Tarifa 1: elige al menos un día/);
+    expect(ratesError([{ ...night, to: "02:00" }])).toMatch(/crea dos/);
+    expect(ratesError([night, { ...night, weekdays: [5], price: "" }])).toMatch(/Tarifa 2: escribe el precio/);
+    expect(ratesError([night, { ...night, weekdays: [4, 5], from: "22:00" }])).toMatch(/1 y 2 se cruzan \(vie\)/);
+    expect(ratesError([night, { ...night, from: "17:00", to: "19:00" }])).toBeUndefined();
+  });
+
+  it("rounds the lengths to whole blocks, and the longest is never below the shortest", () => {
+    expect(fitToBlocks(rental({ duration: "50", longest: "" }))).toMatchObject({ duration: "60", longest: "180" });
+    expect(fitToBlocks(rental({ duration: "240", longest: "90", block: "60" }))).toMatchObject({ duration: "240", longest: "240" });
   });
 });
 

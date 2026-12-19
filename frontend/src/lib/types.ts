@@ -41,6 +41,7 @@ export interface PublicService {
   /** A few words about it, and what it includes (D128). Empty when the business said nothing. */
   description?: string;
   includes?: string[];
+  image_url?: string | null;
 }
 
 export interface PublicResource {

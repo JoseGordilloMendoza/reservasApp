@@ -1,4 +1,5 @@
 import { ApiError, request } from "./http";
+import type { PushBody } from "./push";
 import type {
   BookingAction,
   PanelReview,
@@ -167,10 +168,11 @@ export const panelApi = {
   schedule: (resourceId: number) =>
     authed<{ rules: ScheduleRule[] }>(`/panel/resources/${resourceId}/schedule/`),
 
-  saveSchedule: (resourceId: number, rules: ScheduleRule[]) =>
+  /** `alsoTo`: other spaces that get the same hours, replacing theirs (D135). */
+  saveSchedule: (resourceId: number, rules: ScheduleRule[], alsoTo: number[] = []) =>
     authed<{ rules: ScheduleRule[] }>(`/panel/resources/${resourceId}/schedule/`, {
       method: "PUT",
-      body: JSON.stringify({ rules }),
+      body: JSON.stringify(alsoTo.length > 0 ? { rules, also_to: alsoTo } : { rules }),
     }),
 
   createService: (service: ServiceInput) =>
@@ -180,6 +182,22 @@ export const panelApi = {
     authed<PanelService>(`/panel/services/${id}/`, { method: "PATCH", body: JSON.stringify(changes) }),
 
   deleteService: (id: number) => authed<null>(`/panel/services/${id}/`, { method: "DELETE" }),
+
+  uploadServiceImage: (id: number, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return authed<PanelService>(`/panel/services/${id}/image/`, { method: "PUT", body });
+  },
+
+  removeServiceImage: (id: number) =>
+    authed<PanelService>(`/panel/services/${id}/image/`, { method: "DELETE" }),
+
+  /** Notices on this device about every booking of the person's businesses (D139). */
+  savePush: (body: PushBody) => authed<null>("/panel/push/", { method: "PUT", body: JSON.stringify(body) }),
+
+  forgetPush: (endpoint: string) => authed<null>("/panel/push/", { method: "DELETE", body: JSON.stringify({ endpoint }) }),
+
+  testPush: () => authed<{ sent: number }>("/panel/push/test/", { method: "POST" }),
 
   resources: () => authed<Page<PanelResource>>("/panel/resources/?page_size=200"),
 

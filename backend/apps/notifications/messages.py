@@ -26,6 +26,11 @@ def when(moment, business):
     )
 
 
+def clock_time(moment, business):
+    """'19:00' in the business's timezone."""
+    return f"{moment.astimezone(ZoneInfo(business.timezone)):%H:%M}"
+
+
 def ticket_url(business, token):
     return f"{settings.FRONTEND_URL}/{business.slug}/reserva/{token}"
 
@@ -85,6 +90,13 @@ def _customer_mail(booking, intro, *, token=None, closing="", payment=False):
         parts.append(f"¿Dudas? Habla con {business.name}:\n{contact}")
     parts.append(f"{business.name}")
     return "\n\n".join(parts)
+
+
+def push_body(booking):
+    """One line for a notice on the phone. It can be read on a locked screen, so it carries no phone number,
+    no email and only the customer's first name."""
+    first_name = (booking.customer.name.split() or [""])[0]
+    return f"{first_name} · {booking.service.name}, {booking.resource.name} · {when(booking.starts_at, booking.business)}"
 
 
 # --- to the customer --------------------------------------------------------------------

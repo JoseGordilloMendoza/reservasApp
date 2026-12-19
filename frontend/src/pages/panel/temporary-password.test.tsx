@@ -80,7 +80,7 @@ describe("an account with a temporary password", () => {
       current_password: "k7mq-4xpd-9tzw",
       new_password: "mi-clave-propia-789",
     }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Canchas Los Andes" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /^Hola/ })).toBeInTheDocument();
   });
 
   it("says so under the field when the temporary password is wrong", async () => {

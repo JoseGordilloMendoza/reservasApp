@@ -2,6 +2,8 @@
 
 La lógica de reservar por tiempo (D135, RN-105 a RN-111) ya está en el servidor y en los tipos del frontend (`lib/types.ts`, `lib/panelTypes.ts`, `api.rentalDay`). Falta la parte visible. Cada tarea dice qué pantalla tocar y qué datos usar. Los textos van en español, sin raya larga, y se prueban en celular de 390 px y en escritorio, en claro y en oscuro.
 
+> **Estado (2026-12-19):** hechas 1, 2, 3 y de la 5 a la 11, en la rama `front-2` (D136). La 12 funciona con los inicios posibles; mostrar la grilla completa en la agenda queda como mejora. **Pendiente:** la 4 (íconos y aspecto de los demás rubros).
+
 ## Datos para probar en local
 
 `python manage.py seed_demo` crea **Canchas Los Andes** con dos canchas **por tiempo**: de 1 a 3 horas, en bloques de 30 minutos, S/ 60 y S/ 70 la hora, y de lunes a viernes desde las 19:00, S/ 80 y S/ 90. El panel entra con `canchas@demo.pe` / `demo12345`. Si la base ya tenía la demo, borra ese negocio o conviértelo a mano para ver los datos nuevos.

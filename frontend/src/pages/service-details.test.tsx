@@ -48,7 +48,7 @@ describe("what a service is and includes, on the business page (D128)", () => {
     expect(within(options).getByText("Grass sintético con luces.")).toBeInTheDocument();
 
     await user.click(within(options).getAllByRole("radio")[0]!);
-    const about = within(await screen.findByRole("region", { name: "Sobre Alquiler 1 hora" }));
+    const about = within(await screen.findByRole("region", { name: "Sobre Cancha 1 · Alquiler 1 hora" }));
     expect(about.getByText("Incluye")).toBeInTheDocument();
     expect(about.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Pelota", "Chalecos"]);
   });

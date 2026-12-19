@@ -84,9 +84,9 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
                   Ninguno todavía: tus clientes no lo ven.
                 </span>
               ) : (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="grid gap-1">
                   {services.map((service) => (
-                    <li key={service.id} className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface px-2.5 py-1">
+                    <li key={service.id} className="inline-flex items-center gap-1.5">
                       <Tag aria-hidden="true" />
                       {service.name} · {formatDuration(service.duration_minutes)}
                     </li>
@@ -232,20 +232,20 @@ export function SpacesPage() {
   const resources = useResources();
   const services = useServices();
   const business = usePanelBusiness();
-  const examples = examplesFor(business.data?.business_type);
+  const examples = examplesFor(business.data);
   const servicesOf = (space: PanelResource) =>
     (services.data?.results ?? []).filter((service) => service.resource.id === space.id && service.is_active);
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <Link to="/panel/ajustes" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+      <Link to="/panel/ajustes" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Ajustes
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Espacios</h1>
       <p className="max-w-[65ch] text-muted">
-        Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Si
-        tienes dos canchas, son dos espacios.
+        Un espacio es dónde atiendes: {examples.space}. Cada uno tiene su propio horario y recibe una reserva a la vez. Por
+        ejemplo, {examples.spaces.join(" y ")} son dos espacios.
       </p>
 
       <SetupGuide current="spaces" />

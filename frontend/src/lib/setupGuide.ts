@@ -1,26 +1,28 @@
 // How an owner sets up what can be booked (D128): spaces, the hours of each one, and the services offered in
-// each one. The examples speak the owner's language, by kind of business.
+// each one. The examples speak the owner's language, by category (D137).
 
-import type { BusinessKind } from "./platformTypes";
+import { categoryOf } from "./categories";
+import type { Category } from "./categories";
 import type { PanelResource, PanelService } from "./panelTypes";
 
 export interface KindExamples {
-  /** What a space is, for this kind of business. */
+  /** What a space is, for this category. */
   space: string;
   spaces: string[];
-  services: { name: string; minutes: number; price?: number; description?: string; includes?: string[] }[];
+  /** `byTime`: rented by the hour (D135). */
+  services: { name: string; minutes: number; price?: number; byTime?: boolean; description?: string; includes?: string[] }[];
 }
 
-export const EXAMPLES: Record<BusinessKind, KindExamples> = {
-  court: {
+export const EXAMPLES: Record<Category, KindExamples> = {
+  canchas: {
     space: "cada cancha",
     spaces: ["Cancha 1", "Cancha 2"],
     services: [
-      { name: "Alquiler 1 hora", minutes: 60, price: 60, includes: ["Pelota", "Chalecos", "Luces de noche"] },
-      { name: "Alquiler 90 minutos", minutes: 90, price: 85 },
+      { name: "Alquiler", minutes: 60, price: 60, byTime: true, includes: ["Pelota", "Chalecos", "Luces de noche"] },
+      { name: "Clase de fútbol", minutes: 60, price: 40 },
     ],
   },
-  psychologist: {
+  psicologia: {
     space: "tu consultorio, o cada profesional si son varios",
     spaces: ["Consultorio", "Lic. Lucía Quispe"],
     services: [
@@ -28,18 +30,76 @@ export const EXAMPLES: Record<BusinessKind, KindExamples> = {
       { name: "Terapia de pareja", minutes: 60, price: 150 },
     ],
   },
-  generic: {
-    space: "cada sillón, mesa, sala o persona que atiende",
-    spaces: ["Sillón 1", "Sala de masajes"],
+  salud: {
+    space: "cada consultorio o profesional",
+    spaces: ["Consultorio 1", "Dra. Ana Torres"],
+    services: [{ name: "Consulta general", minutes: 30, price: 80, includes: ["Evaluación", "Receta"] }],
+  },
+  odontologia: {
+    space: "cada sillón dental u odontólogo",
+    spaces: ["Sillón 1", "Dr. Luis Vargas"],
+    services: [{ name: "Limpieza dental", minutes: 45, price: 100, includes: ["Revisión", "Limpieza", "Flúor"] }],
+  },
+  barberia: {
+    space: "cada sillón o barbero",
+    spaces: ["Sillón 1", "Barbero Luis"],
+    services: [{ name: "Corte de cabello", minutes: 30, price: 25, includes: ["Lavado", "Corte", "Peinado"] }],
+  },
+  belleza: {
+    space: "cada silla o estilista",
+    spaces: ["Silla 1", "Estilista Carla"],
+    services: [{ name: "Corte y peinado", minutes: 60, price: 50, includes: ["Lavado", "Corte", "Peinado"] }],
+  },
+  unas: {
+    space: "cada mesa o persona que atiende",
+    spaces: ["Mesa 1", "Mesa 2"],
+    services: [{ name: "Uñas en gel", minutes: 60, price: 60, includes: ["Limado", "Esmaltado", "Diseño simple"] }],
+  },
+  spa: {
+    space: "cada sala o cabina",
+    spaces: ["Sala 1", "Cabina 2"],
+    services: [{ name: "Masaje relajante", minutes: 60, price: 80, includes: ["Aceites", "Toalla caliente"] }],
+  },
+  gimnasio: {
+    space: "cada sala o entrenador",
+    spaces: ["Sala 1", "Entrenador Diego"],
+    services: [{ name: "Entrenamiento personal", minutes: 60, price: 50, includes: ["Rutina", "Seguimiento"] }],
+  },
+  veterinaria: {
+    space: "cada consultorio o mesa de baño",
+    spaces: ["Consultorio", "Mesa de baño"],
+    services: [{ name: "Consulta veterinaria", minutes: 30, price: 50, includes: ["Revisión", "Receta"] }],
+  },
+  tutorias: {
+    space: "cada profesor o aula",
+    spaces: ["Prof. Rosa Díaz", "Aula 1"],
+    services: [{ name: "Clase de matemática", minutes: 60, price: 40, includes: ["Material de práctica"] }],
+  },
+  salas: {
+    space: "cada sala",
+    spaces: ["Sala A", "Sala B"],
     services: [
-      { name: "Corte de cabello", minutes: 30, price: 25 },
-      { name: "Masaje relajante", minutes: 60, price: 80, includes: ["Aceites", "Toalla caliente"] },
+      { name: "Ensayo", minutes: 60, price: 30, byTime: true, includes: ["Batería", "Amplificadores", "Micrófonos"] },
+      { name: "Grabación de una canción", minutes: 120, price: 150 },
     ],
+  },
+  otros: {
+    space: "cada lugar o persona que atiende",
+    spaces: ["Puesto 1", "Puesto 2"],
+    services: [{ name: "Atención", minutes: 30, price: 30, includes: ["Lo primero", "Lo segundo"] }],
   },
 };
 
-export const examplesFor = (kind: string | undefined): KindExamples =>
-  kind && kind in EXAMPLES ? EXAMPLES[kind as BusinessKind] : EXAMPLES.generic;
+/** The examples of the business's category, so a barber never reads about courts. */
+export const examplesFor = (business: { category?: string; business_type: string } | undefined): KindExamples =>
+  EXAMPLES[business ? categoryOf(business) : "otros"];
+
+/** "Corte de cabello, 30 minutos, S/ 25", or "Alquiler, desde 60 minutos, S/ 60 la hora". */
+export function serviceExample({ services }: KindExamples): string {
+  const { name, minutes, price, byTime } = services[0]!;
+  const cost = price ? `, S/ ${price}${byTime ? " la hora" : ""}` : "";
+  return `${name}, ${byTime ? "desde " : ""}${minutes} minutos${cost}`;
+}
 
 export interface SpaceStatus {
   space: PanelResource;

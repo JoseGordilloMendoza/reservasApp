@@ -107,7 +107,7 @@ Si el cron falla, el sistema sigue siendo correcto.
 | `cancellation_notice_minutes` | 1 440 | 0 a 43 200 |
 | `min_booking_notice_minutes` | 60 | 0 a 43 200 |
 | `booking_horizon_days` | 30 | 1 a 365 |
-| `slot_interval_minutes` | 60 | 5 a 240 |
+| `slot_interval_minutes` | 0 (automático, RN-112) | 0, o 5 a 240 |
 | `buffer_minutes` | 0 | 0 a 240 |
 | `max_active_bookings_per_customer` | 3 | 1 a 50 |
 
@@ -250,7 +250,9 @@ Aún no hay: foto por espacio ni galería (D120) ni cambio de contraseña estand
 - **`notifications/mail.py`:** un correo por destinatario, sin repetidos, que nunca lanza excepciones: un fallo se registra (sin guardar la dirección) y el resto sigue.
 - **`notifications/messages.py`:** el texto de cada correo, sin enviar nada. **`events.py`:** quién recibe qué en cada cambio. Las reglas están en RN-34 a RN-38.
 - **Después de guardar:** los servicios de reservas programan el aviso con `transaction.on_commit(..., robust=True)`. Si la operación se deshace no sale nada, y un error dentro del aviso se registra sin afectar la reserva. Debe ser una función normal y no un `functools.partial`, porque Django usa el nombre de la función al registrar el fallo.
-- **Envío síncrono** en las reservas (con `EMAIL_TIMEOUT` de 10 s) y **en segundo plano** (`background.py`, un hilo) en recuperar contraseña, para que el tiempo de respuesta no delate si el correo existe. Con `EMAIL_IN_BACKGROUND=0` todo corre en el momento, que es lo que usan las pruebas.
+- **Avisos al celular (D139):** `push.py` cifra y firma cada aviso (RFC 8291 y 8292) y lo entrega al servicio del navegador; `subscriptions.py` guarda y olvida dispositivos; `frontend/public/push-sw.js` lo muestra y abre la página. Un dispositivo que ya no existe (404 o 410) se borra solo. Si cambia `SECRET_KEY`, el panel vuelve a suscribir el dispositivo al abrirse; los avisos de clientes pendientes se pierden.
+- **Correos de reservas:** apagados mientras el remitente sea `resend.dev` (`EMAIL_NOTICES`).
+- **Envío en segundo plano** (`background.py`, hasta tres hilos) en las reservas, para que nadie espere al servidor de correo, y en recuperar contraseña, para que el tiempo de respuesta no delate si el correo existe. Con `EMAIL_IN_BACKGROUND=0` todo corre en el momento, que es lo que usan las pruebas.
 - **Enlace de recuperación:** el generador de tokens de Django (`default_token_generator`), atado a la contraseña y al último ingreso, de ahí que sirva una sola vez. Dura una hora (`PASSWORD_RESET_TIMEOUT`). Cambiar la contraseña pone en la lista negra los refresh tokens del usuario.
 - **Límites:** pedir enlace 10/hora por dirección y 3/hora por correo; confirmar 20/hora por dirección.
 

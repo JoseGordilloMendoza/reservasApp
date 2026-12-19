@@ -1,4 +1,4 @@
-import { Check, Copy, Key, Palette, SlidersHorizontal, SquaresFour, Tag } from "@phosphor-icons/react";
+import { BellRinging, Check, Copy, Key, Palette, SlidersHorizontal, SquaresFour, Tag } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { Button } from "../../components/Button";
@@ -8,8 +8,9 @@ import { usePanelBusiness } from "../../lib/panelQueries";
 
 const SECTIONS: MenuEntry[] = [
   { to: "/panel/ajustes/negocio", label: "Mi página", hint: "Nombre, contacto y color", icon: Palette },
+  { to: "/panel/ajustes/avisos", label: "Avisos", hint: "Que tu celular te avise cuando reserven", icon: BellRinging },
   { to: "/panel/ajustes/reglas", label: "Reglas de reserva", hint: "Confirmación, anticipación y cancelación", icon: SlidersHorizontal },
-  { to: "/panel/ajustes/espacios", label: "Espacios y horarios", hint: "Tus canchas o consultorios y cuándo atienden", icon: SquaresFour },
+  { to: "/panel/ajustes/espacios", label: "Espacios y horarios", hint: "Dónde atiendes y en qué horario", icon: SquaresFour },
   { to: "/panel/ajustes/servicios", label: "Servicios", hint: "Qué reservan tus clientes, cuánto dura y cuánto cuesta", icon: Tag },
   { to: "/panel/cambiar-contrasena", label: "Mi contraseña", hint: "Cámbiala cuando quieras", icon: Key },
 ];

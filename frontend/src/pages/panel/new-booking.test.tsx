@@ -84,6 +84,57 @@ describe("writing down a booking", () => {
     });
   });
 
+  describe("by time (D135)", () => {
+    const COURT: PanelService[] = [
+      { ...ONE_SERVICE[0]!, name: "Alquiler", kind: "rental", max_duration_minutes: 180, block_minutes: 30, rates: [] },
+    ];
+
+    async function book(from: string, until: string | null) {
+      const { calls } = open(COURT, { "POST /panel/bookings/": { status: 201, body: created() } });
+      renderApp(PATH);
+      const user = userEvent.setup();
+      const date = await screen.findByLabelText("Día");
+      await user.clear(date);
+      await user.type(date, "2030-01-07");
+      const start = screen.getByLabelText("Desde");
+      await user.clear(start);
+      await user.type(start, from);
+      if (until) {
+        const end = screen.getByLabelText("Hasta");
+        await user.clear(end);
+        await user.type(end, until);
+      }
+      await user.type(screen.getByLabelText("Nombre"), "Marta Díaz");
+      await user.type(screen.getByLabelText("Celular"), "955 111 222");
+      await user.click(screen.getByRole("button", { name: "Anotar reserva" }));
+      return calls;
+    }
+
+    it("proposes the shortest booking as the end", async () => {
+      const calls = await book("17:00", null);
+      await screen.findByRole("heading", { name: "Reserva anotada" });
+      expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+        starts_at: "2030-01-07T22:00:00.000Z",
+        ends_at: "2030-01-07T23:00:00.000Z",
+      });
+    });
+
+    it("ends the next day when the end is past midnight", async () => {
+      const calls = await book("23:00", "01:30");
+      await screen.findByRole("heading", { name: "Reserva anotada" });
+      expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+        starts_at: "2030-01-08T04:00:00.000Z",
+        ends_at: "2030-01-08T06:30:00.000Z",
+      });
+    });
+
+    it("refuses an end equal to the start", async () => {
+      const calls = await book("17:00", "17:00");
+      expect(screen.getByText("Debe terminar después de empezar.")).toBeInTheDocument();
+      expect(calls.some((call) => call.method === "POST")).toBe(false);
+    });
+  });
+
   it("books the service that was chosen", async () => {
     const { calls } = open(TWO_SERVICES, { "POST /panel/bookings/": { status: 201, body: created() } });
     renderApp(PATH);

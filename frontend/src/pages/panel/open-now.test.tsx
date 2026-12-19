@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -53,6 +53,28 @@ describe("the owner says by hand whether the business is open today", () => {
 });
 
 describe("on the business page", () => {
+  it("changes by itself while the page is open, without reloading", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let override: "closed" | null = null;
+    mockApi({
+      "GET /public/businesses/canchas-los-andes/": () => ({
+        status: 200,
+        body: {
+          ...BUSINESS,
+          opening_hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, windows: [{ opens: "00:00", closes: "24:00" }] })),
+          open_override: override,
+        },
+      }),
+    });
+    renderApp("/canchas-los-andes");
+    expect(await screen.findByText("Abierto")).toBeInTheDocument();
+
+    override = "closed";
+    await act(() => vi.advanceTimersByTimeAsync(21_000));
+    expect(await screen.findByText("Cerrado hoy")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("says closed today when the owner said so, even within the hours", async () => {
     mockApi({
       "GET /public/businesses/canchas-los-andes/": {

@@ -345,7 +345,7 @@ describe("the category of the business (D129)", () => {
     const user = userEvent.setup();
     renderApp("/panel/ajustes/negocio");
 
-    const select = await screen.findByLabelText("Rubro");
+    const select = await screen.findByLabelText("Categoría");
     expect(select).toHaveValue("canchas");
     await user.selectOptions(select, "Spa y masajes");
     await user.click(screen.getByRole("button", { name: /Guardar/ }));

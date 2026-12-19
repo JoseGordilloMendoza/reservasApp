@@ -25,10 +25,12 @@ interface Props {
   booking: PanelBooking;
   business: string;
   timeZone: string;
+  /** The booking once confirmed: its card leaves the list, and the customer still has to be told. */
+  onConfirmed?: (booking: PanelBooking) => void;
 }
 
 /** A booking waiting for an answer: everything needed to confirm or reject it without opening it. */
-export function PendingCard({ booking, business, timeZone }: Props) {
+export function PendingCard({ booking, business, timeZone, onConfirmed }: Props) {
   const action = useBookingAction();
   const price = formatPrice(booking.price);
 
@@ -62,7 +64,10 @@ export function PendingCard({ booking, business, timeZone }: Props) {
       <ContactLinks phone={booking.customer.phone} message={greeting(booking, business, timeZone)} />
 
       <div className="grid gap-3">
-        <Button onClick={() => action.mutate({ id: booking.id, action: "confirm" })} disabled={action.isPending}>
+        <Button
+          onClick={() => action.mutateAsync({ id: booking.id, action: "confirm" }).then(onConfirmed, () => undefined)}
+          disabled={action.isPending}
+        >
           <Check aria-hidden="true" />
           Confirmar
         </Button>
@@ -116,8 +121,11 @@ export function BookingRow({ booking, timeZone, showDay = false }: { booking: Pa
             {owesSomething(booking) && <span className="text-danger">Falta S/ {Number(booking.balance)}</span>}
             {booking.customer_trust.level === "flagged" && <span className="text-danger">Con faltas</span>}
           </span>
+          {/* Under the name: beside it, on a phone, there is no room for both. */}
+          <span className="mt-2 block">
+            <StatusBadge status={booking.status} />
+          </span>
         </span>
-        <StatusBadge status={booking.status} />
       </Link>
     </li>
   );

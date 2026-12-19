@@ -13,11 +13,16 @@ export function retryUnlessClientError(failures: number, error: unknown) {
   return failures < 2;
 }
 
+const BUSINESS_REFRESH_MS = 20_000;
+
 export function useBusiness(slug: string) {
   return useQuery({
     queryKey: ["business", slug],
     queryFn: () => api.business(slug),
-    staleTime: 60_000,
+    // What was saved is shown at once, but always checked: the owner may have just said "closed today" (D127).
+    staleTime: 0,
+    // And asked again while the page is in view, so the change arrives without reloading.
+    refetchInterval: BUSINESS_REFRESH_MS,
   });
 }
 
@@ -55,6 +60,18 @@ export function useAvailability(
   return useQuery({
     queryKey: ["availability", slug, params],
     queryFn: () => api.availability(slug, params!),
+    enabled: params !== null,
+    staleTime: 15_000,
+  });
+}
+
+export function useRentalDay(
+  slug: string,
+  params: { resource: number; service: number; date: string } | null,
+) {
+  return useQuery({
+    queryKey: ["rentalDay", slug, params],
+    queryFn: () => api.rentalDay(slug, params!),
     enabled: params !== null,
     staleTime: 15_000,
   });

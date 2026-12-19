@@ -5,6 +5,7 @@ from rest_framework import serializers
 from apps.accounts.models import Membership
 from apps.billing.models import Subscription, SubscriptionPayment
 from apps.billing.services import standing
+from apps.businesses.categories import CATEGORIES, type_for_category
 from apps.businesses.models import Business
 from apps.businesses.validators import validate_slug_not_reserved
 from apps.platformadmin.models import ActivityLog
@@ -78,6 +79,7 @@ class BusinessRowSerializer(serializers.ModelSerializer):
             "slug",
             "name",
             "business_type",
+            "category",
             "status",
             "created_at",
             "standing",
@@ -189,11 +191,22 @@ class BusinessCreateSerializer(serializers.Serializer):
         validators=[validate_slug_not_reserved],
         help_text="The public link. Made from the name when left out.",
     )
-    business_type = serializers.ChoiceField(choices=Business.BusinessType.choices, default=Business.BusinessType.GENERIC)
+    category = serializers.ChoiceField(
+        choices=CATEGORIES, required=False, help_text="What customers look for it as (D129). It also picks the default rules."
+    )
+    business_type = serializers.ChoiceField(
+        choices=Business.BusinessType.choices,
+        required=False,
+        help_text="The default rules. Taken from the category when left out.",
+    )
     timezone = serializers.CharField(max_length=64, default="America/Lima", validators=[check_timezone])
     owner = OwnerInputSerializer()
     subscription = SubscriptionInputSerializer()
     delivery = serializers.ChoiceField(choices=DELIVERY_CHOICES, default="email", help_text=DELIVERY_HELP)
+
+    def validate(self, attrs):
+        attrs.setdefault("business_type", type_for_category(attrs.get("category")))
+        return attrs
 
 
 class SuspendSerializer(serializers.Serializer):

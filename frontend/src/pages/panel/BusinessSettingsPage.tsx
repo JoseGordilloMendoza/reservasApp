@@ -171,7 +171,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
             onChange={(event) => set({ name: event.target.value })}
           />
           <SelectField
-            label="Rubro"
+            label="Categoría"
             hint="Así te encuentran en la página de inicio, junto a los negocios como el tuyo."
             value={values.category}
             error={errors.category}
@@ -420,7 +420,7 @@ export function BusinessSettingsPage() {
     <div className="grid grid-cols-1 gap-6">
       <Link
         to="/panel/ajustes"
-        className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
+        className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
       >
         <ArrowLeft aria-hidden="true" />
         Ajustes

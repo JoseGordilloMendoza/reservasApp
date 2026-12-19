@@ -32,7 +32,7 @@ function Entry({ entry }: { entry: ActivityEntry }) {
         </time>
         <span>{entry.actor_email}</span>
         {entry.business_slug && (
-          <Link to={`/plataforma/negocios/${entry.business_slug}`} className="font-semibold text-text underline decoration-[3px] underline-offset-4">
+          <Link to={`/plataforma/negocios/${entry.business_slug}`} className="inline-flex min-h-[44px] items-center font-semibold text-text underline decoration-[3px] underline-offset-4">
             /{entry.business_slug}
           </Link>
         )}

@@ -25,7 +25,7 @@ def test_only_a_category_from_the_list(panel, business):
     response = panel.patch(reverse("panel-business"), {"category": "casino"}, format="json")
 
     assert response.status_code == 400
-    assert response.json()["category"] == ["Elige un rubro de la lista."]
+    assert response.json()["category"] == ["Elige una categoría de la lista."]
 
 
 def test_the_directory_cards_carry_the_category(business):

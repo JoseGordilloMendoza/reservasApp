@@ -111,6 +111,7 @@ OPTIONAL = {
     "EMAIL_USE_SSL": "only for providers that want port 465",
     "EMAIL_TIMEOUT": "ten seconds is right",
     "EMAIL_IN_BACKGROUND": "on by default",
+    "EMAIL_NOTICES": "off while the sender is resend.dev, on with a domain of our own",
     "SECURE_SSL_REDIRECT": "on by default in production",
     "HSTS_SECONDS": "starts at an hour and is raised by hand once HTTPS is known to be right",
     "LOG_LEVEL": "INFO by default",

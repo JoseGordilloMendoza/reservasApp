@@ -2,14 +2,16 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 import { categoriesIn } from "./BusinessDirectory";
+import { firstName, useAccount } from "../lib/customerSession";
 import { useDirectory } from "../lib/queries";
 import { CategoryGrid } from "./CategoryGrid";
 
 /**
  * The top of the home page on a phone, as in the app mockups (D133): a greeting, a search that opens the search
- * screen, and the rubros within reach of the thumb. On a wider screen the big welcome block does this job.
+ * screen, and the categories within reach of the thumb. On a wider screen the big welcome block does this job.
  */
 export function MobileHome() {
+  const account = useAccount();
   const directory = useDirectory();
   const categories = categoriesIn(directory.data?.results ?? []);
 
@@ -17,9 +19,11 @@ export function MobileHome() {
     <section aria-labelledby="mobile-hello" className="grid gap-5 pt-2 md:hidden">
       <div>
         <p id="mobile-hello" className="font-display text-3xl font-bold leading-tight tracking-[-0.02em]">
-          Encuentra tu próximo horario
+          {account ? `Hola, ${firstName(account)}` : "Hola"}
         </p>
-        <p className="mt-1 text-base text-muted">Busca un negocio o servicio y reserva sin crear una cuenta.</p>
+        <p className="mt-1 text-base text-muted">
+          {account ? "Encuentra tu próximo horario." : "Encuentra tu próximo horario y reserva sin crear una cuenta."}
+        </p>
       </div>
 
       <Link
@@ -32,7 +36,7 @@ export function MobileHome() {
 
       {categories.length > 0 && (
         <div className="grid gap-3">
-          <h2 className="font-display text-xl font-bold">Rubros</h2>
+          <h2 className="font-display text-xl font-bold">Categorías</h2>
           <CategoryGrid categories={categories} />
         </div>
       )}

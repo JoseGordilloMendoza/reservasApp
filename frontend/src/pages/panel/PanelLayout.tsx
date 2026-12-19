@@ -1,13 +1,16 @@
 import { ThemeButton } from "../../components/ThemeButton";
 import { CalendarX, DotsThree, Gear, House, IconContext, ListChecks, Plus, SignOut, Star, Users } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { Logo } from "../../components/Logo";
 
 import { SubscriptionBanner } from "../../components/panel/SubscriptionBanner";
 import { SupportBanner } from "../../components/panel/SupportBanner";
 import { useAuth } from "../../lib/auth";
+import { panelApi } from "../../lib/panelApi";
 import { usePanelBusiness } from "../../lib/panelQueries";
+import { renewPanelPush } from "../../lib/push";
 import { useAccent } from "../../lib/queries";
 
 interface Item {
@@ -41,7 +44,7 @@ const VISIBLE = { phone: "lg:hidden", desktop: "max-lg:hidden" } as const;
 function tabClass({ isActive }: { isActive: boolean }, highlight?: boolean) {
   const base =
     "press flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-box border border-edge " +
-    "px-2 py-1 font-display text-sm font-bold leading-none lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-lg ";
+    "px-1 py-1 font-display text-sm font-bold leading-none max-[350px]:text-xs lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-lg ";
   if (highlight) return base + "bg-accent text-on-accent shadow-card-sm";
   return base + (isActive ? "bg-line text-paper" : "bg-surface text-text shadow-card-sm");
 }
@@ -54,6 +57,29 @@ export function PanelLayout() {
   const path = useLocation().pathname;
   const memberships = auth.user?.memberships ?? [];
   const current = auth.membership;
+
+  // A notice says which business its booking is of, in case another one is open (D139).
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("negocio");
+  const { selectBusiness } = auth;
+  const known = memberships.some((membership) => membership.business.slug === asked);
+  const elsewhere = known && asked !== current?.business.slug;
+  useEffect(() => {
+    if (!asked) return;
+    if (elsewhere) selectBusiness(asked);
+    setParams(
+      (previous) => {
+        previous.delete("negocio");
+        return previous;
+      },
+      { replace: true },
+    );
+  }, [asked, elsewhere, selectBusiness, setParams]);
+
+  useEffect(() => {
+    // Nothing to say if it fails: it is tried again the next time the panel opens.
+    renewPanelPush(panelApi.savePush).catch(() => undefined);
+  }, []);
 
   return (
     <IconContext.Provider value={{ weight: "bold", size: 22 }}>

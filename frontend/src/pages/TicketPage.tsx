@@ -17,6 +17,7 @@ import { Button, ButtonLink, buttonClass } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { ReviewBox } from "../components/ReviewBox";
 import { Ticket } from "../components/Ticket";
+import { TicketPush } from "../components/TicketPush";
 import { ApiError, api } from "../lib/api";
 import { accountRef, bookingKey, linkRef } from "../lib/bookingRef";
 import type { BookingRef } from "../lib/bookingRef";
@@ -180,7 +181,7 @@ function TicketView({
       <div className="grid gap-6">
         <Link
           to={`/${data.business.slug}`}
-          className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
+          className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4"
         >
           <ArrowLeft aria-hidden="true" />
           {data.business.name}
@@ -258,6 +259,8 @@ function TicketView({
             </ButtonLink>
           )}
 
+          {live && <TicketPush bookingRef={bookingRef} pending={data.status === "pending"} />}
+
           {receipt && (
             <div className="grid gap-1.5">
               <ButtonLink
@@ -332,7 +335,7 @@ function TicketView({
                 onClick={() => cancel.mutate()}
                 disabled={cancel.isPending}
               >
-                Sí, cancelar
+                {cancel.isPending ? "Cancelando" : "Sí, cancelar"}
               </Button>
               <Button variant="plain" onClick={() => setConfirming(false)}>
                 Mantenerla

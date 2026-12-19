@@ -9,9 +9,10 @@ import { Skeleton } from "../../components/Skeleton";
 import { validateCustomer } from "../../lib/customer";
 import type { CustomerErrors } from "../../lib/customer";
 import { useAuth } from "../../lib/auth";
-import { dateKey, formatLongDate, formatTime, nextWholeHour } from "../../lib/dates";
+import { addDays, dateKey, formatLongDate, formatTime, nextWholeHour } from "../../lib/dates";
 import { formatDuration, formatPrice } from "../../lib/format";
 import { ApiError } from "../../lib/http";
+import { isRental, minutesBetween } from "../../lib/rental";
 import type { PanelCreatedBooking, PanelService } from "../../lib/panelTypes";
 import { useCreateBooking, usePanelBusiness, useServices } from "../../lib/panelQueries";
 import { zonedToUtc } from "../../lib/time";
@@ -57,10 +58,13 @@ function ServiceChoice({
               </span>
               <span className="text-sm">
                 {several ? `${service.name} · ` : ""}
-                {formatDuration(service.duration_minutes)}
+                {isRental(service) ? "Por tiempo" : formatDuration(service.duration_minutes)}
               </span>
             </span>
-            <span className="font-mono font-bold">{price}</span>
+            <span className="shrink-0 whitespace-nowrap text-right font-mono font-bold">
+              {price}
+              {price && isRental(service) && <span className="block font-sans text-sm font-semibold">la hora</span>}
+            </span>
           </button>
         );
       })}
@@ -99,9 +103,13 @@ function Done({ booking, business, slug, timeZone, onAnother }: {
       <div className="grid gap-2 rounded-box border border-edge bg-surface p-5 text-text shadow-card">
         <p className="font-display text-3xl font-bold leading-tight">{booking.customer.name}</p>
         <p className="font-display text-lg font-bold first-letter:uppercase">{formatLongDate(booking.starts_at, timeZone)}</p>
-        <p className="font-mono text-4xl font-bold leading-none">{formatTime(booking.starts_at, timeZone)}</p>
+        <p className="font-mono text-4xl font-bold leading-none">
+          {formatTime(booking.starts_at, timeZone)}
+          <span className="ml-2 text-2xl font-semibold text-muted">a {formatTime(booking.ends_at, timeZone)}</span>
+        </p>
         <p className="text-muted">
-          {booking.service.name} · {booking.resource.name}
+          {booking.service.name} · {booking.resource.name} · {formatDuration(booking.duration_minutes)}
+          {booking.price ? ` · ${formatPrice(booking.price)}` : ""}
         </p>
       </div>
 
@@ -161,10 +169,12 @@ function NewBookingForm() {
 
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [when, setWhen] = useState<{ date: string; time: string } | null>(null);
+  // By time only: until when, as typed. Untouched, it is the shortest booking from the start.
+  const [until, setUntil] = useState<string | null>(null);
   const [customer, setCustomer] = useState({ name: "", phone: "", email: "" });
   const sending = useRef(false);
   const [uncertain, setUncertain] = useState(false);
-  const [errors, setErrors] = useState<CustomerErrors & { when?: string }>({});
+  const [errors, setErrors] = useState<CustomerErrors & { when?: string; until?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<PanelCreatedBooking | null>(null);
 
@@ -188,6 +198,7 @@ function NewBookingForm() {
           setCreated(null);
           setCustomer({ name: "", phone: "", email: "" });
           setWhen(null);
+          setUntil(null);
         }}
       />
     );
@@ -202,6 +213,20 @@ function NewBookingForm() {
     ? { date: dateKey(start, timeZone), time: formatTime(start, timeZone) }
     : nextWholeHour(timeZone));
 
+  const service = active.find((each) => each.id === chosenService);
+  const byTime = service !== undefined && isRental(service);
+  const startsAt = moment.date && moment.time ? zonedToUtc(moment.date, moment.time, timeZone) : null;
+  const shortest =
+    startsAt && service ? new Date(startsAt.getTime() + service.duration_minutes * 60_000).toISOString() : null;
+  const untilTime = until ?? (shortest ? formatTime(shortest, timeZone) : "");
+  // "From 23:00 to 01:00" ends the next day.
+  const nextDay = untilTime <= moment.time;
+  const endsAt =
+    byTime && startsAt && untilTime
+      ? zonedToUtc(nextDay ? addDays(moment.date, 1) : moment.date, untilTime, timeZone)
+      : null;
+  const length = startsAt && endsAt && untilTime !== moment.time ? minutesBetween(startsAt.toISOString(), endsAt.toISOString()) : 0;
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (sending.current || uncertain) return;
@@ -211,17 +236,20 @@ function NewBookingForm() {
     }
     setFormError(null);
 
-    const found: CustomerErrors & { when?: string } = validateCustomer({ ...customer, accepted: true });
+    const found: CustomerErrors & { when?: string; until?: string } = validateCustomer({ ...customer, accepted: true });
     delete found.accepted;
-    if (!moment.date || !moment.time) found.when = "Elige el día y la hora.";
+    if (!startsAt) found.when = "Elige el día y la hora.";
+    if (byTime && !untilTime) found.until = "Elige hasta qué hora.";
+    else if (byTime && untilTime === moment.time) found.until = "Debe terminar después de empezar.";
     setErrors(found);
-    if (Object.keys(found).length > 0 || chosenService === null) return;
+    if (Object.keys(found).length > 0 || chosenService === null || !startsAt) return;
 
     sending.current = true;
     create.mutate(
       {
         service: chosenService,
-        starts_at: zonedToUtc(moment.date, moment.time, timeZone!).toISOString(),
+        starts_at: startsAt.toISOString(),
+        ...(endsAt ? { ends_at: endsAt.toISOString() } : {}),
         customer: { name: customer.name.trim(), phone: customer.phone.trim(), email: customer.email.trim() },
       },
       {
@@ -249,7 +277,7 @@ function NewBookingForm() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <Link to="/panel" className="inline-flex w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
+      <Link to="/panel" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-display font-bold underline decoration-[3px] underline-offset-4">
         <ArrowLeft aria-hidden="true" />
         Inicio
       </Link>
@@ -265,13 +293,16 @@ function NewBookingForm() {
           {active.length > 1 && (
             <section aria-labelledby="servicio" className="grid gap-3">
               <h2 id="servicio" className="font-display text-2xl font-bold">¿Qué reserva?</h2>
-              <ServiceChoice services={active} selected={chosenService} onSelect={setServiceId} />
+              <ServiceChoice services={active} selected={chosenService} onSelect={(id) => {
+                setServiceId(id);
+                setUntil(null);
+              }} />
             </section>
           )}
 
           <section aria-labelledby="cuando" className="grid gap-4">
             <h2 id="cuando" className="font-display text-2xl font-bold">¿Cuándo?</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2">
               <Field
                 label="Día"
                 type="date"
@@ -280,13 +311,25 @@ function NewBookingForm() {
                 error={errors.when}
               />
               <Field
-                label="Hora"
+                label={byTime ? "Desde" : "Hora"}
                 type="time"
                 step={300}
                 value={moment.time}
                 onChange={(event) => setWhen({ ...moment, time: event.target.value })}
               />
+              {byTime && (
+                <Field
+                  label="Hasta"
+                  type="time"
+                  step={300}
+                  value={untilTime}
+                  error={errors.until}
+                  hint={length > 0 ? `Son ${formatDuration(length)}${nextDay ? ", hasta el día siguiente" : ""}.` : undefined}
+                  onChange={(event) => setUntil(event.target.value)}
+                />
+              )}
             </div>
+            {byTime && <p className="text-sm text-muted">Puedes anotar cualquier duración. El precio se calcula con tus tarifas.</p>}
           </section>
 
           <section aria-labelledby="cliente" className="grid gap-4">

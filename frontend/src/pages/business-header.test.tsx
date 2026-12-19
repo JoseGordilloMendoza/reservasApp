@@ -38,8 +38,8 @@ describe("the head of the business page", () => {
     page({ opening_hours: ALWAYS_DAYTIME });
 
     const head = within(await poster());
-    expect(head.getByText("Abierto ahora")).toBeInTheDocument();
-    expect(head.getByText("Cierra a las 22:00")).toBeInTheDocument();
+    expect(head.getByText("Abierto")).toBeInTheDocument();
+    expect(head.getByText("Cierra a las 10pm")).toBeInTheDocument();
   });
 
   it("says when it opens again while it is closed", async () => {
@@ -48,7 +48,7 @@ describe("the head of the business page", () => {
 
     const head = within(await poster());
     expect(head.getByText("Cerrado")).toBeInTheDocument();
-    expect(head.getByText("Abre mañana a las 08:00")).toBeInTheDocument();
+    expect(head.getByText("Abre mañana a las 8am")).toBeInTheDocument();
   });
 
   it("says nothing about being open when the business has no hours", async () => {

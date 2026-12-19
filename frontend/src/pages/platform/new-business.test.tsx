@@ -34,6 +34,7 @@ function open(extra: Parameters<typeof signedInRoutes>[0] = {}) {
 
 async function fillMinimum(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText("Nombre del negocio"), "Canchas El Sol");
+  await user.selectOptions(screen.getByLabelText("Categoría"), "canchas");
   await user.type(screen.getByLabelText("Correo del dueño"), "rosa@example.com");
   await user.type(screen.getByLabelText("Precio al mes (S/)"), "80");
 }
@@ -41,10 +42,10 @@ async function fillMinimum(user: ReturnType<typeof userEvent.setup>) {
 const post = (api: ReturnType<typeof open>) => api.calls.find((call) => call.method === "POST" && call.path === "/platform/businesses/");
 
 describe("opening a business", () => {
-  it("starts with a court, a 30 day trial and nothing else filled in", async () => {
+  it("asks for the category, with a 30 day trial and nothing else filled in", async () => {
     open();
 
-    expect(await screen.findByLabelText("Tipo")).toHaveValue("court");
+    expect(await screen.findByLabelText("Categoría")).toHaveValue("");
     expect(screen.getByLabelText("Días de prueba")).toHaveValue("30");
     expect(screen.getByRole("radio", { name: /Prueba de unos días/ })).toBeChecked();
   });
@@ -59,7 +60,7 @@ describe("opening a business", () => {
     expect(await screen.findByRole("heading", { name: "Negocio abierto" })).toBeInTheDocument();
     expect(post(api)?.body).toEqual({
       name: "Canchas El Sol",
-      business_type: "court",
+      category: "canchas",
       delivery: "email",
       owner: { email: "rosa@example.com" },
       subscription: { price: "80.00", trial_days: 30 },
@@ -86,7 +87,7 @@ describe("opening a business", () => {
     const user = userEvent.setup();
     await fillMinimum(user);
 
-    await user.selectOptions(screen.getByLabelText("Tipo"), "psychologist");
+    await user.selectOptions(screen.getByLabelText("Categoría"), "barberia");
     await user.type(screen.getByLabelText(/Link/), "el-sol");
     await user.type(screen.getByLabelText("Plan (opcional)"), "Mensual");
     await user.type(screen.getByLabelText("Nombre del dueño"), "Rosa");
@@ -97,7 +98,7 @@ describe("opening a business", () => {
     expect(post(api)?.body).toEqual({
       name: "Canchas El Sol",
       slug: "el-sol",
-      business_type: "psychologist",
+      category: "barberia",
       delivery: "email",
       owner: { email: "rosa@example.com", first_name: "Rosa", last_name: "Quispe" },
       subscription: { plan_name: "Mensual", price: "80.00", trial_days: 30 },

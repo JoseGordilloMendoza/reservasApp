@@ -6,7 +6,7 @@ import type { PublicBusiness } from "../lib/types";
 
 interface Props {
   business: PublicBusiness;
-  /** Same shape as the other chips of the page, so it sits among them. */
+  /** The shape of the buttons it sits beside. */
   className: string;
 }
 
@@ -35,13 +35,14 @@ export function FavoriteButton({ business, className }: Props) {
 
   return (
     <>
-      <button type="button" onClick={toggle} className={`${className} press shadow-card-sm`}>
-        <Heart aria-hidden="true" weight={saved ? "fill" : "regular"} />
-        {/* On a phone the button is narrow: one short word shows, the full words are what a screen reader says. */}
-        <span className="max-md:sr-only">{saved ? "En tus favoritos" : "Guardar en favoritos"}</span>
-        <span aria-hidden="true" className="md:hidden">
-          {saved ? "Guardado" : "Guardar"}
-        </span>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={saved}
+        className={`${className} press shadow-card-sm`}
+      >
+        <Heart aria-hidden="true" weight={saved ? "fill" : "regular"} className={saved ? "text-danger" : ""} />
+        <span>{saved ? "Guardado" : "Guardar"}</span>
       </button>
       <span aria-live="polite" className="sr-only">
         {said}

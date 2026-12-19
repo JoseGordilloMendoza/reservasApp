@@ -14,13 +14,14 @@ djangorestframework_simplejwt==5.5.1
 drf-spectacular==0.30.0
 google-auth==2.62.0
 gunicorn==23.0.0
+http_ece==1.2.3
 idna==3.20
 inflection==0.5.1
 jmespath==1.1.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 packaging==26.3
-pillow==12.3.0
+pillow==13.0.0
 psycopg==3.3.6
 psycopg-binary==3.3.6
 pyasn1==0.6.5

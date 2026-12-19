@@ -9,6 +9,8 @@ class Setting:
     min: int | None = None
     max: int | None = None
     choices: tuple[str, ...] | None = None
+    # 0 is also valid, whatever the minimum: it means "automatic".
+    or_zero: bool = False
 
     def error_for(self, value):
         """Return a message if `value` is not valid for this setting, else None."""
@@ -18,6 +20,8 @@ class Setting:
             return None
         if isinstance(value, bool) or not isinstance(value, int):
             return "must be an integer"
+        if self.or_zero and value == 0:
+            return None
         if self.min is not None and value < self.min:
             return f"must be at least {self.min}"
         if self.max is not None and value > self.max:
@@ -36,7 +40,8 @@ SETTINGS_SCHEMA = {
     "cancellation_notice_minutes": Setting(1440, min=0, max=43200),
     "min_booking_notice_minutes": Setting(60, min=0, max=43200),
     "booking_horizon_days": Setting(30, min=1, max=365),
-    "slot_interval_minutes": Setting(60, min=5, max=240),
+    # 0: automatic, from how long each service lasts (RN-112).
+    "slot_interval_minutes": Setting(0, min=5, max=240, or_zero=True),
     "buffer_minutes": Setting(0, min=0, max=240),
     "max_active_bookings_per_customer": Setting(3, min=1, max=50),
     # The same cap for someone not yet trusted (a first booking, or one with a no-show).

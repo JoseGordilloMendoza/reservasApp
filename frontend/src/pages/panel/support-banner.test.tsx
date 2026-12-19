@@ -48,7 +48,7 @@ describe("the support bar", () => {
     signedInRoutes({ "GET /panel/bookings/": { status: 200, body: page([]) } });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: "Canchas Los Andes" });
+    await screen.findByRole("heading", { name: /^Hola/ });
     expect(screen.queryByText(/Sesión de soporte/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Terminar soporte" })).not.toBeInTheDocument();
   });

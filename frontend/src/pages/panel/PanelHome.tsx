@@ -1,11 +1,16 @@
 import { CalendarBlank, CheckCircle } from "@phosphor-icons/react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { buttonClass } from "../../components/Button";
 import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
+import { ConfirmedNotice } from "../../components/panel/ConfirmedNotice";
+import { PushCard } from "../../components/panel/PushCard";
 import { OpenNowSwitch } from "../../components/panel/OpenNowSwitch";
 import { VerifyBooking } from "../../components/panel/VerifyBooking";
 import { Skeleton } from "../../components/Skeleton";
+import { useAuth } from "../../lib/auth";
+import type { PanelBooking } from "../../lib/panelTypes";
 import { usePanelBusiness, usePendingBookings, useTodayBookings } from "../../lib/panelQueries";
 
 function Heading({ id, children, count }: { id: string; children: string; count?: number }) {
@@ -32,12 +37,15 @@ function ListSkeleton({ rows }: { rows: number }) {
 }
 
 export function PanelHome() {
+  const { user } = useAuth();
   const business = usePanelBusiness();
   const pending = usePendingBookings();
   const today = useTodayBookings(business.data?.timezone);
 
+  const [confirmed, setConfirmed] = useState<PanelBooking | null>(null);
   const timeZone = business.data?.timezone;
   const name = business.data?.name ?? "";
+  const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
 
   if (business.isError) {
     return <p role="alert" className="font-semibold text-danger">No pudimos cargar tu negocio. {business.error.message}</p>;
@@ -45,14 +53,23 @@ export function PanelHome() {
 
   return (
     <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:items-start xl:gap-x-8 xl:[&>*:not(.half)]:col-span-2">
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-        {name || "Panel del negocio"}
-      </h1>
+      <div>
+        <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
+          {firstName ? `Hola, ${firstName}` : "Hola"}
+        </h1>
+        {name && <p className="mt-1 text-lg text-muted">{name}</p>}
+      </div>
+
+      <PushCard />
 
       <section aria-labelledby="por-confirmar" className="half grid gap-4">
         <Heading id="por-confirmar" count={pending.data?.count}>
           Por confirmar
         </Heading>
+
+        {confirmed && timeZone && (
+          <ConfirmedNotice booking={confirmed} business={name} timeZone={timeZone} onClose={() => setConfirmed(null)} />
+        )}
 
         {(pending.isPending || !timeZone) && <ListSkeleton rows={2} />}
         {pending.isError && <p role="alert" className="font-semibold text-danger">No pudimos cargar las reservas. {pending.error.message}</p>}
@@ -67,7 +84,7 @@ export function PanelHome() {
         {pending.isSuccess && timeZone && (
           <ul className="grid gap-5">
             {pending.data.results.map((booking) => (
-              <PendingCard key={booking.id} booking={booking} business={name} timeZone={timeZone} />
+              <PendingCard key={booking.id} booking={booking} business={name} timeZone={timeZone} onConfirmed={setConfirmed} />
             ))}
           </ul>
         )}

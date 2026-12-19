@@ -61,6 +61,16 @@ def build_slots(
     return sorted(slots)
 
 
+def slot_interval(service, config):
+    """How often a fixed service may start (RN-112).
+
+    Automatic (0) is as often as it takes, with its rest, so nothing is left unused between one and
+    the next; long services still start every hour, to offer more than a few times a day.
+    """
+    minutes = config["slot_interval_minutes"] or min(60, service.duration_minutes + config["buffer_minutes"])
+    return timedelta(minutes=minutes)
+
+
 def _fits(merged_windows, start, end):
     return any(w_start <= start and end <= w_end for w_start, w_end in merged_windows)
 
@@ -114,7 +124,7 @@ def get_available_slots(resource, service, from_date, to_date=None, *, now=None)
         bookings=context.bookings,
         blocks=context.blocks,
         duration=timedelta(minutes=service.duration_minutes),
-        interval=timedelta(minutes=context.config["slot_interval_minutes"]),
+        interval=slot_interval(service, context.config),
         buffer=context.buffer,
         start_from=context.start_from,
         start_before=context.start_before,

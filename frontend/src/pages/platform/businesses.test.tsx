@@ -30,7 +30,7 @@ describe("the list of businesses", () => {
     const item = await screen.findByRole("link", { name: /Canchas Los Andes/ });
     expect(item).toHaveAttribute("href", "/plataforma/negocios/canchas-los-andes");
     expect(item).toHaveTextContent("/canchas-los-andes");
-    expect(item).toHaveTextContent("Cancha deportiva · Mensual · S/ 80 al mes");
+    expect(item).toHaveTextContent("Deportes · Mensual · S/ 80 al mes");
     expect(item).toHaveTextContent("2 usuarios · 41 reservas en 30 días");
     expect(item).toHaveTextContent("Vigente");
   });
@@ -52,7 +52,7 @@ describe("the list of businesses", () => {
 
     const item = await screen.findByRole("link", { name: /Canchas Los Andes/ });
     expect(item).toHaveTextContent("Sin suscripción");
-    expect(item).toHaveTextContent("Cancha deportiva");
+    expect(item).toHaveTextContent("Deportes");
     expect(item).not.toHaveTextContent("al mes");
   });
 

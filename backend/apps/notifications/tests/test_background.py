@@ -2,6 +2,8 @@ import logging
 import threading
 from unittest import mock
 
+import pytest
+
 from apps.notifications.background import run_in_background
 
 
@@ -51,3 +53,16 @@ def test_a_failing_task_is_logged_and_does_not_escape(settings, caplog):
 
     assert "background task failed task=boom" in caplog.text
     connections.close_all.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_booking_notices_do_not_make_the_customer_wait(django_capture_on_commit_callbacks):
+    from apps.bookings import services
+
+    sent = []
+    with mock.patch.object(services, "run_in_background") as background:
+        with django_capture_on_commit_callbacks(execute=True):
+            services._notify_after_commit(sent.append, "notice")
+
+    background.assert_called_once_with(sent.append, "notice")
+    assert sent == []

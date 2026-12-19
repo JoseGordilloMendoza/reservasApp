@@ -3,10 +3,10 @@ import { formatDuration, formatPrice } from "../lib/format";
 import { formatCode } from "../lib/payment";
 import { hasMethods } from "../lib/paymentMethods";
 import { directionsLink, rulesOf } from "../lib/places";
-import { STATUS_LABEL } from "../lib/status";
 import type { BookingDetails, BookingStatus } from "../lib/types";
 import { PaymentMethodsCard } from "./PaymentMethodsCard";
 import { Picture } from "./Picture";
+import { StatusBadge } from "./StatusBadge";
 
 /** The two half circles that make the perforation read as a tear-off line. */
 function Perforation() {
@@ -20,15 +20,6 @@ function Perforation() {
   );
 }
 
-const STAMP: Record<BookingStatus, string> = {
-  confirmed: "bg-success-surface text-success border-solid",
-  pending: "bg-pending-surface text-pending border-dashed",
-  completed: "bg-surface text-text border-solid",
-  cancelled: "bg-danger-surface text-danger border-solid",
-  expired: "bg-danger-surface text-danger border-dashed",
-  no_show: "bg-danger-surface text-danger border-solid",
-};
-
 /** What the ticket says about paying. Paid and deposit are what the business registered: we never take money. */
 const PAYMENT_LABEL: Record<BookingDetails["payment_status"], string> = {
   unpaid: "Por pagar",
@@ -36,15 +27,7 @@ const PAYMENT_LABEL: Record<BookingDetails["payment_status"], string> = {
   paid: "Pagado",
 };
 
-function Stamp({ status }: { status: BookingStatus }) {
-  return (
-    <span
-      className={`inline-block rounded-full border border-current px-4 py-1.5 font-display text-sm font-semibold leading-none ${STAMP[status]}`}
-    >
-      {status === "pending" ? "Solicitud enviada" : status === "confirmed" ? "Reserva confirmada" : STATUS_LABEL[status]}
-    </span>
-  );
-}
+const HEADLINE: Partial<Record<BookingStatus, string>> = { pending: "Solicitud enviada", confirmed: "Reserva confirmada" };
 
 interface Props {
   booking: BookingDetails;
@@ -75,7 +58,7 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
           {booking.service.name}
         </h2>
         <div className="mt-5">
-          <Stamp status={booking.status} />
+          <StatusBadge status={booking.status} size="lg" label={HEADLINE[booking.status]} />
         </div>
       </div>
 
@@ -112,14 +95,8 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
           {showsPayment && (
             <div>
               <dt className="text-muted">Pago</dt>
-              <dd>
-                <span
-                  className={`mt-0.5 inline-block rounded-full border px-2.5 py-0.5 text-xs font-bold ${
-                    booking.payment_status === "unpaid" ? "border-dashed border-edge-strong" : "border-line bg-line text-paper"
-                  }`}
-                >
-                  {PAYMENT_LABEL[booking.payment_status]}
-                </span>
+              <dd className={`font-semibold ${booking.payment_status === "unpaid" ? "" : "text-success"}`}>
+                {PAYMENT_LABEL[booking.payment_status]}
               </dd>
             </div>
           )}

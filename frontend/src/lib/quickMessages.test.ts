@@ -16,8 +16,11 @@ describe("what is offered for each situation", () => {
   it("a confirmed booking can be reminded, asking the customer to confirm", () => {
     const messages = quickMessages(booking(), context);
 
-    expect(labels(messages)).toEqual(["Recordar y pedir que confirme"]);
+    expect(labels(messages)).toEqual(["Avisar que está confirmada", "Recordar y pedir que confirme"]);
     expect(decoded(messages[0]!.href)).toBe(
+      "Hola Ana, tu reserva de Alquiler 1 hora hoy a las 19:00 en Canchas Los Andes está confirmada. Tu código es K7M-42X: muéstralo al llegar. ¡Te esperamos!",
+    );
+    expect(decoded(messages[1]!.href)).toBe(
       "Hola Ana, te recordamos tu reserva de Alquiler 1 hora hoy a las 19:00 en Canchas Los Andes. Tu código es K7M-42X. ¿Nos confirmas que vienes?",
     );
   });
@@ -25,7 +28,7 @@ describe("what is offered for each situation", () => {
   it("does not ask again for what the customer already confirmed", () => {
     const messages = quickMessages(booking({ customer_confirmed_at: "2030-01-07T14:00:00Z" }), context);
 
-    expect(labels(messages)).toEqual(["Recordar la reserva"]);
+    expect(labels(messages)).toEqual(["Avisar que está confirmada", "Recordar la reserva"]);
   });
 
   it("does not remind someone who is already there", () => {
