@@ -41,7 +41,7 @@
 | NG-16 | Elegir el modo "automática para clientes de confianza" y ver en cada reserva pendiente la señal de confianza del cliente | MVP (D98, D100) |
 | NG-17 | Descartar una reserva y bloquear al cliente con un toque; bloqueo automático tras faltas repetidas | MVP (D100) |
 | NG-18 | Pedir un adelanto a los clientes nuevos | Propuesta, segunda etapa (D101) |
-| NG-14 | Reservas recurrentes (serie semanal) | Después |
+| NG-14 | Reservas recurrentes: clientes fijos (D141) | Hecho |
 | NG-15 | Reportes de ocupación e ingresos referenciales | Después |
 
 ### Configuración (CF)

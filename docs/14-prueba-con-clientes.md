@@ -36,3 +36,5 @@ Lo que debe estar listo antes de entregar la aplicación a un negocio, y cómo c
 - ¿Desde qué hora empieza la tarifa de noche? ¿Cambia el fin de semana o en feriados? (los feriados aún no tienen tarifa propia)
 - ¿En cuánto tiempo alcanzan a confirmar?
 - ¿Algún cliente pidió dos horarios separados en un mismo pedido? (hoy se hacen dos reservas, D136)
+- ¿Tienen clientes fijos? ¿Cuántos, y cómo les pagan: cada vez, por mes, por adelantado?
+- Cuando un fijo falta, ¿igual le cobran?
