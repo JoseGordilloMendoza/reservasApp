@@ -26,6 +26,11 @@ def when(moment, business):
     )
 
 
+def clock_time(moment, business):
+    """'19:00' in the business's timezone."""
+    return f"{moment.astimezone(ZoneInfo(business.timezone)):%H:%M}"
+
+
 def ticket_url(business, token):
     return f"{settings.FRONTEND_URL}/{business.slug}/reserva/{token}"
 

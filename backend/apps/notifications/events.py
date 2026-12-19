@@ -8,7 +8,7 @@ them once the change is committed, so nobody is notified about something that wa
 from django.conf import settings
 
 from apps.accounts.models import Membership
-from apps.bookings.models import Booking
+from apps.bookings.models import Booking, BookingStatus
 
 from . import messages, subscriptions
 from .mail import send_email
@@ -97,13 +97,25 @@ def booking_cancelled_by_customer(booking):
     _tell_team(booking, "booking_cancelled_by_customer", messages.business_cancelled_by_customer(booking))
 
 
-def booking_expired(booking_id):
-    """The hold ran out. Takes the id because it is called when the booking was just updated."""
-    booking = (
+def _find(booking_id):
+    return (
         Booking.objects.select_related("business", "service", "resource", "customer")
         .filter(pk=booking_id)
         .first()
     )
+
+
+def booking_about_to_expire(booking_id):
+    """Nobody answered yet (D140). Only on the phone: an email could be read when it is already too late."""
+    booking = _find(booking_id)
+    # It may have been answered in the moment between the clock and this thread.
+    if booking is not None and booking.status == BookingStatus.PENDING:
+        _push_team(booking, "booking_about_to_expire", f"Se libera a las {messages.clock_time(booking.expires_at, booking.business)}: confírmala")
+
+
+def booking_expired(booking_id):
+    """The hold ran out. Takes the id because it is called when the booking was just updated."""
+    booking = _find(booking_id)
     if booking is not None:
         _push_customer(booking, "booking_expired", "Tu reserva venció sin respuesta")
         _tell_customer(booking, "booking_expired", messages.customer_expired(booking))

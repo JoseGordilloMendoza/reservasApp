@@ -65,6 +65,8 @@ class Booking(models.Model):
         max_length=20, choices=BookingStatus.choices, default=BookingStatus.PENDING
     )
     expires_at = models.DateTimeField(null=True, blank=True)
+    # When to tell the business that a pending booking is about to be released; emptied once told (D140).
+    remind_at = models.DateTimeField(null=True, blank=True, editable=False)
     price_snapshot = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True
     )
@@ -102,6 +104,8 @@ class Booking(models.Model):
         ordering = ["starts_at"]
         indexes = [
             models.Index(fields=["business", "starts_at"], name="booking_business_start_idx"),
+            # Very few are pending at once; the clock asks for the next of them.
+            models.Index(fields=["expires_at"], name="booking_pending_expiry_idx", condition=Q(status="pending")),
         ]
         constraints = [
             models.UniqueConstraint(fields=["business", "code"], name="booking_code_per_business"),
