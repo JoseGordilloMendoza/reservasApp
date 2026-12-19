@@ -4,9 +4,12 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
+from apps.core.admin_login import limited_admin_login
 from apps.core.views import health, ping
 
 urlpatterns = [
+    # Before the admin's own: its sign-in page, with a limit on attempts.
+    path("admin/login/", limited_admin_login),
     path("admin/", admin.site.urls),
     path("api/health/", health, name="health"),
     path("api/ping/", ping, name="ping"),
