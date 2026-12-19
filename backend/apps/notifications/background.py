@@ -1,18 +1,23 @@
 import logging
-import threading
+from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
 from django.db import connections
 
 logger = logging.getLogger("notifications")
 
+# A few threads that are reused: many notices at once wait their turn instead of opening a database
+# connection each. Python waits for them when the process ends, so a command that sends notices and
+# finishes does not lose them.
+_executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="notices")
+
 
 def run_in_background(function, *args):
     """Run `function(*args)` without making the caller wait for it.
 
-    Used where the time a request takes must not depend on whether an email gets sent: the
-    password reset answers the same, and as fast, whether or not the address is registered.
-    Nothing is retried; if the process stops first, the email is lost and the person asks again.
+    Used where the time a request takes must not depend on whether an email gets sent: the password
+    reset answers the same, and as fast, whether or not the address is registered, and a booking does
+    not wait for the mail server. Nothing is retried: if the process is killed first, the email is lost.
     With EMAIL_IN_BACKGROUND off (tests) it runs right here, so results are deterministic.
     """
     if not settings.EMAIL_IN_BACKGROUND:
@@ -28,4 +33,4 @@ def run_in_background(function, *args):
             # The thread has its own database connections; do not leave them open.
             connections.close_all()
 
-    threading.Thread(target=work, daemon=True).start()
+    _executor.submit(work)

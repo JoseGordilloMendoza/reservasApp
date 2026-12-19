@@ -250,7 +250,7 @@ Aún no hay: foto por espacio ni galería (D120) ni cambio de contraseña estand
 - **`notifications/mail.py`:** un correo por destinatario, sin repetidos, que nunca lanza excepciones: un fallo se registra (sin guardar la dirección) y el resto sigue.
 - **`notifications/messages.py`:** el texto de cada correo, sin enviar nada. **`events.py`:** quién recibe qué en cada cambio. Las reglas están en RN-34 a RN-38.
 - **Después de guardar:** los servicios de reservas programan el aviso con `transaction.on_commit(..., robust=True)`. Si la operación se deshace no sale nada, y un error dentro del aviso se registra sin afectar la reserva. Debe ser una función normal y no un `functools.partial`, porque Django usa el nombre de la función al registrar el fallo.
-- **Envío síncrono** en las reservas (con `EMAIL_TIMEOUT` de 10 s) y **en segundo plano** (`background.py`, un hilo) en recuperar contraseña, para que el tiempo de respuesta no delate si el correo existe. Con `EMAIL_IN_BACKGROUND=0` todo corre en el momento, que es lo que usan las pruebas.
+- **Envío en segundo plano** (`background.py`, hasta tres hilos) en las reservas, para que nadie espere al servidor de correo, y en recuperar contraseña, para que el tiempo de respuesta no delate si el correo existe. Con `EMAIL_IN_BACKGROUND=0` todo corre en el momento, que es lo que usan las pruebas.
 - **Enlace de recuperación:** el generador de tokens de Django (`default_token_generator`), atado a la contraseña y al último ingreso, de ahí que sirva una sola vez. Dura una hora (`PASSWORD_RESET_TIMEOUT`). Cambiar la contraseña pone en la lista negra los refresh tokens del usuario.
 - **Límites:** pedir enlace 10/hora por dirección y 3/hora por correo; confirmar 20/hora por dirección.
 
