@@ -186,6 +186,7 @@ class BusinessListView(generics.ListAPIView):
                 name=data["name"],
                 slug=data.get("slug"),
                 business_type=data["business_type"],
+                category=data.get("category", ""),
                 timezone=data["timezone"],
                 owner=dict(data["owner"]),
                 subscription=subscription,

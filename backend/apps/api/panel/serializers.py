@@ -193,7 +193,7 @@ class BusinessUpdateSerializer(serializers.ModelSerializer):
     category = serializers.ChoiceField(
         choices=CATEGORIES,
         required=False,
-        error_messages={"invalid_choice": "Elige un rubro de la lista."},
+        error_messages={"invalid_choice": "Elige una categoría de la lista."},
         help_text="What customers look for it as (D129).",
     )
 

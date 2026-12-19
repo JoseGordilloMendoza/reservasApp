@@ -22,6 +22,12 @@ CATEGORY_KEYS = [key for key, _ in CATEGORIES]
 # A new business starts in the category its type suggests; the owner can change it.
 DEFAULT_FOR_TYPE = {"court": "canchas", "psychologist": "psicologia", "generic": "otros"}
 
+
+def type_for_category(category):
+    """The set of default rules a new business of this category starts with."""
+    return {"canchas": "court", "psicologia": "psychologist"}.get(category, "generic")
+
+
 # Rubros whose new services are suggested as booked by time (D135, RN-105); the rest, by appointment.
 RENTAL_CATEGORIES = {"canchas", "salas"}
 

@@ -69,7 +69,16 @@ def add_member(*, actor, business, email, first_name="", last_name="", role=Memb
 
 
 def create_business(
-    *, actor, name, owner, subscription, slug=None, business_type="generic", timezone="America/Lima", notify=True
+    *,
+    actor,
+    name,
+    owner,
+    subscription,
+    slug=None,
+    business_type="generic",
+    category="",
+    timezone="America/Lima",
+    notify=True,
 ):
     """Open a business: the business, its owner, and its subscription, in one go.
 
@@ -81,7 +90,11 @@ def create_business(
 
     with transaction.atomic():
         business = Business.objects.create(
-            name=name, slug=slug or unique_slug(name), business_type=business_type, timezone=timezone
+            name=name,
+            slug=slug or unique_slug(name),
+            business_type=business_type,
+            category=category,
+            timezone=timezone,
         )
         membership, account_created = add_member(
             actor=actor,
