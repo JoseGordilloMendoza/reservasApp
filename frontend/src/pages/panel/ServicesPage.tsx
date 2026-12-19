@@ -388,7 +388,7 @@ function ServiceForm({ initial, space, examples, submitLabel, busyLabel, busy, o
             inputMode="decimal"
             autoComplete="off"
             placeholder="Opcional"
-            hint="Una referencia; el pago lo acuerdas tú."
+            hint="Tus clientes lo ven. El pago lo acuerdas tú."
             value={values.price}
             error={errors.price}
             onChange={(event) => set({ price: event.target.value })}

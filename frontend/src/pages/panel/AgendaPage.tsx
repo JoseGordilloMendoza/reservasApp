@@ -90,8 +90,8 @@ function Agenda({ slug, zone }: { slug: string; zone: string }) {
         <section aria-label="Horarios disponibles" className="grid gap-2">
           <h2 className="text-xl font-bold">Horarios disponibles · {service.name}</h2>
           {availability.isFetching && <p role="status">Consultando horarios…</p>}
-          {availability.isError && <p role="alert">No pudimos consultar los horarios públicos. Puedes seguir usando el alta manual.</p>}
-          {availability.isSuccess && !availability.isFetching && availability.data.slots.length === 0 && <p>No hay horarios públicos disponibles para este día.</p>}
+          {availability.isError && <p role="alert">No pudimos ver los horarios libres. Igual puedes anotar la reserva.</p>}
+          {availability.isSuccess && !availability.isFetching && availability.data.slots.length === 0 && <p>No quedan horarios libres este día.</p>}
           {availability.isSuccess && !availability.isFetching && (
             <ul className="flex flex-wrap gap-2">
               {availability.data.slots.map((slot) => (

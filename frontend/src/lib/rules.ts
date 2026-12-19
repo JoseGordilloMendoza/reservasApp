@@ -36,7 +36,7 @@ export const RULES: Rule[] = [
     key: "pending_hold_minutes",
     options: [30, 60, 120, 720],
     label: "Tiempo para confirmar",
-    hint: "Si no respondes en este tiempo, el horario se libera solo.",
+    hint: "Si no respondes a tiempo, el horario queda libre para otra persona.",
     min: 5,
     max: 10080,
     unit: "minutes",
@@ -46,7 +46,7 @@ export const RULES: Rule[] = [
     key: "unverified_hold_minutes",
     options: [15, 30, 60, 120],
     label: "Tiempo para confirmar a un cliente nuevo",
-    hint: "Cuánto guarda el horario una reserva de alguien que aún no es de confianza. Más corto evita que una broma lo bloquee.",
+    hint: "Para quien reserva por primera vez. Un tiempo corto evita que una reserva falsa te ocupe el horario.",
     min: 5,
     max: 10080,
     unit: "minutes",
@@ -57,7 +57,7 @@ export const RULES: Rule[] = [
     options: [0, 60, 120, 1440],
     zeroOption: "Sin aviso",
     label: "Anticipación mínima para reservar",
-    hint: "Con cuánto tiempo de aviso como mínimo se puede reservar. 0 permite reservar para ahora mismo.",
+    hint: "Cuánto antes tienen que reservar, para que no te lleguen de sorpresa.",
     min: 0,
     max: 43200,
     unit: "minutes",
@@ -67,7 +67,7 @@ export const RULES: Rule[] = [
     options: [0, 120, 720, 1440],
     zeroOption: "Hasta que empiece",
     label: "Anticipación para cancelar",
-    hint: "Hasta cuánto antes puede cancelar el cliente una reserva confirmada.",
+    hint: "Hasta cuándo puede cancelar por su cuenta una reserva confirmada. Después, tiene que escribirte.",
     min: 0,
     max: 43200,
     unit: "minutes",
@@ -76,7 +76,7 @@ export const RULES: Rule[] = [
     key: "booking_horizon_days",
     options: [7, 15, 30, 60],
     label: "Días hacia adelante",
-    hint: "Hasta cuántos días de anticipación se puede reservar.",
+    hint: "Hasta qué tan lejos pueden reservar.",
     min: 1,
     max: 365,
     unit: "days",
@@ -86,7 +86,7 @@ export const RULES: Rule[] = [
     options: [0, 15, 30, 60],
     zeroOption: "Automático",
     label: "Cada cuánto empieza un horario",
-    hint: "Con 0, un servicio de 30 minutos sale a las 8:00, 8:30, 9:00. Con 60, todos empiezan a la hora en punto.",
+    hint: "En automático, un servicio de 30 minutos sale a las 8:00, 8:30 y 9:00. Con 1 h, todos empiezan a la hora en punto.",
     min: 5,
     max: 240,
     unit: "minutes",
@@ -97,7 +97,7 @@ export const RULES: Rule[] = [
     options: [0, 5, 10, 15],
     zeroOption: "Sin descanso",
     label: "Descanso entre reservas",
-    hint: "Tiempo libre después de cada reserva, por ejemplo para limpiar. 0 si no hace falta.",
+    hint: "Unos minutos libres entre una y otra, por ejemplo para limpiar.",
     min: 0,
     max: 240,
     unit: "minutes",
@@ -106,7 +106,7 @@ export const RULES: Rule[] = [
     key: "max_active_bookings_per_customer",
     options: [1, 2, 3, 5],
     label: "Reservas activas por cliente",
-    hint: "Cuántas reservas pendientes o confirmadas puede tener a la vez un mismo cliente.",
+    hint: "Cuántas puede tener a la vez un mismo cliente.",
     min: 1,
     max: 50,
     unit: "count",
@@ -115,7 +115,7 @@ export const RULES: Rule[] = [
     key: "max_active_bookings_unverified",
     options: [1, 2, 3],
     label: "Reservas activas de un cliente nuevo",
-    hint: "Lo mismo, para alguien que aún no es de confianza: una primera reserva, o quien ya faltó una vez.",
+    hint: "Cuántas a la vez si es su primera reserva o si ya faltó una vez.",
     min: 1,
     max: 50,
     unit: "count",
@@ -125,7 +125,7 @@ export const RULES: Rule[] = [
     options: [0, 1, 2, 3],
     zeroOption: "Nunca",
     label: "Bloquear a quien falta",
-    hint: "Cuántas veces puede no presentarse un cliente antes de que se bloquee solo. Con 0 no se bloquea a nadie.",
+    hint: "A cuántas faltas deja de poder reservar en línea. Puedes desbloquearlo cuando quieras.",
     min: 0,
     max: 20,
     unit: "count",
@@ -166,7 +166,7 @@ export function groupSummary(id: RuleGroupId, texts: Record<string, string>, mod
   switch (id) {
     case "confirm":
       if (mode === "automatic") return "Todas se confirman solas";
-      return `${mode === "trusted" ? "Solo las de confianza se confirman solas" : "Tú confirmas cada una"}; tienes ${says("pending_hold_minutes")} para responder`;
+      return `${mode === "trusted" ? "Las de clientes de confianza se confirman solas" : "Tú confirmas cada una"}; tienes ${says("pending_hold_minutes")} para responder`;
     case "times": {
       const rest = Number(texts.buffer_minutes) === 0 ? "Sin descanso entre reservas" : `${says("buffer_minutes")} de descanso`;
       return `${rest}; se reserva hasta ${says("booking_horizon_days")} adelante`;

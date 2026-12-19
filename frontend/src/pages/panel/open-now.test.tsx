@@ -13,9 +13,9 @@ describe("the owner says by hand whether the business is open today", () => {
     signedInRoutes();
     renderApp("/panel");
 
-    const group = within(await screen.findByRole("group", { name: "Tu negocio hoy" }));
+    const group = within(await screen.findByRole("group", { name: "¿Cómo está tu local hoy?" }));
     expect(group.getByRole("radio", { name: "Según mi horario" })).toBeChecked();
-    expect(group.getByText(/Mañana vuelve solo a tu horario/)).toBeInTheDocument();
+    expect(group.getByText(/según tu horario/)).toBeInTheDocument();
   });
 
   it("closes for today with one touch and says what the page now shows", async () => {
@@ -25,11 +25,13 @@ describe("the owner says by hand whether the business is open today", () => {
     const user = userEvent.setup();
     renderApp("/panel");
 
-    const group = within(await screen.findByRole("group", { name: "Tu negocio hoy" }));
-    await user.click(group.getByRole("radio", { name: "Cerrado hoy" }));
+    const group = within(await screen.findByRole("group", { name: "¿Cómo está tu local hoy?" }));
+    await user.click(group.getByRole("radio", { name: "Cerrado por hoy" }));
 
-    expect(await group.findByText(/hoy está cerrado, hasta que termine el día/)).toBeInTheDocument();
-    expect(group.getByRole("radio", { name: "Cerrado hoy" })).toBeChecked();
+    expect(await group.findByText(/ven que hoy está cerrado/)).toBeInTheDocument();
+    expect(group.getByRole("radio", { name: "Cerrado por hoy" })).toBeChecked();
+    // Closing the notice does not close the bookings: it says so, with the way to do it.
+    expect(group.getByRole("link", { name: "Bloquea el día" })).toHaveAttribute("href", "/panel/bloqueos");
     const call = api.calls.find((item) => item.method === "PUT");
     expect(call?.path).toBe("/panel/business/open-now/");
     expect(call?.body).toEqual({ mode: "closed" });
@@ -43,11 +45,11 @@ describe("the owner says by hand whether the business is open today", () => {
     const user = userEvent.setup();
     renderApp("/panel");
 
-    const group = within(await screen.findByRole("group", { name: "Tu negocio hoy" }));
-    expect(group.getByRole("radio", { name: "Abierto ahora" })).toBeChecked();
+    const group = within(await screen.findByRole("group", { name: "¿Cómo está tu local hoy?" }));
+    expect(group.getByRole("radio", { name: "Abierto" })).toBeChecked();
     await user.click(group.getByRole("radio", { name: "Según mi horario" }));
 
-    expect(await group.findByText("Tu página sigue tu horario.")).toBeInTheDocument();
+    expect(await group.findByText(/según tu horario/)).toBeInTheDocument();
     expect(api.calls.find((item) => item.method === "PUT")?.body).toEqual({ mode: "auto" });
   });
 });

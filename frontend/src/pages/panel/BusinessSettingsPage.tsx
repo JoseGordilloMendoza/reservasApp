@@ -249,7 +249,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
         <TextAreaField
           label="Otras indicaciones de pago (opcional)"
           placeholder="Adelanto de S/ 20 para separar. El resto se paga al llegar."
-          hint="Lo que no entra arriba. Sale debajo de tus formas de pago, en el boleto y en el correo."
+          hint="Cualquier detalle que falte arriba. Tu cliente lo ve en su boleto."
           maxLength={300}
           value={values.payment_instructions}
           onChange={(event) =>

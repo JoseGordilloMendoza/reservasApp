@@ -154,7 +154,7 @@ describe("the booking rules", () => {
     open({ confirmation_mode: "trusted" });
     renderApp(PATH);
 
-    expect(await screen.findByRole("radio", { name: /Solo se confirman solas las de clientes de confianza/ })).toBeChecked();
+    expect(await screen.findByRole("radio", { name: /Se confirman solas las de clientes de confianza/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Yo confirmo cada reserva/ })).not.toBeChecked();
     expect(screen.getByRole("radio", { name: /Se confirman todas solas/ })).not.toBeChecked();
   });
@@ -190,7 +190,7 @@ describe("the booking rules", () => {
     const user = userEvent.setup();
     renderApp(PATH);
 
-    await user.click(await screen.findByRole("radio", { name: /Solo se confirman solas las de clientes de confianza/ }));
+    await user.click(await screen.findByRole("radio", { name: /Se confirman solas las de clientes de confianza/ }));
     const blocks = screen.getByLabelText("Bloquear a quien falta");
     await user.clear(blocks);
     await user.type(blocks, "0");

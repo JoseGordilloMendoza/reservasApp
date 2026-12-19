@@ -20,7 +20,7 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "manual", label: "Yo confirmo cada reserva", hint: "Llega como pendiente y tú decides." },
   {
     id: "trusted",
-    label: "Solo se confirman solas las de clientes de confianza",
+    label: "Se confirman solas las de clientes de confianza",
     hint: "Quien entra con Google o ya vino antes queda listo al instante. Los demás llegan pendientes para que decidas.",
   },
   { id: "automatic", label: "Se confirman todas solas", hint: "Quedan listas al instante, sin que hagas nada. Cualquiera puede reservar." },
@@ -218,7 +218,7 @@ function RulesForm({ business }: { business: PanelBusiness }) {
           {group.id === "times" && byTime && (
             <div className="grid gap-2">
               <CheckField
-                label="En lo que se alquila por tiempo, no dejar huecos que nadie pueda reservar"
+                label="No dejar ratos sueltos en lo que se alquila por tiempo"
                 checked={avoidGaps}
                 onChange={(event) => {
                   setSaved(false);

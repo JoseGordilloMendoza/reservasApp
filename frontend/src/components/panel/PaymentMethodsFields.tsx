@@ -83,9 +83,8 @@ export function PaymentMethodsFields({ value, onChange, errors }: Props) {
         Formas de pago
       </legend>
       <p className="text-sm text-muted">
-        Llena solo las que usas. Tus clientes las ven en su boleto y en el
-        correo, con un botón para copiar el número. La plataforma no cobra: el
-        pago es entre ustedes.
+        Llena solo las que usas. Tus clientes las ven en su boleto, con un
+        botón para copiar el número. El pago es directo entre ustedes.
       </p>
 
       <div className="grid gap-4 xl:grid-cols-2">
