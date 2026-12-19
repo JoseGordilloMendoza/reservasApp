@@ -107,7 +107,7 @@ Si el cron falla, el sistema sigue siendo correcto.
 | `cancellation_notice_minutes` | 1 440 | 0 a 43 200 |
 | `min_booking_notice_minutes` | 60 | 0 a 43 200 |
 | `booking_horizon_days` | 30 | 1 a 365 |
-| `slot_interval_minutes` | 60 | 5 a 240 |
+| `slot_interval_minutes` | 0 (automático, RN-112) | 0, o 5 a 240 |
 | `buffer_minutes` | 0 | 0 a 240 |
 | `max_active_bookings_per_customer` | 3 | 1 a 50 |
 
