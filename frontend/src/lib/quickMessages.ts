@@ -4,7 +4,7 @@ import { formatCode } from "./payment";
 import { whatsappLink } from "./whatsapp";
 
 export interface QuickMessage {
-  id: "reminder" | "payment" | "unconfirmed";
+  id: "confirmed" | "reminder" | "payment" | "unconfirmed";
   label: string;
   /** A wa.me link that opens the chat with the message already written, or null when the phone is not usable. */
   href: string | null;
@@ -49,6 +49,11 @@ export function quickMessages(booking: PanelBooking, { business, timeZone, payme
   }
 
   if (booking.status === "confirmed" && !booking.arrived_at) {
+    messages.push({
+      id: "confirmed",
+      label: "Avisar que está confirmada",
+      href: link(`${hello}, ${what} está confirmada. Tu código es ${code}: muéstralo al llegar. ¡Te esperamos!`),
+    });
     messages.push({
       id: "reminder",
       label: booking.customer_confirmed_at ? "Recordar la reserva" : "Recordar y pedir que confirme",

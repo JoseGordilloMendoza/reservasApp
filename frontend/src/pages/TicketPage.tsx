@@ -17,6 +17,7 @@ import { Button, ButtonLink, buttonClass } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { ReviewBox } from "../components/ReviewBox";
 import { Ticket } from "../components/Ticket";
+import { TicketPush } from "../components/TicketPush";
 import { ApiError, api } from "../lib/api";
 import { accountRef, bookingKey, linkRef } from "../lib/bookingRef";
 import type { BookingRef } from "../lib/bookingRef";
@@ -257,6 +258,8 @@ function TicketView({
               Avisar por WhatsApp
             </ButtonLink>
           )}
+
+          {live && <TicketPush bookingRef={bookingRef} pending={data.status === "pending"} />}
 
           {receipt && (
             <div className="grid gap-1.5">

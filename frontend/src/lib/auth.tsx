@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ApiError } from "./http";
 import { panelApi } from "./panelApi";
+import { turnOffPanelPush } from "./push";
 import type { Membership, Session, SessionUser } from "./panelTypes";
 import {
   clearSession,
@@ -130,6 +131,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginWithGoogle: async (credential) => open(await panelApi.loginWithGoogle(credential)),
       changePassword: async (current, next) => open(await panelApi.changePassword(current, next)),
       logout: async () => {
+        // Whoever leaves stops being told on this device; it needs the session, so it goes first.
+        await turnOffPanelPush(panelApi.forgetPush).catch(() => undefined);
         const refresh = getRefreshToken();
         if (refresh) await panelApi.logout(refresh).catch(() => undefined);
         clearSession();

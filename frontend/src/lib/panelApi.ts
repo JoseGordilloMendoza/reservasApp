@@ -1,4 +1,5 @@
 import { ApiError, request } from "./http";
+import type { PushBody } from "./push";
 import type {
   BookingAction,
   PanelReview,
@@ -190,6 +191,13 @@ export const panelApi = {
 
   removeServiceImage: (id: number) =>
     authed<PanelService>(`/panel/services/${id}/image/`, { method: "DELETE" }),
+
+  /** Notices on this device about every booking of the person's businesses (D139). */
+  savePush: (body: PushBody) => authed<null>("/panel/push/", { method: "PUT", body: JSON.stringify(body) }),
+
+  forgetPush: (endpoint: string) => authed<null>("/panel/push/", { method: "DELETE", body: JSON.stringify({ endpoint }) }),
+
+  testPush: () => authed<{ sent: number }>("/panel/push/test/", { method: "POST" }),
 
   resources: () => authed<Page<PanelResource>>("/panel/resources/?page_size=200"),
 

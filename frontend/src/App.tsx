@@ -12,6 +12,7 @@ import { LoginPage } from "./pages/panel/LoginPage";
 
 // Each of these is downloaded when its screen is first opened, not with the home page.
 const MyBookingsPage = lazy(() => import("./pages/MyBookingsPage").then((m) => ({ default: m.MyBookingsPage })));
+const NoticesPage = lazy(() => import("./pages/panel/NoticesPage").then((m) => ({ default: m.NoticesPage })));
 const AgendaPage = lazy(() => import("./pages/panel/AgendaPage").then((m) => ({ default: m.AgendaPage })));
 const BlocksPage = lazy(() => import("./pages/panel/BlocksPage").then((m) => ({ default: m.BlocksPage })));
 const BookingDetailPage = lazy(() => import("./pages/panel/BookingDetailPage").then((m) => ({ default: m.BookingDetailPage })));
@@ -99,6 +100,7 @@ export function App() {
         <Route path="bloqueos" element={<BlocksPage />} />
         <Route path="ajustes" element={<SettingsPage />} />
         <Route path="ajustes/negocio" element={<BusinessSettingsPage />} />
+        <Route path="ajustes/avisos" element={<NoticesPage />} />
         <Route path="ajustes/reglas" element={<RulesSettingsPage />} />
         <Route path="ajustes/espacios" element={<SpacesPage />} />
         <Route path="ajustes/espacios/:id/horario" element={<SchedulePage />} />

@@ -1,6 +1,7 @@
 import { bookingPath } from "./bookingRef";
 import type { BookingRef } from "./bookingRef";
 import type { Account } from "./customerSession";
+import type { PushBody } from "./push";
 import { ApiError, flattenFieldErrors, request } from "./http";
 import type {
   Availability,
@@ -62,6 +63,10 @@ export const api = {
     request<BookingDetails>(`${bookingPath(ref)}attendance/`, { method: "POST" }),
 
   cancelBookingAt: (ref: BookingRef) => request<BookingDetails>(`${bookingPath(ref)}cancel/`, { method: "POST" }),
+
+  /** Tell this device what happens to the booking (D139). */
+  savePushAt: (ref: BookingRef, body: PushBody) =>
+    request<null>(`${bookingPath(ref)}push/`, { method: "PUT", body: JSON.stringify(body) }),
 
   /** Signed in, the account already proved who it is: no Google token is needed (D130). */
   writeReviewAt: (ref: BookingRef, review: { google_credential?: string; rating: number; comment: string }) =>
