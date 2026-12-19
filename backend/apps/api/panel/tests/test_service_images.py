@@ -5,6 +5,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from PIL import Image
 
+from apps.businesses.models import Business
+from apps.catalog.models import Resource, Service
+
 
 @pytest.fixture(autouse=True)
 def public_address(settings):
@@ -40,3 +43,23 @@ def test_service_image_rejects_invalid_format(panel, service):
 
     assert response.status_code == 400
     assert response.json()["code"] == "invalid_image"
+
+
+def test_deleting_a_service_deletes_its_picture(panel, service, images_in_memory):
+    panel.put(reverse("panel-service-image", kwargs={"pk": service.pk}), {"file": picture()}, format="multipart")
+    service.refresh_from_db()
+    assert service.image in images_in_memory.files
+
+    assert panel.delete(reverse("panel-service", kwargs={"pk": service.pk})).status_code == 204
+    assert service.image not in images_in_memory.files
+
+
+def test_the_picture_of_another_business_is_out_of_reach(panel, service, images_in_memory):
+    other = Business.objects.create(name="Otra", slug="otra")
+    resource = Resource.objects.create(business=other, name="Sala")
+    theirs = Service.objects.create(business=other, resource=resource, name="Ajeno", duration_minutes=60)
+    url = reverse("panel-service-image", kwargs={"pk": theirs.pk})
+
+    assert panel.put(url, {"file": picture()}, format="multipart").status_code == 404
+    assert panel.delete(url).status_code == 404
+    assert not images_in_memory.files

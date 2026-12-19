@@ -539,10 +539,13 @@ class ServiceDetailView(generics.RetrieveUpdateDestroyAPIView):
         responses={204: None, 409: s.ErrorSerializer},
     )
     def delete(self, request, *args, **kwargs):
+        image = self.get_object().image
         try:
-            return super().delete(request, *args, **kwargs)
+            response = super().delete(request, *args, **kwargs)
         except RestrictedError:
             return Response(HAS_BOOKINGS, status=status.HTTP_409_CONFLICT)
+        image_storage.delete_quietly(image)
+        return response
 
 
 class ServiceImageView(PanelAPIView):
