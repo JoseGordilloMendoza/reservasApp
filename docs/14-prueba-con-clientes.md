@@ -4,11 +4,12 @@ Lo que debe estar listo antes de entregar la aplicación a un negocio, y cómo c
 
 ## Antes de empezar
 
-1. **Correos.** Hasta verificar un dominio propio en Resend, los avisos **no llegan a los dueños ni a los clientes**: solo a la dirección con la que se creó la cuenta. Pasos en [10-despliegue.md](10-despliegue.md). Mientras no haya dominio:
-   - El dueño debe mirar el panel (Inicio, "Por confirmar") varias veces al día.
-   - Pedir al cliente que toque **Avisar por WhatsApp** en su boleto.
-   - En **Reglas de reserva**, subir "Tiempo para confirmar a un cliente nuevo" (30 minutos por defecto), porque al vencer el horario se libera solo, o elegir la confirmación automática.
-   - "Olvidé mi contraseña" tampoco funciona: la contraseña la cambia el equipo.
+1. **Avisos al celular.** Con el dueño al lado: entrar al panel en **su** celular, tocar **Activar avisos** y, en Ajustes > Avisos, **Enviar uno de prueba**. Repetir en el celular de su personal.
+   - Android: Chrome. Si no llegan, quitar a Chrome del ahorro de batería.
+   - iPhone: primero agregar la página a la pantalla de inicio, abrirla desde ahí y entrar otra vez.
+   - Al cliente: en su boleto puede tocar **Avísame cuando respondan**. Al confirmar, el dueño también puede tocar **Avisarle por WhatsApp**.
+   - Los correos de reservas están apagados hasta tener dominio, y "Olvidé mi contraseña" no llega: la contraseña la cambia el equipo.
+   - En **Reglas de reserva**, revisar "Tiempo para confirmar a un cliente nuevo" (30 minutos por defecto).
 2. **Servidor.** El plan gratuito se duerme. El despertador cubre de 7:00 a 22:59 (D119); fuera de esas horas la primera visita puede tardar cerca de un minuto. Para cobrar, pasar al plan pagado (D82).
 3. **Google.** Entrar una vez con Google en el sitio publicado, como cliente y como dueño.
 
@@ -23,7 +24,7 @@ Lo que debe estar listo antes de entregar la aplicación a un negocio, y cómo c
 
 ## Recorrido de prueba
 
-- [ ] Un cliente reserva, el dueño la ve y la confirma, y el boleto cambia a "Confirmada".
+- [ ] Un cliente reserva, al dueño **le suena el celular con la página cerrada**, la confirma, y al cliente le llega el aviso.
 - [ ] El mismo horario ya sale "Ocupado" desde otro celular.
 - [ ] El cliente cancela y el horario vuelve a estar libre.
 - [ ] El dueño anota una reserva que le pidieron por teléfono, con hora de fin.

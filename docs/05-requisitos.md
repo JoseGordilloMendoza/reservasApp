@@ -100,7 +100,7 @@ Cada valor tiene un **valor por defecto de la plataforma**, se ajusta por negoci
 | NT-01 | Email al negocio cuando llega una reserva | MVP |
 | NT-02 | Email al cliente, si dio email, con el estado de su reserva | MVP |
 | NT-03 | Botón de WhatsApp con mensaje prellenado para negocio y cliente | MVP |
-| NT-04 | Notificación push web al panel del negocio | Después |
+| NT-04 | Notificación push web al panel del negocio, y al cliente sobre su reserva (D139) | Hecho |
 | NT-05 | Recordatorios automáticos antes de la reserva | Después |
 | NT-06 | WhatsApp oficial con envío automático | Después (etapa B de D124) |
 
