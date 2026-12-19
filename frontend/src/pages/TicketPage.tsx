@@ -332,7 +332,7 @@ function TicketView({
                 onClick={() => cancel.mutate()}
                 disabled={cancel.isPending}
               >
-                Sí, cancelar
+                {cancel.isPending ? "Cancelando" : "Sí, cancelar"}
               </Button>
               <Button variant="plain" onClick={() => setConfirming(false)}>
                 Mantenerla
