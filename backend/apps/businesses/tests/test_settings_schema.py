@@ -63,7 +63,7 @@ def test_business_settings_override_platform_defaults(business):
     business.settings = {"buffer_minutes": 15}
 
     assert effective_settings(business)["buffer_minutes"] == 15
-    assert effective_settings(business)["slot_interval_minutes"] == 60
+    assert effective_settings(business)["slot_interval_minutes"] == 0
 
 
 def test_service_settings_override_business_settings(business, service):
@@ -120,3 +120,10 @@ def test_new_business_keeps_explicit_settings():
     )
 
     assert business.settings == {"buffer_minutes": 20}
+
+
+def test_zero_is_automatic_only_where_it_means_something():
+    validate_settings({"slot_interval_minutes": 0})
+    for wrong in ({"slot_interval_minutes": 3}, {"pending_hold_minutes": 0}):
+        with pytest.raises(ValidationError):
+            validate_settings(wrong)

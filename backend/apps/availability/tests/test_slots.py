@@ -133,6 +133,36 @@ def test_shorter_interval_gives_more_start_times(business, make_rule, slots_for)
     ]
 
 
+@pytest.mark.parametrize(
+    ("duration", "rest", "times"),
+    [
+        (30, 0, ["18:00", "18:30", "19:00", "19:30"]),
+        (45, 0, ["18:00", "18:45"]),
+        (50, 10, ["18:00", "19:00"]),
+        (90, 0, ["18:00"]),
+    ],
+)
+def test_by_default_a_service_starts_as_often_as_it_takes(
+    business, service, make_rule, slots_for, duration, rest, times
+):
+    """RN-112: a 30 minute haircut does not leave the other half hour unused."""
+    make_rule(start=time(18), end=time(20))
+    configure(business, buffer_minutes=rest)
+    service.duration_minutes = duration
+    service.save()
+
+    assert local_times(slots_for(MON)) == times
+
+
+def test_the_business_can_still_start_on_the_hour(business, service, make_rule, slots_for):
+    make_rule(start=time(18), end=time(20))
+    configure(business, slot_interval_minutes=60)
+    service.duration_minutes = 30
+    service.save()
+
+    assert local_times(slots_for(MON)) == ["18:00", "19:00"]
+
+
 def test_slot_must_fit_inside_the_window(service, make_rule, slots_for):
     make_rule()
     service.duration_minutes = 90

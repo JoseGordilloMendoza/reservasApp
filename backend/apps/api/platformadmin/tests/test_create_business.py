@@ -44,7 +44,7 @@ def test_opens_a_business_with_its_owner_and_subscription(team, db, create):
     business = Business.objects.get(slug="canchas-el-sol")
     assert business.name == "Canchas El Sol"
     assert business.business_type == "court"
-    assert business.settings["slot_interval_minutes"] == 60  # its type's preset applied
+    assert business.settings["cancellation_notice_minutes"] == 720  # its type's preset applied
     owner = User.objects.get(email="rosa@example.com")
     assert Membership.objects.get(user=owner, business=business).role == "owner"
     assert business.subscription.price == 80
