@@ -66,11 +66,11 @@ describe("the bar at the bottom of the phone (D133)", () => {
 });
 
 describe("the top of the home page on a phone", () => {
-  it("shows the booking prompt, opens the search, and lists only rubros that have businesses", async () => {
+  it("greets who is signed in, opens the search, and lists only rubros that have businesses", async () => {
     startSession("session-1", { name: "Rosa Quispe", email: "rosa@gmail.com", phone: "", favorites: [] });
     open("/");
 
-    expect(await screen.findByText("Encuentra tu próximo horario")).toBeInTheDocument();
+    expect(await screen.findByText("Hola, Rosa")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "¿Qué quieres reservar?" })).toHaveAttribute("href", "/buscar");
     const rubros = await screen.findByRole("link", { name: "Spa y masajes" });
     expect(rubros).toHaveAttribute("href", "/buscar?rubro=spa");

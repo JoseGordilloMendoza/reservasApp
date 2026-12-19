@@ -6,6 +6,7 @@ import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
 import { OpenNowSwitch } from "../../components/panel/OpenNowSwitch";
 import { VerifyBooking } from "../../components/panel/VerifyBooking";
 import { Skeleton } from "../../components/Skeleton";
+import { useAuth } from "../../lib/auth";
 import { usePanelBusiness, usePendingBookings, useTodayBookings } from "../../lib/panelQueries";
 
 function Heading({ id, children, count }: { id: string; children: string; count?: number }) {
@@ -32,12 +33,14 @@ function ListSkeleton({ rows }: { rows: number }) {
 }
 
 export function PanelHome() {
+  const { user } = useAuth();
   const business = usePanelBusiness();
   const pending = usePendingBookings();
   const today = useTodayBookings(business.data?.timezone);
 
   const timeZone = business.data?.timezone;
   const name = business.data?.name ?? "";
+  const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
 
   if (business.isError) {
     return <p role="alert" className="font-semibold text-danger">No pudimos cargar tu negocio. {business.error.message}</p>;
@@ -45,9 +48,12 @@ export function PanelHome() {
 
   return (
     <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:items-start xl:gap-x-8 xl:[&>*:not(.half)]:col-span-2">
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-        {name || "Panel del negocio"}
-      </h1>
+      <div>
+        <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
+          {firstName ? `Hola, ${firstName}` : "Hola"}
+        </h1>
+        {name && <p className="mt-1 text-lg text-muted">{name}</p>}
+      </div>
 
       <section aria-labelledby="por-confirmar" className="half grid gap-4">
         <Heading id="por-confirmar" count={pending.data?.count}>
