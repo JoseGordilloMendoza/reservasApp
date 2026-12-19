@@ -3,12 +3,27 @@ import { useEffect, useState } from "react";
 import { format12h, openState } from "../lib/hours";
 import type { OpenOverride, OpeningDay } from "../lib/types";
 
-/** Checks the clock once a minute, so the page does not keep saying "open" after closing time. */
+/** Follows the clock to the minute, so the page stops saying "open" when the closing time comes, not up to a minute later. */
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
+    let timer: number;
+    const wait = () => {
+      timer = window.setTimeout(() => {
+        setNow(new Date());
+        wait();
+      }, 60_000 - (Date.now() % 60_000) + 50);
+    };
+    // A phone stops the clock of a page that is not in view: catch up when it comes back.
+    const back = () => {
+      if (document.visibilityState === "visible") setNow(new Date());
+    };
+    wait();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
   }, []);
   return now;
 }

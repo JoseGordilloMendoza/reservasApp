@@ -20,7 +20,9 @@ const OPTIONS: { mode: Mode; label: string; icon: Icon; done: string }[] = [
 export function OpenNowSwitch({ current }: { current: OpenOverride | null }) {
   const setOpenNow = useSetOpenNow();
   const [said, setSaid] = useState("");
-  const selected: Mode = current ?? "auto";
+  // The touch is answered at once; if the server refuses, it goes back to what it was and says so.
+  const saved: Mode = current ?? "auto";
+  const selected: Mode = setOpenNow.isPending ? setOpenNow.variables : saved;
 
   const choose = (mode: Mode) => {
     if (mode === selected || setOpenNow.isPending) return;

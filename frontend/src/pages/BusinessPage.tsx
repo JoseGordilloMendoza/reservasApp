@@ -13,6 +13,7 @@ import { RatingPill, ReviewsSection } from "../components/ReviewsSection";
 import { SectionNav } from "../components/SectionNav";
 import { Skeleton } from "../components/Skeleton";
 import { refreshFavorite } from "../lib/favorites";
+import { dateKey, todayKey } from "../lib/dates";
 import { formatPrice } from "../lib/format";
 import { ApiError } from "../lib/api";
 import { categoryLabel } from "../lib/categories";
@@ -76,7 +77,10 @@ function HeaderTopBar({ business }: { business: PublicBusiness }) {
   );
 }
 
-function Poster({ business }: { business: PublicBusiness }) {
+function Poster({ business, updatedAt }: { business: PublicBusiness; updatedAt: number }) {
+  // "Closed today" lasts only that day: in an answer saved on another day it says nothing about today.
+  const override =
+    dateKey(new Date(updatedAt), business.timezone) === todayKey(business.timezone) ? business.open_override : null;
   const price = lowestPrice(business);
   const phone = telLink(business.phone);
   const chat = whatsappLink(business.whatsapp, `Hola ${business.name}, quisiera hacer una consulta.`);
@@ -136,7 +140,7 @@ function Poster({ business }: { business: PublicBusiness }) {
           <OpenNow
             days={business.opening_hours}
             timeZone={business.timezone}
-            override={business.open_override}
+            override={override}
             variant="inline"
             className="mt-0.5"
           />
@@ -244,7 +248,7 @@ export function BusinessPage() {
     // A column on a phone (a flex column, so the tabs can stay stuck while the whole page scrolls), a grid on a desk.
     <div className="flex flex-col gap-8 md:pt-4 lg:grid lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-10">
       <div className="min-w-0 lg:col-span-7">
-        <Poster business={business} />
+        <Poster business={business} updatedAt={query.dataUpdatedAt} />
       </div>
       {/* On a phone the sections are one under the other: tabs jump between them. On a desk they are in view. */}
       <SectionNav

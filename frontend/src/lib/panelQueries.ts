@@ -293,7 +293,11 @@ export function useSetOpenNow() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mode: "auto" | "open" | "closed") => panelApi.setOpenNow(mode),
-    onSuccess: (updated) => queryClient.setQueryData(["panel", scope, "business"], updated),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["panel", scope, "business"], updated);
+      // The owner's own view of the public page, in this same tab.
+      void queryClient.invalidateQueries({ queryKey: ["business", scope] });
+    },
   });
 }
 
