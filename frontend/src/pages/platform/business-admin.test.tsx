@@ -33,7 +33,7 @@ describe("a business, for the team", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Canchas Los Andes" })).toBeInTheDocument();
     expect(screen.getByText("/canchas-los-andes")).toBeInTheDocument();
-    expect(screen.getByText("Cancha deportiva")).toBeInTheDocument();
+    expect(screen.getByText("Deportes")).toBeInTheDocument();
     expect(screen.getByText("America/Lima")).toBeInTheDocument();
     expect(screen.getByText("2 personas")).toBeInTheDocument();
     expect(screen.getByText("Vigente")).toBeInTheDocument();

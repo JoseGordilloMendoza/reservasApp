@@ -6,7 +6,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { StandingStamp } from "../../components/platform/StandingStamp";
 import { Skeleton } from "../../components/Skeleton";
 import { formatPrice } from "../../lib/format";
-import { KIND_LABEL } from "../../lib/kinds";
+import { CATEGORY_LOOK, categoryOf } from "../../lib/categories";
 import { useBusinessList } from "../../lib/platformQueries";
 import type { BusinessFilter, PlatformBusinessRow } from "../../lib/platformTypes";
 
@@ -39,7 +39,7 @@ function Row({ business }: { business: PlatformBusinessRow }) {
           <StandingStamp standing={business.standing} suspended={business.status === "suspended"} />
         </span>
         <span className="text-sm text-muted">
-          {KIND_LABEL[business.business_type]}
+          {CATEGORY_LOOK[categoryOf(business)].label}
           {business.plan_name ? ` · ${business.plan_name}` : ""}
           {price ? ` · ${price} al mes` : ""}
         </span>

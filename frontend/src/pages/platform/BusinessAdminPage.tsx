@@ -11,7 +11,7 @@ import { Skeleton } from "../../components/Skeleton";
 import { useAuth } from "../../lib/auth";
 import { formatShortDate } from "../../lib/dates";
 import { ApiError } from "../../lib/http";
-import { KIND_LABEL } from "../../lib/kinds";
+import { CATEGORY_LOOK, categoryOf } from "../../lib/categories";
 import { useBusiness, useReactivate, useStartSupport, useSuspend } from "../../lib/platformQueries";
 import type { PlatformBusiness } from "../../lib/platformTypes";
 import { NotFoundPage } from "../NotFoundPage";
@@ -213,7 +213,7 @@ function Summary({ business }: { business: PlatformBusiness }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-box border border-edge bg-surface p-4 text-sm text-text shadow-card-sm">
         <div>
           <dt className="text-muted">Tipo</dt>
-          <dd className="font-semibold">{KIND_LABEL[business.business_type]}</dd>
+          <dd className="font-semibold">{CATEGORY_LOOK[categoryOf(business)].label}</dd>
         </div>
         <div>
           <dt className="text-muted">Zona horaria</dt>

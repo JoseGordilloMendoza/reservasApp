@@ -1,3 +1,4 @@
+import type { Category } from "./categories";
 // Shapes of the platform API, the one only the team uses (see /api/docs/ on the backend).
 import type { Page } from "./panelTypes";
 
@@ -20,6 +21,7 @@ export interface PlatformBusinessRow {
   slug: string;
   name: string;
   business_type: BusinessKind;
+  category?: string;
   status: "active" | "suspended";
   created_at: string;
   standing: Standing;
@@ -156,7 +158,7 @@ export interface ActivityFilters {
 export interface NewPlatformBusiness {
   name: string;
   slug?: string;
-  business_type: BusinessKind;
+  category: Category;
   owner: { email: string; first_name?: string; last_name?: string };
   subscription: { plan_name?: string; price: string; trial_days?: number; valid_until?: string };
   delivery?: Delivery;

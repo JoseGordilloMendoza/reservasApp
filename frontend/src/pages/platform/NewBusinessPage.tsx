@@ -9,12 +9,13 @@ import { CredentialsCard } from "../../components/platform/CredentialsCard";
 import { DeliveryChoice } from "../../components/platform/DeliveryChoice";
 import { SelectField } from "../../components/SelectField";
 import { formatDayKey } from "../../lib/dates";
-import { KIND_LABEL, KINDS } from "../../lib/kinds";
+import { CATEGORIES, CATEGORY_LOOK, categoryOf } from "../../lib/categories";
+import type { Category } from "../../lib/categories";
 import { ApiError } from "../../lib/http";
 import { SERVER_FIELD, emptyBusiness, toNewBusiness, validateNewBusiness } from "../../lib/newBusiness";
 import type { NewBusinessErrors, NewBusinessValues } from "../../lib/newBusiness";
 import { useCreateBusiness } from "../../lib/platformQueries";
-import type { BusinessKind, CreatedBusiness, Delivery } from "../../lib/platformTypes";
+import type { CreatedBusiness, Delivery } from "../../lib/platformTypes";
 
 function Done({ business, delivery, ownerName, onAnother }: { business: CreatedBusiness; delivery: Delivery; ownerName: string; onAnother: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -36,7 +37,7 @@ function Done({ business, delivery, ownerName, onAnother }: { business: CreatedB
       <div className="grid gap-2 rounded-box border border-edge bg-surface p-5 text-text shadow-card">
         <p className="font-display text-3xl font-bold leading-tight">{business.name}</p>
         <p className="text-muted">
-          {KIND_LABEL[business.business_type]}
+          {CATEGORY_LOOK[categoryOf(business)].label}
           {business.standing.valid_until ? ` · vigente hasta el ${formatDayKey(business.standing.valid_until)}` : ""}
         </p>
       </div>
@@ -188,10 +189,16 @@ export function NewBusinessPage() {
             El negocio
           </h2>
           <Field label="Nombre del negocio" autoComplete="off" value={values.name} error={errors.name} onChange={(event) => set({ name: event.target.value })} />
-          <SelectField label="Tipo" value={values.kind} onChange={(event) => set({ kind: event.target.value as BusinessKind })}>
-            {KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {KIND_LABEL[kind]}
+          <SelectField
+            label="Categoría"
+            hint="Así lo encuentran los clientes. También pone las reglas con las que empieza; el dueño puede cambiarlas."
+            value={values.category}
+            error={errors.category}
+            onChange={(event) => set({ category: event.target.value as Category })}
+          >
+            {CATEGORIES.map((category) => (
+              <option key={category} value={category}>
+                {CATEGORY_LOOK[category].label}
               </option>
             ))}
           </SelectField>

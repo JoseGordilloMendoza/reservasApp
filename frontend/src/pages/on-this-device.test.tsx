@@ -55,7 +55,7 @@ describe("favorites", () => {
 
     const section = within(await screen.findByRole("region", { name: "Tus favoritos" }));
     expect(section.getByRole("link", { name: /Canchas Los Andes/ })).toHaveAttribute("href", "/canchas-los-andes");
-    expect(section.getByText("Cancha deportiva")).toBeInTheDocument();
+    expect(section.getByText("Deportes")).toBeInTheDocument();
 
     await user.click(section.getByRole("button", { name: "Quitar Canchas Los Andes de tus favoritos" }));
 
