@@ -217,7 +217,7 @@ def create_booking(
             raise SlotUnavailable()
 
         config = effective_settings(business, service)
-        customer = _lock_customer(business, phone, customer_name, customer_email)
+        customer = lock_customer(business, phone, customer_name, customer_email)
 
         if customer.is_blocked:
             raise BookingNotAllowed()
@@ -237,8 +237,9 @@ def create_booking(
         same_person = Q(customer=customer)
         if proven:
             same_person |= Q(customer__google_sub=customer.google_sub)
+        # The dates of a weekly deal do not count: the business agreed to them (D141).
         active = Booking.objects.filter(
-            same_person, business=business, status__in=ACTIVE_STATUSES, ends_at__gt=now
+            same_person, business=business, status__in=ACTIVE_STATUSES, ends_at__gt=now, series__isnull=True
         ).count()
         cap = config["max_active_bookings_per_customer"]
         if not trusted:
@@ -249,7 +250,7 @@ def create_booking(
         tz = ZoneInfo(business.timezone)
         if not service.is_rental or ends_at is None:
             ends_at = starts_at + timedelta(minutes=service.duration_minutes)
-        _expire_stale_overlapping(resource, starts_at, ends_at, now)
+        release_stale(resource, starts_at, ends_at, now)
 
         if service.is_rental:
             price = _offered_rental(resource, service, starts_at, ends_at, tz, now)
@@ -269,7 +270,7 @@ def create_booking(
                 minutes = min(minutes, config["unverified_hold_minutes"])
             status, expires_at = BookingStatus.PENDING, pending_expiry(now, starts_at, timedelta(minutes=minutes))
 
-        booking = _insert_booking(
+        booking = insert_booking(
             business=business,
             resource=resource,
             service=service,
@@ -331,8 +332,8 @@ def create_booking_by_business(
         if not resource.is_active:
             raise SlotUnavailable()
 
-        customer = _lock_customer(business, phone, customer_name, customer_email)
-        _expire_stale_overlapping(resource, starts_at, ends_at, now)
+        customer = lock_customer(business, phone, customer_name, customer_email)
+        release_stale(resource, starts_at, ends_at, now)
 
         closed = Block.objects.filter(
             Q(resource=resource) | Q(resource__isnull=True),
@@ -343,7 +344,7 @@ def create_booking_by_business(
         if closed:
             raise SlotBlocked()
 
-        booking = _insert_booking(
+        booking = insert_booking(
             business=business,
             resource=resource,
             service=service,
@@ -363,7 +364,7 @@ def create_booking_by_business(
     return booking, token
 
 
-def _insert_booking(
+def insert_booking(
     *,
     business,
     resource,
@@ -378,6 +379,7 @@ def _insert_booking(
     token,
     actor,
     verified=False,
+    series=None,
     now=None,
 ):
     now = now or timezone.now()
@@ -396,8 +398,9 @@ def _insert_booking(
                 price_snapshot=price,
                 duration_snapshot=int((ends_at - starts_at).total_seconds() // 60),
                 source=source,
-                manage_token_hash=hash_token(token),
+                manage_token_hash=hash_token(token) if token else None,
                 verified=verified,
+                series=series,
             )
     except IntegrityError:
         # The exclusion constraint caught an overlap the checks above missed.
@@ -667,7 +670,7 @@ def _mark_expired(booking_id, now):
     return updated
 
 
-def _expire_stale_overlapping(resource, starts_at, ends_at, now):
+def release_stale(resource, starts_at, ends_at, now):
     # An overdue pending booking still occupies its slot in the database until it is
     # marked, so release the ones in the way before inserting.
     ids = Booking.objects.filter(
@@ -681,7 +684,7 @@ def _expire_stale_overlapping(resource, starts_at, ends_at, now):
         _mark_expired(pk, now)
 
 
-def _lock_customer(business, phone, name, email):
+def lock_customer(business, phone, name, email):
     customer, created = Customer.objects.get_or_create(
         business=business, phone=phone, defaults={"name": name, "email": email}
     )

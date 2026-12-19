@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import series, views
 
 urlpatterns = [
     path("business/", views.BusinessView.as_view(), name="panel-business"),
@@ -19,6 +19,12 @@ urlpatterns = [
     path("services/", views.ServiceListCreateView.as_view(), name="panel-services"),
     path("services/<int:pk>/", views.ServiceDetailView.as_view(), name="panel-service"),
     path("services/<int:pk>/image/", views.ServiceImageView.as_view(), name="panel-service-image"),
+    path("series/", series.SeriesListView.as_view(), name="panel-series-list"),
+    path("series/plan/", series.SeriesPlanView.as_view(), name="panel-series-plan"),
+    path("series/<uuid:pk>/", series.SeriesDetailView.as_view(), name="panel-series"),
+    path("series/<uuid:pk>/extend/", series.SeriesExtendView.as_view(), name="panel-series-extend"),
+    path("series/<uuid:pk>/cancel/", series.SeriesCancelView.as_view(), name="panel-series-cancel"),
+    path("series/<uuid:pk>/payments/", series.SeriesPaymentView.as_view(), name="panel-series-payments"),
     path("push/", views.PushView.as_view(), name="panel-push"),
     path("push/test/", views.PushTestView.as_view(), name="panel-push-test"),
     path("blocks/", views.BlockListCreateView.as_view(), name="panel-blocks"),

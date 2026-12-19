@@ -1,5 +1,7 @@
+import uuid
+
 from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
+from django.contrib.postgres.fields import ArrayField, DateTimeRangeField, RangeBoundary, RangeOperators
 from django.db import models
 from django.db.models import F, Func, Q
 
@@ -74,7 +76,10 @@ class Booking(models.Model):
     source = models.CharField(
         max_length=20, choices=Source.choices, default=Source.CUSTOMER
     )
-    series_id = models.UUIDField(null=True, blank=True)
+    # The weekly deal it belongs to, when it is one of a regular customer (D141).
+    series = models.ForeignKey(
+        "BookingSeries", null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings"
+    )
     manage_token_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
     # What the customer shows at the business, and what the owner writes down about it. The platform
     # does not charge anything: these only record what happened between the two of them.
@@ -125,6 +130,58 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.resource} {self.starts_at:%Y-%m-%d %H:%M} ({self.status})"
+
+
+class BookingSeries(models.Model):
+    """What was agreed with a regular customer (D141): the same time every week, until a date."""
+
+    class Billing(models.TextChoices):
+        EACH = "each", "Each date"
+        MONTH = "month", "By the month"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    business = models.ForeignKey("businesses.Business", on_delete=models.CASCADE, related_name="booking_series")
+    customer = models.ForeignKey("customers.Customer", on_delete=models.RESTRICT, related_name="booking_series")
+    service = models.ForeignKey("catalog.Service", on_delete=models.RESTRICT, related_name="booking_series")
+    weekdays = ArrayField(models.PositiveSmallIntegerField())
+    start_time = models.TimeField()
+    # At or before the start means the next day.
+    end_time = models.TimeField()
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    billing = models.CharField(max_length=10, choices=Billing.choices, default=Billing.EACH)
+    # For each date (empty: the usual price) or for each month, as they agreed.
+    price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    # The owner said not to ask about renewing it.
+    renewal_off = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(billing="month") | Q(price__isnull=False), name="series_by_month_has_a_price"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.customer} {self.starts_on} - {self.ends_on}"
+
+
+class SeriesPayment(models.Model):
+    """What a regular customer who pays by the month paid for one month. Only a record, like the bookings'."""
+
+    series = models.ForeignKey(BookingSeries, on_delete=models.CASCADE, related_name="payments")
+    month = models.DateField(help_text="The first day of the month.")
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    method = models.CharField(max_length=10, choices=PaymentMethod.choices, blank=True)
+    # They agreed on less for this month (it began late, a holiday): nothing else is owed for it.
+    settled = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["month"]
+        constraints = [models.UniqueConstraint(fields=["series", "month"], name="one_payment_per_series_month")]
 
 
 class BookingEvent(models.Model):

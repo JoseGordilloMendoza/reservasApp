@@ -277,6 +277,12 @@ class PanelBookingSerializer(serializers.ModelSerializer):
     )
     duration_minutes = serializers.IntegerField(source="duration_snapshot")
     balance = serializers.SerializerMethodField(help_text="What is still owed; null when there is no price.")
+    series = serializers.UUIDField(
+        source="series_id", allow_null=True, read_only=True, help_text="The weekly deal it is part of (D141)."
+    )
+    paid_by_month = serializers.SerializerMethodField(
+        help_text="Part of a weekly deal that is paid by the month, so it has no price of its own."
+    )
     customer_trust = serializers.SerializerMethodField(
         help_text="How far the business can trust who booked: verified, known, new or flagged, with their history here."
     )
@@ -304,9 +310,13 @@ class PanelBookingSerializer(serializers.ModelSerializer):
             "customer_trust",
             "price",
             "duration_minutes",
+            "series",
+            "paid_by_month",
             "created_at",
         ]
 
+    def get_paid_by_month(self, booking) -> bool:
+        return booking.series is not None and booking.series.billing == "month"
 
     @extend_schema_field(TrustSerializer())
     def get_customer_trust(self, booking):

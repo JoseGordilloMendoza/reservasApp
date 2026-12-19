@@ -184,7 +184,7 @@ def bookings_of(business):
 
     return (
         Booking.objects.filter(business=business)
-        .select_related("resource", "service", "customer")
+        .select_related("resource", "service", "customer", "series")
         .annotate(customer_completed=counted(BookingStatus.COMPLETED), customer_no_shows=counted(BookingStatus.NO_SHOW))
     )
 
@@ -278,6 +278,10 @@ class BookingListView(generics.ListAPIView):
             bookings = bookings.filter(
                 status__in=[BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.COMPLETED]
             ).exclude(payment_status=PaymentStatus.PAID)
+            # Of a weekly deal, only the dates already gone; paid by the month, none: that is kept in the deal.
+            bookings = bookings.filter(
+                Q(series__isnull=True) | Q(series__billing="each", starts_at__lte=timezone.now())
+            )
         return bookings.order_by(params["ordering"], "id")
 
     @staticmethod
