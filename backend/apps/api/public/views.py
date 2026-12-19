@@ -16,7 +16,6 @@ from apps.availability.rental import rental_day
 from apps.availability.slots import get_available_slots
 from apps.billing.services import is_operational
 from apps.businesses.search import normalize_for_search
-from apps.businesses.settings_schema import effective_settings
 from apps.reviews import services as reviews
 from apps.customers import session as customer_session
 from apps.customers.models import CustomerAccount
@@ -134,23 +133,14 @@ class RentalDayView(PublicAPIView):
             business=business,
             is_active=True,
         )
-        config = effective_settings(business, service)
-        is_blocks = config["booking_mode"] == "blocks"
-        if not service.is_rental and not is_blocks:
+        if not service.is_rental:
             raise serializers.ValidationError({"service": "This service is not booked by time."})
 
-        block_mins = config["default_block_minutes"] if is_blocks else service.block_minutes
-        blocks, starts = rental_day(
-            resource,
-            service,
-            data["date"],
-            block_minutes_override=block_mins if is_blocks else None,
-            force_blocks=is_blocks,
-        )
+        blocks, starts = rental_day(resource, service, data["date"])
         return Response(
             {
                 "timezone": business.timezone,
-                "block_minutes": block_mins,
+                "block_minutes": service.block_minutes,
                 "blocks": s.RentalBlockSerializer(blocks, many=True).data,
                 "starts": s.RentalStartSerializer(starts, many=True).data,
             }
@@ -198,17 +188,11 @@ class CreateBookingView(PublicAPIView):
             identity = account_identity(customer_session.account_of(request))
 
         try:
-            slots_input = (
-                [(item["starts_at"], item["ends_at"]) for item in data["slots"]]
-                if data.get("slots")
-                else None
-            )
             booking, token = services.create_booking(
                 business=business,
                 service=service,
-                starts_at=data.get("starts_at"),
+                starts_at=data["starts_at"],
                 ends_at=data.get("ends_at"),
-                slots=slots_input,
                 customer_name=data["customer"]["name"],
                 customer_phone=data["customer"]["phone"],
                 customer_email=data["customer"]["email"],

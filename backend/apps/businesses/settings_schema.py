@@ -8,17 +8,15 @@ class Setting:
     default: int | str
     min: int | None = None
     max: int | None = None
-    choices: tuple[int | str, ...] | None = None
+    choices: tuple[str, ...] | None = None
 
     def error_for(self, value):
         """Return a message if `value` is not valid for this setting, else None."""
-        if isinstance(value, bool):
-            return "must be an integer" if isinstance(self.default, int) else "invalid value"
         if self.choices is not None:
             if value not in self.choices:
-                return f"must be one of {', '.join(str(c) for c in self.choices)}"
+                return f"must be one of {', '.join(self.choices)}"
             return None
-        if not isinstance(value, int):
+        if isinstance(value, bool) or not isinstance(value, int):
             return "must be an integer"
         if self.min is not None and value < self.min:
             return f"must be at least {self.min}"
@@ -48,9 +46,6 @@ SETTINGS_SCHEMA = {
     # Rentals (RN-108): "avoid" offers a booking only if the free time it leaves around it is
     # zero or reaches the shortest booking; "allow" offers every start.
     "rental_gaps": Setting("avoid", choices=("avoid", "allow")),
-    # How customers book: "fixed" (appointment slots) or "blocks" (flexible 30/60 min multi-block selection).
-    "booking_mode": Setting("fixed", choices=("fixed", "blocks")),
-    "default_block_minutes": Setting(30, choices=(30, 60)),
 }
 
 

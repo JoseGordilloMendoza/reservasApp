@@ -33,10 +33,10 @@ DEMOS = [
         "owner": "canchas@demo.pe",
         # Paid up, with weeks to go.
         "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
-        # Rented by time (D135): blocks of 30 minutes, dearer from 19:00 on weekdays.
+        # Rented by time (D135): from 1 to 3 hours in blocks of 30 minutes, dearer from 19:00 on weekdays.
         "resources": [
-            {"name": "Cancha 1", "service": "Alquiler", "minutes": 30, "price": "60.00", "night": "80.00"},
-            {"name": "Cancha 2", "service": "Alquiler", "minutes": 30, "price": "70.00", "night": "90.00"},
+            {"name": "Cancha 1", "service": "Alquiler", "minutes": 60, "price": "60.00", "night": "80.00"},
+            {"name": "Cancha 2", "service": "Alquiler", "minutes": 60, "price": "70.00", "night": "90.00"},
         ],
         # Every day, 17:00 to 23:00.
         "schedule": [(day, time(17), time(23)) for day in range(7)],

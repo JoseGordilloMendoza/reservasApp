@@ -106,34 +106,3 @@ def test_an_end_that_is_not_offered_is_a_conflict(api, business, rental):
 
     assert response.status_code == 409
     assert not Booking.objects.exists()
-
-
-def test_blocks_mode_allows_non_contiguous_slots_linked_by_series(api, business, rental):
-    business.settings = {**business.settings, "booking_mode": "blocks", "default_block_minutes": 30}
-    business.save(update_fields=["settings"])
-
-    response = api.post(
-        reverse("public-create-booking", kwargs={"slug": business.slug}),
-        {
-            "service": rental.pk,
-            "slots": [
-                {"starts_at": at(MON, 16).isoformat(), "ends_at": at(MON, 16, 30).isoformat()},
-                {"starts_at": at(MON, 16, 30).isoformat(), "ends_at": at(MON, 17).isoformat()},
-                {"starts_at": at(MON, 19).isoformat(), "ends_at": at(MON, 19, 30).isoformat()},
-            ],
-            "customer": {"name": "Ana", "phone": "987654321"},
-            "accepted_terms": True,
-        },
-        format="json",
-    )
-
-    assert response.status_code == 201, response.json()
-    body = response.json()
-    assert Booking.objects.count() == 2
-    bookings = list(Booking.objects.order_by("starts_at"))
-    assert bookings[0].series_id is not None
-    assert bookings[0].series_id == bookings[1].series_id
-    assert len(body["series_bookings"]) == 2
-    assert body["total_duration_minutes"] == 90
-    assert body["total_price"] == "140.00"
-

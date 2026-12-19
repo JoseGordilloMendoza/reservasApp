@@ -101,20 +101,10 @@ def get_available_slots(resource, service, from_date, to_date=None, *, now=None)
     if service.resource_id != resource.id:
         raise ValueError("The service does not belong to the resource")
 
-    config = effective_settings(resource.business, service)
-    if service.is_rental or config["booking_mode"] == "blocks":
+    if service.is_rental:
         from .rental import rental_slots
 
-        is_blocks = config["booking_mode"] == "blocks"
-        return rental_slots(
-            resource,
-            service,
-            from_date,
-            to_date,
-            now=now,
-            block_minutes_override=config["default_block_minutes"] if is_blocks else None,
-            force_blocks=is_blocks,
-        )
+        return rental_slots(resource, service, from_date, to_date, now=now)
 
     context = booking_context(resource, service, from_date, to_date, now=now)
     if context is None:

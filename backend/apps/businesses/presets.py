@@ -17,11 +17,7 @@ PRESETS = {
     "generic": Preset(service_duration_minutes=60),
     "court": Preset(
         service_duration_minutes=60,
-        overrides={
-            "cancellation_notice_minutes": 12 * 60,
-            "booking_mode": "blocks",
-            "default_block_minutes": 30,
-        },
+        overrides={"cancellation_notice_minutes": 12 * 60},
     ),
     "psychologist": Preset(
         service_duration_minutes=50,
