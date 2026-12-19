@@ -64,6 +64,15 @@ export function quickMessages(booking: PanelBooking, { business, timeZone, payme
   return messages;
 }
 
+/** Right after moving a booking (D144): the new time, and a way to say it does not suit. */
+export function movedMessage(booking: PanelBooking, { business, timeZone, now }: Omit<Context, "paymentInstructions">): string | null {
+  const when = `${relativeDay(booking.starts_at, timeZone, now).toLowerCase()} de ${formatTime(booking.starts_at, timeZone)} a ${formatTime(booking.ends_at, timeZone)}`;
+  return whatsappLink(
+    booking.customer.phone,
+    `Hola ${firstName(booking.customer.name)}, cambiamos tu reserva en ${business}: ahora es ${when}, en ${booking.resource.name}. Tu código sigue siendo ${formatCode(booking.code)}. Si no te queda bien, avísanos por aquí.`,
+  );
+}
+
 /** Whether the customer's "I am coming" is expected now: a confirmed booking in the day before it starts. */
 export function attendanceIsDue(booking: PanelBooking, now: Date = new Date()): boolean {
   if (booking.status !== "confirmed" || booking.arrived_at) return false;

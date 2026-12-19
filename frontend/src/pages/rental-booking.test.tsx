@@ -115,12 +115,14 @@ describe("booking by time (D135)", () => {
     await user.click(await screen.findByRole("button", { name: "17:00 - 17:30" }));
     await user.click(screen.getByRole("button", { name: "18:00 - 18:30" }));
     await fillIn(user);
+    await user.type(screen.getByLabelText(/¿Algo que deba saber el negocio\?/), "Somos 10. ");
     await user.click(screen.getByRole("button", { name: "Reservar S/ 120" }));
 
     await waitFor(() => expect(api.calls.some((call) => call.method === "POST")).toBe(true));
     const body = api.calls.find((call) => call.method === "POST")?.body;
     expect(body).toMatchObject({ service: 11, starts_at: at(17), ends_at: at(19) });
     expect(body).not.toHaveProperty("slots");
+    expect(body).toMatchObject({ note: "Somos 10." });
   });
 
   it("drops the choice and asks for the day again when someone else took it", async () => {

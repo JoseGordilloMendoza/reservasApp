@@ -33,9 +33,13 @@ import { ServiceDetails } from "./ServiceDetails";
 import { ServicePicker, bookableOptions, optionId, optionTitle, Place, placeOf } from "./ServicePicker";
 import type { BookableOption } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
+import { TextAreaField } from "./TextAreaField";
 import { SlotGrid } from "./SlotGrid";
 
 const DAYS_SHOWN = 14;
+
+/** Where a message could easily carry health data, which is better not written down here. */
+const HEALTH = new Set(["psicologia", "salud", "odontologia"]);
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return (
@@ -261,6 +265,8 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   }
   const [remembered, setRemembered] = useState(readRemembered);
   const [remember, setRemember] = useState(true);
+  // About this booking only, so it is never remembered for the next one.
+  const [note, setNote] = useState("");
   const [form, setForm] = useState<CustomerValues>(() =>
     remembered ? { ...EMPTY_FORM, name: remembered.name, phone: remembered.phone, email: remembered.email } : EMPTY_FORM,
   );
@@ -298,6 +304,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         ...(time ? { starts_at: time.start, ends_at: time.end } : { starts_at: slot! }),
         customer: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim() },
         accepted_terms: form.accepted,
+        ...(note.trim() ? { note: note.trim() } : {}),
       }),
     onSuccess: (booking) => {
       if (remember) saveRemembered(form);
@@ -602,6 +609,19 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         readOnly={Boolean(google?.profile) || Boolean(account)}
         hint={google?.profile || account ? "Es el de tu cuenta de Google." : undefined}
         onChange={(event) => setForm({ ...form, email: event.target.value })}
+      />
+      <TextAreaField
+        label="¿Algo que deba saber el negocio? (opcional)"
+        rows={2}
+        maxLength={300}
+        placeholder="Por ejemplo: es para mi hijo, somos 10, llego justo."
+        hint={
+          HEALTH.has(business.category ?? "")
+            ? "Solo lo ve el negocio. No cuentes detalles de tu salud aquí: eso, mejor en la cita."
+            : "Solo lo ve el negocio."
+        }
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
       />
       <CheckField
         label={

@@ -154,6 +154,8 @@ export interface BookingDetails {
   customer_name: string;
   price: string | null;
   duration_minutes: number;
+  /** What the customer told the business when booking; missing in data from before D144. */
+  note?: string;
   can_cancel: boolean;
   cancel_deadline: string;
   /** Whether the customer already said they are coming. */
@@ -178,6 +180,8 @@ export interface NewBooking {
   /** By time only: one of the ends the rental day offers for that start. */
   ends_at?: string;
   customer: { name: string; phone: string; email: string };
+  /** Anything the business should know (D144). */
+  note?: string;
   accepted_terms: boolean;
 }
 

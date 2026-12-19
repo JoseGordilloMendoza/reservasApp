@@ -1,4 +1,4 @@
-import { Check, Clock, X } from "@phosphor-icons/react";
+import { ChatText, Check, Clock, X } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 import { clockLabel, formatTime, relativeDay } from "../../lib/dates";
@@ -29,6 +29,19 @@ interface Props {
   onConfirmed?: (booking: PanelBooking) => void;
 }
 
+/** What the customer wanted the business to know when booking (D144). */
+export function CustomerNote({ text }: { text: string }) {
+  return (
+    <p className="flex items-start gap-2 rounded-xl border border-edge bg-paper px-3 py-2">
+      <ChatText aria-hidden="true" className="mt-1 shrink-0" />
+      <span className="min-w-0 break-words">
+        <span className="sr-only">Mensaje del cliente: </span>
+        {text}
+      </span>
+    </p>
+  );
+}
+
 /** A booking waiting for an answer: everything needed to confirm or reject it without opening it. */
 export function PendingCard({ booking, business, timeZone, onConfirmed }: Props) {
   const action = useBookingAction();
@@ -53,6 +66,8 @@ export function PendingCard({ booking, business, timeZone, onConfirmed }: Props)
       </div>
 
       <TrustBadge trust={booking.customer_trust} advise />
+
+      {booking.customer_note && <CustomerNote text={booking.customer_note} />}
 
       {booking.expires_at && (
         <p className="flex items-center gap-2 text-sm font-semibold">

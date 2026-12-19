@@ -5,14 +5,15 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { ContactLinks } from "../../components/ContactLinks";
-import { greeting } from "../../components/panel/BookingCards";
+import { CustomerNote, greeting } from "../../components/panel/BookingCards";
+import { MoveBooking } from "../../components/panel/MoveBooking";
 import { PaymentCard } from "../../components/panel/PaymentCard";
 import { QuickMessages } from "../../components/panel/QuickMessages";
 import { TrustBadge } from "../../components/panel/TrustBadge";
 import { Skeleton } from "../../components/Skeleton";
 import { StatusBadge } from "../../components/StatusBadge";
 import { ApiError } from "../../lib/http";
-import { formatLongDate, formatTime } from "../../lib/dates";
+import { formatLongDate, formatShortDate, formatTime } from "../../lib/dates";
 import { formatDuration, formatPrice } from "../../lib/format";
 import { formatCode } from "../../lib/payment";
 import { attendanceIsDue } from "../../lib/quickMessages";
@@ -28,7 +29,9 @@ const ACTOR: Record<BookingEvent["actor"], string> = {
 };
 
 function Event({ event, timeZone }: { event: BookingEvent; timeZone: string }) {
-  const what = event.from_status === "" ? "Reservó" : `Pasó a ${STATUS_LABEL[event.to_status].toLowerCase()}`;
+  const what = event.moved_from
+    ? `Cambió la hora (era ${formatShortDate(event.moved_from, timeZone)} ${formatTime(event.moved_from, timeZone)})`
+    : event.from_status === "" ? "Reservó" : `Pasó a ${STATUS_LABEL[event.to_status].toLowerCase()}`;
   return (
     <li className="flex items-baseline justify-between gap-4 border-t border-dashed border-edge py-3 first:border-t-0">
       <span className="font-semibold">
@@ -210,8 +213,14 @@ export function BookingDetailPage() {
           </Link>
         )}
 
+        {booking.customer_note && <CustomerNote text={booking.customer_note} />}
+
         <ContactLinks phone={booking.customer.phone} message={greeting(booking, business.data.name, timeZone)} />
       </article>
+
+      {(booking.status === "pending" || booking.status === "confirmed") && Date.parse(booking.ends_at) > Date.now() && (
+        <MoveBooking booking={booking} business={business.data.name} timeZone={timeZone} />
+      )}
 
       <Actions key={booking.status} booking={booking} />
 

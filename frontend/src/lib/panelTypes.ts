@@ -145,6 +145,8 @@ export interface PanelBooking {
   /** When the customer said, from their ticket, that they are coming. */
   customer_confirmed_at: string | null;
   internal_note: string;
+  /** What the customer told the business when booking; missing in data from before D144. */
+  customer_note?: string;
   starts_at: string;
   ends_at: string;
   expires_at: string | null;
@@ -231,6 +233,8 @@ export interface BookingEvent {
   from_status: BookingStatus | "";
   to_status: BookingStatus;
   actor: "customer" | "business" | "system";
+  /** The time it had, when this is the business moving it (D144). */
+  moved_from?: string | null;
   created_at: string;
 }
 
@@ -378,6 +382,13 @@ export interface BookingFilters {
   dateTo?: string;
   q?: string;
   ordering?: "starts_at" | "-starts_at";
+}
+
+export interface BookingMove {
+  starts_at: string;
+  ends_at: string;
+  service: number;
+  keep_price: boolean;
 }
 
 export interface NewPanelBooking {
