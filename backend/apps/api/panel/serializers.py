@@ -2,6 +2,7 @@ from datetime import time
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
@@ -532,6 +533,13 @@ class ServiceSerializer(serializers.ModelSerializer):
         required=False,
         help_text="Defaults to the duration the business type suggests.",
     )
+    also_in = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False,
+        max_length=50,
+        help_text="Only when creating: other resources of the business that get the same service, each its own (D143).",
+    )
     reference_price = serializers.DecimalField(
         max_digits=8,
         decimal_places=2,
@@ -571,6 +579,7 @@ class ServiceSerializer(serializers.ModelSerializer):
             "id",
             "resource",
             "resource_id",
+            "also_in",
             "name",
             "kind",
             "duration_minutes",
@@ -624,6 +633,11 @@ class ServiceSerializer(serializers.ModelSerializer):
             if resource is None:
                 raise serializers.ValidationError({"resource_id": "No existe ese espacio."})
             attrs["resource"] = resource
+            others_ids = set(attrs.get("also_in", [])) - {resource.pk}
+            others = list(Resource.objects.filter(business=business, pk__in=others_ids))
+            if len(others) != len(others_ids):
+                raise serializers.ValidationError({"also_in": "Alguno de esos espacios no existe."})
+            attrs["also_in"] = others
             attrs.setdefault(
                 "duration_minutes", preset_for(business.business_type).service_duration_minutes
             )
@@ -631,6 +645,8 @@ class ServiceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"resource_id": "Un servicio no se puede mover a otro espacio."}
             )
+        if self.instance is not None:
+            attrs.pop("also_in", None)
         self._validate_rental(attrs)
         return attrs
 
@@ -686,8 +702,13 @@ class ServiceSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         rates = validated_data.pop("rates", None)
-        service = super().create(validated_data)
-        self._replace_rates(service, rates)
+        others = validated_data.pop("also_in", [])
+        with transaction.atomic():
+            service = super().create(validated_data)
+            self._replace_rates(service, rates)
+            for resource in others:
+                copy = Service.objects.create(**{**validated_data, "resource": resource})
+                self._replace_rates(copy, rates)
         return service
 
     def update(self, instance, validated_data):
