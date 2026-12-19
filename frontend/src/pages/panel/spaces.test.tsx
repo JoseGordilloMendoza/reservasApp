@@ -181,6 +181,27 @@ describe("the weekly schedule", () => {
     });
   });
 
+  it("gives the same hours to the other spaces that were ticked (D135)", async () => {
+    const spaces = [...SPACES, { id: 3, name: "Cancha 2", is_active: true, position: 2 }];
+    const api = open_(mondayToFriday, {
+      "GET /panel/resources/": { status: 200, body: page(spaces) },
+      "PUT /panel/resources/1/schedule/": { status: 200, body: { rules: [] } },
+    });
+    const user = userEvent.setup();
+    renderApp(PATH);
+
+    const others = await screen.findByRole("group", { name: "Usar este horario también en" });
+    // Not itself, nor the inactive one.
+    expect(within(others).getAllByRole("checkbox")).toHaveLength(1);
+    await user.click(within(others).getByLabelText("Cancha 2"));
+    await user.click(screen.getByRole("button", { name: "Guardar horario" }));
+
+    await waitFor(() => {
+      expect(api.calls.find((call) => call.method === "PUT")?.body).toMatchObject({ also_to: [3] });
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent("también en los espacios marcados");
+  });
+
   it("closes a day by removing its last window", async () => {
     const api = open_(mondayToFriday, { "PUT /panel/resources/1/schedule/": { status: 200, body: { rules: [] } } });
     const user = userEvent.setup();

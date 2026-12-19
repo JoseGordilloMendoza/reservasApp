@@ -338,9 +338,12 @@ export function useSaveSchedule(resourceId: number) {
   const scope = useScope();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (rules: ScheduleRule[]) => panelApi.saveSchedule(resourceId, rules),
-    onSuccess: (saved) => {
+    mutationFn: ({ rules, alsoTo }: { rules: ScheduleRule[]; alsoTo: number[] }) =>
+      panelApi.saveSchedule(resourceId, rules, alsoTo),
+    onSuccess: (saved, { alsoTo }) => {
       queryClient.setQueryData(["panel", scope, "schedule", resourceId], saved);
+      // The editor takes the saved week once, so a copy must not open with the old one.
+      for (const other of alsoTo) queryClient.removeQueries({ queryKey: ["panel", scope, "schedule", other] });
       // Whether the space has hours is shown with the spaces, and may have just changed.
       void queryClient.invalidateQueries({ queryKey: ["panel", scope, "resources"] });
     },

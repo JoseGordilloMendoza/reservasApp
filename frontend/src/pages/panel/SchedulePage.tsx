@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { Button } from "../../components/Button";
+import { CheckField } from "../../components/Field";
 import { Skeleton } from "../../components/Skeleton";
+import type { PanelResource } from "../../lib/panelTypes";
 import { useResources, useSaveSchedule, useSchedule } from "../../lib/panelQueries";
 import { WEEKDAYS, copyDayToAll, nextWindow, rulesFromWeek, weekErrors, weekFromRules } from "../../lib/schedule";
 import type { Week } from "../../lib/schedule";
@@ -105,11 +107,19 @@ function Day({
   );
 }
 
-function ScheduleEditor({ resourceId, initial }: { resourceId: number; initial: Week }) {
+interface EditorProps {
+  resourceId: number;
+  initial: Week;
+  /** The other active spaces, which can take the same hours. */
+  others: PanelResource[];
+}
+
+function ScheduleEditor({ resourceId, initial, others }: EditorProps) {
   const save = useSaveSchedule(resourceId);
   const [week, setWeek] = useState(initial);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [saved, setSaved] = useState(false);
+  const [alsoTo, setAlsoTo] = useState<number[]>([]);
 
   const edit = (next: Week) => {
     setSaved(false);
@@ -122,7 +132,7 @@ function ScheduleEditor({ resourceId, initial }: { resourceId: number; initial: 
     const found = weekErrors(week);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    save.mutate(rulesFromWeek(week), { onSuccess: () => setSaved(true) });
+    save.mutate({ rules: rulesFromWeek(week), alsoTo }, { onSuccess: () => setSaved(true) });
   }
 
   return (
@@ -142,6 +152,28 @@ function ScheduleEditor({ resourceId, initial }: { resourceId: number; initial: 
         Para atender pasada la medianoche, cierra a las 00:00 y abre el día siguiente desde las 00:00. Las reservas que ya existen no cambian.
       </p>
 
+      {others.length > 0 && (
+        <div role="group" aria-labelledby="tambien-en" className="grid gap-3 rounded-box border border-edge bg-surface p-4 text-text">
+          <p id="tambien-en" className="font-display text-lg font-bold leading-tight">
+            Usar este horario también en
+          </p>
+          {others.map((other) => (
+            <CheckField
+              key={other.id}
+              label={other.name}
+              checked={alsoTo.includes(other.id)}
+              onChange={(event) => {
+                setSaved(false);
+                setAlsoTo((current) =>
+                  event.target.checked ? [...current, other.id] : current.filter((id) => id !== other.id),
+                );
+              }}
+            />
+          ))}
+          <p className="text-sm text-muted">Al guardar, reemplaza el horario que tengan.</p>
+        </div>
+      )}
+
       {save.error && (
         <p role="alert" className="flex items-start gap-2 rounded-box border border-danger p-4 font-semibold text-danger">
           <WarningCircle aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -151,7 +183,7 @@ function ScheduleEditor({ resourceId, initial }: { resourceId: number; initial: 
       {saved && (
         <p role="status" className="flex items-center gap-2 rounded-box border border-edge bg-surface p-4 font-semibold">
           <Check aria-hidden="true" />
-          Horario guardado
+          Horario guardado{alsoTo.length > 0 ? " también en los espacios marcados" : ""}
         </p>
       )}
 
@@ -210,7 +242,13 @@ function ScheduleScreen({ id }: { id: number }) {
         </div>
       )}
 
-      {initial !== null && <ScheduleEditor resourceId={id} initial={initial} />}
+      {initial !== null && (
+        <ScheduleEditor
+          resourceId={id}
+          initial={initial}
+          others={(resources.data?.results ?? []).filter((other) => other.id !== id && other.is_active)}
+        />
+      )}
     </div>
   );
 }

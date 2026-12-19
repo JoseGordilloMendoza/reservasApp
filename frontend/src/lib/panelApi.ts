@@ -167,10 +167,11 @@ export const panelApi = {
   schedule: (resourceId: number) =>
     authed<{ rules: ScheduleRule[] }>(`/panel/resources/${resourceId}/schedule/`),
 
-  saveSchedule: (resourceId: number, rules: ScheduleRule[]) =>
+  /** `alsoTo`: other spaces that get the same hours, replacing theirs (D135). */
+  saveSchedule: (resourceId: number, rules: ScheduleRule[], alsoTo: number[] = []) =>
     authed<{ rules: ScheduleRule[] }>(`/panel/resources/${resourceId}/schedule/`, {
       method: "PUT",
-      body: JSON.stringify({ rules }),
+      body: JSON.stringify(alsoTo.length > 0 ? { rules, also_to: alsoTo } : { rules }),
     }),
 
   createService: (service: ServiceInput) =>
