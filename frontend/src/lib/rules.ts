@@ -21,6 +21,8 @@ export interface Rule {
   unit: "minutes" | "days" | "count";
   /** What is counted, in singular and plural, when it is not bookings. */
   noun?: [string, string];
+  /** What 0 means, when it is allowed although below the minimum. */
+  zero?: string;
   /** Only meaningful when the owner confirms each booking by hand. */
   manualOnly?: boolean;
 }
@@ -71,10 +73,11 @@ export const RULES: Rule[] = [
   {
     key: "slot_interval_minutes",
     label: "Cada cuánto empieza un horario",
-    hint: "Con 60 minutos los horarios salen a las 8:00, 9:00, 10:00. Con 30, también a las 8:30.",
+    hint: "Con 0, un servicio de 30 minutos sale a las 8:00, 8:30, 9:00. Con 60, todos empiezan a la hora en punto.",
     min: 5,
     max: 240,
     unit: "minutes",
+    zero: "Automático, según lo que dura cada servicio",
   },
   {
     key: "buffer_minutes",
@@ -127,6 +130,7 @@ export function describeMinutes(minutes: number): string {
 export function describeValue(rule: Rule, text: string): string {
   if (text.trim() === "" || !/^\d+$/.test(text.trim())) return "";
   const value = Number(text);
+  if (value === 0 && rule.zero) return rule.zero;
   if (rule.unit === "minutes") return describeMinutes(value);
   if (rule.unit === "days") return value === 1 ? "1 día" : `${value} días`;
   const [one, many] = rule.noun ?? ["reserva", "reservas"];
@@ -138,6 +142,8 @@ export function ruleError(rule: Rule, text: string): string | null {
   const clean = text.trim();
   if (!/^\d+$/.test(clean)) return "Escribe un número entero.";
   const value = Number(clean);
+  if (value === 0 && rule.zero) return null;
+  if (value < rule.min && rule.zero) return `Debe ser 0 (automático) o al menos ${rule.min}.`;
   if (value < rule.min) return `Debe ser al menos ${rule.min}.`;
   if (value > rule.max) return `Debe ser como máximo ${rule.max}.`;
   return null;

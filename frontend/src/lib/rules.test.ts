@@ -52,3 +52,13 @@ describe("checking a typed value", () => {
     }
   });
 });
+
+describe("how often a time starts", () => {
+  it("takes 0 as automatic, and says so", () => {
+    const interval = rule("slot_interval_minutes");
+    expect(ruleError(interval, "0")).toBeNull();
+    expect(describeValue(interval, "0")).toMatch(/Automático/);
+    expect(ruleError(interval, "3")).toBe("Debe ser 0 (automático) o al menos 5.");
+    expect(ruleError(rule("pending_hold_minutes"), "0")).toBe("Debe ser al menos 5.");
+  });
+});
