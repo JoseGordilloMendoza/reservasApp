@@ -15,6 +15,7 @@ import type {
   NewPanelBooking,
   PanelBookingDetail,
   ScheduleRule,
+  SeriesPlan,
   ServiceInput,
 } from "./panelTypes";
 
@@ -94,7 +95,10 @@ export function useRecordBooking(id: number) {
     onSuccess: (updated: PanelBookingDetail) => {
       queryClient.setQueryData(["panel", scope, "booking", updated.id], updated);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),
+    ]),
   });
 }
 
@@ -111,6 +115,7 @@ export function useBookingAction() {
     // Whatever the outcome, the server knows best: a rejected action usually means the state moved.
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),
       queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
     ]),
   });
@@ -396,5 +401,43 @@ export function useRemoveServiceImage() {
   return useMutation({
     mutationFn: (id: number) => panelApi.removeServiceImage(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
+  });
+}
+
+// --- regular customers (D141) ---------------------------------------------------------------
+
+export function useSeriesList() {
+  const scope = useScope();
+  return useQuery({ queryKey: ["panel", scope, "series"], queryFn: panelApi.series, enabled: scope !== "" });
+}
+
+export function useSeriesDetail(id: string) {
+  const scope = useScope();
+  return useQuery({ queryKey: ["panel", scope, "series", id], queryFn: () => panelApi.seriesDetail(id), enabled: scope !== "" });
+}
+
+/** The dates of a deal before saving it; null while there is not enough to ask. */
+export function useSeriesPlan(plan: SeriesPlan | null) {
+  const scope = useScope();
+  return useQuery({
+    queryKey: ["panel", scope, "series", "plan", plan],
+    queryFn: () => panelApi.planSeries(plan!),
+    enabled: scope !== "" && plan !== null,
+    retry: false,
+  });
+}
+
+/** A change to a deal moves bookings, what is free and the deal itself: all of it is asked again. */
+export function useSeriesChange<Input, Output>(change: (input: Input) => Promise<Output>) {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: change,
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),
+      queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),
+      queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
+    ]),
   });
 }

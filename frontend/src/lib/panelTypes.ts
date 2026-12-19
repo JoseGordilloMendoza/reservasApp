@@ -155,7 +155,76 @@ export interface PanelBooking {
   customer_trust: CustomerTrust;
   price: string | null;
   duration_minutes: number;
+  /** The weekly deal it is part of (D141), and whether that one is paid by the month. Missing before it existed. */
+  series?: string | null;
+  paid_by_month?: boolean;
   created_at: string;
+}
+
+/** A regular customer: the same time every week, as agreed with the business (D141). */
+export interface Series {
+  id: string;
+  customer: PanelCustomer;
+  service: { id: number; name: string };
+  resource: { id: number; name: string };
+  /** 0 = Monday ... 6 = Sunday. */
+  weekdays: number[];
+  /** "HH:MM:SS"; an end at or before the start is the next day. */
+  start_time: string;
+  end_time: string;
+  starts_on: string;
+  ends_on: string;
+  billing: SeriesBilling;
+  /** For each date (null: the usual price) or for each month. */
+  price: string | null;
+  remaining: number;
+  next_at: string | null;
+  owed: string;
+  /** Few dates left, and the owner has not said no to renewing. */
+  ending_soon: boolean;
+}
+
+export type SeriesBilling = "each" | "month";
+
+export interface SeriesMonth {
+  /** The first day of the month. */
+  month: string;
+  dates: number;
+  amount_paid: string;
+  method: PaymentMethod | "";
+  /** They agreed on less for this month: nothing else is owed. */
+  settled: boolean;
+  balance: string;
+}
+
+export interface SeriesDetail extends Series {
+  months: SeriesMonth[];
+  bookings: PanelBooking[];
+}
+
+export interface SeriesPlan {
+  service: number;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+export interface SeriesDate {
+  date: string;
+  starts_at: string;
+  ends_at: string;
+  state: "free" | "taken" | "blocked";
+  price: string | null;
+}
+
+export interface NewSeries extends SeriesPlan {
+  customer: { name: string; phone: string; email: string };
+  billing: SeriesBilling;
+  price: string | null;
+  /** Dates left out; every taken one must be here. */
+  skip: string[];
 }
 
 export interface BookingEvent {

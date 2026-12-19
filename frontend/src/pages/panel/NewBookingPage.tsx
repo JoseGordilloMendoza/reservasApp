@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Copy, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Copy, Repeat, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -24,7 +24,7 @@ const SERVER_FIELDS: Record<string, "name" | "phone" | "email"> = {
   "customer.email": "email",
 };
 
-function ServiceChoice({
+export function ServiceChoice({
   services,
   selected,
   onSelect,
@@ -283,6 +283,10 @@ function NewBookingForm() {
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Anotar reserva</h1>
       <p className="max-w-[65ch] text-muted">Para las que te piden por llamada o por WhatsApp. Queda confirmada al instante.</p>
+      <Link to="/panel/fijos/nuevo" className="inline-flex min-h-[44px] w-fit items-center gap-2 font-semibold underline underline-offset-4">
+        <Repeat aria-hidden="true" />
+        ¿Viene todas las semanas? Anótalo como cliente fijo
+      </Link>
 
       {active.length === 0 ? (
         <p className="rounded-box border border-dashed border-edge p-5 font-display text-xl font-bold leading-tight">
