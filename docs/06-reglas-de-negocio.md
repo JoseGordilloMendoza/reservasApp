@@ -200,6 +200,7 @@ Por validar con los negocios piloto: los valores por defecto y la regla de hueco
 - **RN-113.** **Recordatorio.** Una reserva pendiente que nadie respondió se recuerda al negocio **una sola vez**, cuando queda la mitad de su plazo o 30 minutos, lo que sea menos. Con un plazo de menos de 10 minutos no hay recordatorio.
 - **RN-114.** Un **cliente fijo** tiene los mismos días de la semana y la misma hora entre dos fechas. Lo crea el negocio; todas sus fechas nacen confirmadas. Una fecha ocupada o bloqueada se salta solo si el dueño la vio; si se ocupó mientras tanto, no se guarda nada.
 - **RN-115.** Si paga **por fecha**, debe lo de las fechas que ya pasaron y no están pagadas; las futuras no aparecen en "Con saldo". Si paga **por mes**, debe los meses ya empezados con al menos una fecha, hasta que se paguen o el dueño los cierre por menos.
+- **RN-117.** El negocio puede **mover** una reserva pendiente o confirmada que no haya terminado. Puede quedar fuera del horario de atención, pero no sobre otra reserva ni un bloqueo. Si sigue pendiente, su plazo no pasa de la nueva hora de inicio. Lo que el cliente pagó se conserva y se vuelve a calcular lo que falta.
 - **RN-116.** Terminar un horario fijo cancela sus fechas desde el día elegido y conserva lo anterior. Renovarlo sigue con los mismos días, hora y precio.
 
 ## Pendiente de decidir

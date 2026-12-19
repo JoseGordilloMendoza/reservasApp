@@ -8,8 +8,8 @@ Qué pasa todos los días en cada tipo de negocio y qué tan bien lo cubre MiRes
 
 | # | Escenario | Hoy en MiReserva | Propuesta |
 |---|---|---|---|
-| E1 | **Cambiar la hora** sin perder la reserva ("¿me pasas a las 6?") | No se puede: se cancela y se reserva otra vez. El adelanto queda anotado en la cancelada | Que el dueño la mueva desde el panel; después, que el cliente lo pida. CL-07 |
-| E2 | **El cliente quiere decir algo** ("es para mi hijo", "tengo el pelo largo", "somos 10") | No hay dónde escribirlo | Un campo opcional "¿Algo que deba saber el negocio?" |
+| E1 | **Cambiar la hora** sin perder la reserva ("¿me pasas a las 6?") | **Hecho para el dueño (D144)**: cambia hora, duración o espacio | Después, que el cliente lo pida. CL-07 |
+| E2 | **El cliente quiere decir algo** ("es para mi hijo", "tengo el pelo largo", "somos 10") | **Hecho (D144)**: un mensaje opcional al reservar | |
 | E3 | **Reservar para otra persona**, o para dos (mamá e hija) | El nombre es uno solo, y un cliente nuevo solo puede tener una reserva activa | Con E2 se cubre lo primero. Lo segundo lo permite el dueño subiendo el límite de clientes nuevos |
 | E4 | **Cualquiera que esté libre** (no me importa qué barbero) | El cliente mira espacio por espacio | Opción "Cualquiera", que junta las horas de todos los que ofrecen ese servicio. AgendaPro lo tiene |
 | E5 | **Dos servicios seguidos** (corte y barba, manos y pies) | Se crea un servicio que junta los dos, o se hacen dos reservas | Elegir varios y sumar tiempo y precio |
@@ -20,7 +20,7 @@ Qué pasa todos los días en cada tipo de negocio y qué tan bien lo cubre MiRes
 
 ### Deportes (canchas)
 - **Una cancha grande que se divide en dos chicas.** Si alquilan la grande, las chicas deben quedar ocupadas, y al revés. **Hoy se podría reservar dos veces el mismo piso.** SpacetoCo, ClubSpark y SuperSaaS lo resuelven enlazando los espacios. Mientras tanto, el dueño debe crear solo la grande o solo las chicas, o bloquear a mano.
-- **Llueve o se va la luz.** Hay que avisar a todos los del día y reprogramar. Hoy se bloquea, pero las reservas siguen en pie y se avisa una por una (E1).
+- **Llueve o se va la luz.** Hay que avisar a todos los del día y reprogramar. Hoy se mueven y se avisan una por una (E1).
 - **Alquilar chalecos, pelota o árbitro.** Se puede escribir en "Qué incluye", pero no cobrar aparte.
 - **Pago entre varios** y **adelanto**: se anota lo pagado; suficiente por ahora.
 - **Profesor o equipo fijo**: cubierto (clientes fijos).
@@ -43,7 +43,7 @@ Qué pasa todos los días en cada tipo de negocio y qué tan bien lo cubre MiRes
 - **Discreción**: el aviso en la pantalla bloqueada muestra el nombre del servicio. Conviene nombres neutros ("Consulta").
 
 ### Salud y odontología
-- **El tiempo lo decide el doctor, no el paciente.** El paciente reserva una evaluación y el consultorio anota lo demás. Hoy una reserva por cita no se puede anotar más larga que el servicio.
+- **El tiempo lo decide el doctor, no el paciente.** El paciente reserva una evaluación y el consultorio anota lo demás. Se anota y luego se alarga con "Cambiar hora o lugar".
 - **Tratamientos de varias citas** (ortodoncia cada mes): E6, o clientes fijos cada 4 semanas.
 - **Urgencias**: el dueño anota aunque esté fuera de horario; cubierto.
 - **Motivo de la consulta**: E2. Es un **dato de salud**, así que debe ser opcional y verlo solo el negocio (Ley 29733; ver Q6).
@@ -60,11 +60,11 @@ Qué pasa todos los días en cada tipo de negocio y qué tan bien lo cubre MiRes
 ### Salas y estudios
 - Reservar por tiempo con precio por hora: cubierto.
 - **Equipos extra** (batería, técnico de sonido): igual que los chalecos.
-- **Se alarga el ensayo**: el dueño no puede extender una reserva que ya existe (E1).
+- **Se alarga el ensayo**: el dueño alarga la reserva (E1).
 
 ## Orden propuesto
 
-**Antes de los pilotos** (poco trabajo, pasa todos los días):
+**Antes de los pilotos** (hechos, D144):
 1. **E1, mover o alargar una reserva** desde el panel. Cubre cambios de hora, lluvia y "media hora más".
 2. **E2, mensaje del cliente** al reservar.
 3. **Avisar en Deportes** que no se creen a la vez la cancha grande y las chicas, hasta tener espacios enlazados.
