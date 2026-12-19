@@ -21,9 +21,8 @@ import type { PublicBusiness } from "../lib/types";
 import { displayPhone, telLink, whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
 
-/** The cheapest price on offer, for the sticker (only for fixed-appointment businesses). */
+/** The cheapest price on offer, for the sticker (by time there is no single price, so it is left out). */
 function lowestPrice(business: PublicBusiness): string | null {
-  if (business.booking_mode === "blocks") return null;
   const fixedServices = business.resources
     .flatMap((resource) => resource.services)
     .filter((service) => service.kind !== "rental");
@@ -104,31 +103,28 @@ function Poster({ business }: { business: PublicBusiness }) {
 
       {/* Card body overlapping slightly on mobile like a sheet, with the circular logo straddling the boundary. */}
       <div className="relative -mt-4 rounded-t-3xl bg-surface px-5 pb-6 pt-0 md:mt-0 md:rounded-b-[15px] md:px-8 md:pb-8">
-        <div className="flex items-end justify-between gap-4">
-          {business.logo_url ? (
+        {/* The logo sits on the line between the cover and the card, with the name beside it. */}
+        <div className="flex items-start gap-4">
+          {business.logo_url && (
             <Picture
               src={business.logo_url}
               className="relative z-10 -mt-10 block size-20 shrink-0 rounded-full border-4 border-surface bg-surface object-cover shadow-card-sm md:-mt-12 md:size-24"
             />
-          ) : (
-            <div className="pt-4 md:pt-6" />
           )}
+          <h1 className={`min-w-0 text-balance break-words font-display text-2xl font-bold leading-tight tracking-[-0.02em] sm:text-3xl ${business.logo_url ? "pt-2" : "pt-5 md:pt-6"}`}>
+            {business.name}
+          </h1>
+        </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
+        <div className="mt-3 grid gap-1.5">
+          <div className="mb-1 flex flex-wrap items-center gap-2 empty:hidden">
             {kind && (
-              <span className="inline-flex min-h-[32px] items-center rounded-full border border-edge bg-paper px-3 py-1 text-xs font-bold uppercase tracking-wide text-text">
+              <span className="inline-flex min-h-[32px] items-center rounded-full border border-edge bg-paper px-3 py-1 text-sm font-bold text-text">
                 {kind}
               </span>
             )}
             <RatingPill business={business} />
           </div>
-        </div>
-
-        {/* Strict order: 1. Business Name -> 2. Address -> 3. Open status */}
-        <div className="mt-3 grid gap-1.5">
-          <h1 className="text-balance break-words font-display text-2xl font-bold leading-tight tracking-[-0.02em] sm:text-3xl md:text-4xl">
-            {business.name}
-          </h1>
 
           {business.address && (
             <p className="flex items-center gap-1.5 text-sm font-medium text-muted">
