@@ -6,6 +6,7 @@ import type { NewBusinessValues } from "./newBusiness";
 const valid = (overrides: Partial<NewBusinessValues> = {}): NewBusinessValues => ({
   ...emptyBusiness(),
   name: "Canchas El Sol",
+  category: "canchas",
   ownerEmail: "rosa@example.com",
   price: "80",
   ...overrides,
@@ -19,6 +20,7 @@ describe("checking the form to open a business", () => {
   it("asks for what is missing", () => {
     expect(validateNewBusiness(emptyBusiness())).toEqual({
       name: "Escribe el nombre del negocio.",
+      category: "Elige la categoría del negocio.",
       ownerEmail: "Escribe el correo del dueño.",
       price: "Escribe el precio mensual acordado.",
     });

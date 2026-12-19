@@ -34,6 +34,7 @@ function open(extra: Parameters<typeof signedInRoutes>[0] = {}) {
 
 async function fillMinimum(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText("Nombre del negocio"), "Canchas El Sol");
+  await user.selectOptions(screen.getByLabelText("Categoría"), "canchas");
   await user.type(screen.getByLabelText("Correo del dueño"), "rosa@example.com");
   await user.type(screen.getByLabelText("Precio al mes (S/)"), "80");
 }
@@ -41,10 +42,10 @@ async function fillMinimum(user: ReturnType<typeof userEvent.setup>) {
 const post = (api: ReturnType<typeof open>) => api.calls.find((call) => call.method === "POST" && call.path === "/platform/businesses/");
 
 describe("opening a business", () => {
-  it("starts with a court, a 30 day trial and nothing else filled in", async () => {
+  it("asks for the category, with a 30 day trial and nothing else filled in", async () => {
     open();
 
-    expect(await screen.findByLabelText("Categoría")).toHaveValue("canchas");
+    expect(await screen.findByLabelText("Categoría")).toHaveValue("");
     expect(screen.getByLabelText("Días de prueba")).toHaveValue("30");
     expect(screen.getByRole("radio", { name: /Prueba de unos días/ })).toBeChecked();
   });

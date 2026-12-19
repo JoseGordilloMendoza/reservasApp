@@ -194,8 +194,9 @@ export function NewBusinessPage() {
             hint="Así lo encuentran los clientes. También pone las reglas con las que empieza; el dueño puede cambiarlas."
             value={values.category}
             error={errors.category}
-            onChange={(event) => set({ category: event.target.value as Category })}
+            onChange={(event) => set({ category: event.target.value as Category | "" })}
           >
+            <option value="">Elige una categoría</option>
             {CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {CATEGORY_LOOK[category].label}
@@ -205,7 +206,7 @@ export function NewBusinessPage() {
           <Field
             label="Link (opcional)"
             autoComplete="off"
-            placeholder="canchas-el-sol"
+            placeholder="mi-negocio"
             hint="Déjalo vacío y se arma con el nombre. Después no se cambia desde aquí."
             value={values.slug}
             error={errors.slug}
