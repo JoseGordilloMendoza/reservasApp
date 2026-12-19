@@ -4,30 +4,15 @@ import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
+import { CheckField, Field } from "../../components/Field";
 import { Skeleton } from "../../components/Skeleton";
 import { ApiError } from "../../lib/http";
 import type { PanelBusiness } from "../../lib/panelTypes";
-import { usePanelBusiness, useUpdateBusiness } from "../../lib/panelQueries";
+import { usePanelBusiness, useServices, useUpdateBusiness } from "../../lib/panelQueries";
+import { isRental } from "../../lib/rental";
 import { RULES, describeValue, ruleError } from "../../lib/rules";
 
 type Mode = "manual" | "automatic" | "trusted";
-type BookingMode = "fixed" | "blocks";
-
-const BOOKING_MODES: { id: BookingMode; label: string; hint: string }[] = [
-  {
-    id: "fixed",
-    label: "Por cita fija",
-    hint: "Cada servicio tiene su duración y precio fijos. El cliente elige una hora de inicio.",
-  },
-  {
-    id: "blocks",
-    label: "Por bloques de tiempo",
-    hint: "El cliente elige el espacio y luego marca uno o varios bloques (seguidos o separados) en el día.",
-  },
-];
-
-const BLOCK_SIZES = [30, 60] as const;
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "manual", label: "Yo confirmo cada reserva", hint: "Llega como pendiente y tú decides." },
@@ -44,12 +29,10 @@ const textOf = (business: PanelBusiness) =>
 
 function RulesForm({ business }: { business: PanelBusiness }) {
   const update = useUpdateBusiness();
-  const [bookingMode, setBookingMode] = useState<BookingMode>(
-    business.settings.booking_mode === "blocks" ? "blocks" : "fixed",
-  );
-  const [blockMinutes, setBlockMinutes] = useState<30 | 60>(
-    business.settings.default_block_minutes === 60 ? 60 : 30,
-  );
+  // The gap rule (RN-108) is only about what is booked by time, so it is asked only where there is some.
+  const services = useServices();
+  const byTime = (services.data?.results ?? []).some(isRental);
+  const [avoidGaps, setAvoidGaps] = useState(business.settings.rental_gaps !== "allow");
   const [mode, setMode] = useState<Mode>(
     business.settings.confirmation_mode === "automatic" || business.settings.confirmation_mode === "trusted"
       ? business.settings.confirmation_mode
@@ -78,9 +61,9 @@ function RulesForm({ business }: { business: PanelBusiness }) {
 
     // Only what changed is sent; the server keeps the other options as they are.
     const changes: Record<string, number | string> = {};
-    if (bookingMode !== (business.settings.booking_mode ?? "fixed")) changes.booking_mode = bookingMode;
-    if (blockMinutes !== (business.settings.default_block_minutes ?? 30)) changes.default_block_minutes = blockMinutes;
     if (mode !== business.settings.confirmation_mode) changes.confirmation_mode = mode;
+    const gaps = avoidGaps ? "avoid" : "allow";
+    if (byTime && gaps !== (business.settings.rental_gaps ?? "avoid")) changes.rental_gaps = gaps;
     for (const rule of shown) {
       const value = Number(texts[rule.key]);
       if (value !== business.settings[rule.key]) changes[rule.key] = value;
@@ -105,59 +88,6 @@ function RulesForm({ business }: { business: PanelBusiness }) {
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-6">
-      <section aria-labelledby="modo-reserva" className="grid gap-3">
-        <h2 id="modo-reserva" className="font-display text-xl font-bold">
-          ¿Cómo reservan tus clientes?
-        </h2>
-        <div role="radiogroup" aria-labelledby="modo-reserva" className="grid gap-3 sm:grid-cols-2">
-          {BOOKING_MODES.map(({ id, label, hint }) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={bookingMode === id}
-              onClick={() => {
-                setSaved(false);
-                setBookingMode(id);
-              }}
-              className={
-                "press grid min-h-[60px] content-start gap-1 rounded-box border border-edge px-4 py-3 text-left " +
-                (bookingMode === id ? "bg-accent text-on-accent shadow-card" : "bg-surface text-text shadow-card-sm")
-              }
-            >
-              <span className="font-display text-lg font-bold leading-tight">{label}</span>
-              <span className="text-sm">{hint}</span>
-            </button>
-          ))}
-        </div>
-
-        {bookingMode === "blocks" && (
-          <div className="grid gap-2 rounded-box border border-edge bg-surface p-4">
-            <p className="font-display text-base font-bold">Duración de cada bloque</p>
-            <div role="radiogroup" aria-label="Duración de cada bloque" className="grid grid-cols-2 gap-3">
-              {BLOCK_SIZES.map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  role="radio"
-                  aria-checked={blockMinutes === mins}
-                  onClick={() => {
-                    setSaved(false);
-                    setBlockMinutes(mins);
-                  }}
-                  className={
-                    "press min-h-[48px] rounded-box border border-edge px-4 py-2 font-mono text-base font-bold " +
-                    (blockMinutes === mins ? "bg-accent text-on-accent shadow-card" : "bg-paper text-text")
-                  }
-                >
-                  {mins} min
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
       <section aria-labelledby="confirmacion" className="grid gap-3">
         <h2 id="confirmacion" className="font-display text-xl font-bold">
           ¿Cómo se confirman las reservas?
@@ -184,6 +114,26 @@ function RulesForm({ business }: { business: PanelBusiness }) {
           ))}
         </div>
       </section>
+
+      {byTime && (
+        <section aria-labelledby="huecos" className="grid gap-3 rounded-box border border-edge bg-surface p-4 text-text">
+          <h2 id="huecos" className="font-display text-xl font-bold">
+            Servicios por tiempo
+          </h2>
+          <CheckField
+            label="No dejar huecos que nadie pueda reservar"
+            checked={avoidGaps}
+            onChange={(event) => {
+              setSaved(false);
+              setAvoidGaps(event.target.checked);
+            }}
+          />
+          <p className="text-sm text-muted">
+            Si tu mínimo es 1 hora, nadie podrá reservar dejando media hora suelta antes o después. Tú siempre puedes
+            anotar cualquier horario.
+          </p>
+        </section>
+      )}
 
       {shown.map((rule) => {
         const echo = describeValue(rule, texts[rule.key] ?? "");
