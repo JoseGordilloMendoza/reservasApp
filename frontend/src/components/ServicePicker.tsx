@@ -1,4 +1,4 @@
-import { Check } from "@phosphor-icons/react";
+import { Check, MapPin } from "@phosphor-icons/react";
 
 import { formatDuration, formatPrice } from "../lib/format";
 import { isRental } from "../lib/rental";
@@ -27,6 +27,21 @@ export function optionTitle(option: BookableOption, options: BookableOption[]): 
   if (isRental(service) && alone) return resource.name;
   const severalSpaces = new Set(options.map((other) => other.resource.id)).size > 1;
   return severalSpaces ? `${resource.name} · ${service.name}` : service.name;
+}
+
+/** The space, when the title does not say it already: nobody should book without knowing where (D143). */
+export const placeOf = (option: BookableOption, options: BookableOption[]): string | null =>
+  optionTitle(option, options).startsWith(option.resource.name) ? null : option.resource.name;
+
+/** "En Cancha 1", under what is booked. */
+export function Place({ name, className = "" }: { name: string | null; className?: string }) {
+  if (!name) return null;
+  return (
+    <span className={`flex items-center gap-1 text-sm ${className}`}>
+      <MapPin aria-hidden="true" size={14} className="shrink-0" />
+      En {name}
+    </span>
+  );
 }
 
 interface Props {
@@ -63,6 +78,7 @@ export function ServicePicker({ options, selected, onSelect }: Props) {
 
             <span className="min-w-0 flex-1">
               <span className="block break-words font-display text-lg font-bold leading-tight">{title}</span>
+              <Place name={placeOf(option, options)} className={`mt-0.5 ${active ? "" : "text-muted"}`} />
               {isRental(option.service) ? (
                 <RentalPrices service={option.service} className={`mt-0.5 ${active ? "" : "text-muted"}`} />
               ) : (

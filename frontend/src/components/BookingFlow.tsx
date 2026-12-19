@@ -29,8 +29,8 @@ import { GoogleSignInButton, googleClientId } from "./GoogleSignInButton";
 import { Picture } from "./Picture";
 import { RentalGrid } from "./RentalGrid";
 import { RentalPrices } from "./RentalPrices";
-import { ServiceDetails, hasDetails } from "./ServiceDetails";
-import { ServicePicker, bookableOptions, optionId, optionTitle } from "./ServicePicker";
+import { ServiceDetails } from "./ServiceDetails";
+import { ServicePicker, bookableOptions, optionId, optionTitle, Place, placeOf } from "./ServicePicker";
 import type { BookableOption } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
 import { SlotGrid } from "./SlotGrid";
@@ -97,6 +97,7 @@ function ServiceList({ options, onBook }: { options: BookableOption[]; onBook: (
 
             <div className="min-w-0 flex-1">
               <p className="break-words font-display text-lg font-bold leading-tight">{name}</p>
+              <Place name={placeOf(option, options)} className="mt-0.5 text-muted" />
               {isRental(option.service) ? (
                 <RentalPrices service={option.service} className="mt-0.5 text-muted" />
               ) : (
@@ -371,6 +372,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
   }
 
   const optionDisplayName = optionTitle(option, options);
+  const place = placeOf(option, options);
   // By time there is a price only once there is a stretch of time to put a price on.
   const price = byTime
     ? formatPrice(end?.price)
@@ -504,6 +506,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
         <section aria-label="Resumen de la reserva" className="grid gap-1 rounded-box border border-edge bg-tint p-4">
           <h3 className="font-bold">Revisa tu reserva</h3>
           <p>{optionDisplayName}</p>
+          <Place name={place} />
           {time ? (
             <>
               <p>{formatShortDate(time.start, timeZone)} · {formatTime(time.start, timeZone)} a {formatTime(time.end, timeZone)}</p>
@@ -647,9 +650,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           )}
 
           {/* With a single service there is nothing to choose, but what it is and includes is still worth saying. */}
-          {options.length === 1 && (byTime || hasDetails(option.service)) && (
+          {options.length === 1 && (
             <section aria-label={`Sobre ${optionDisplayName}`} className="grid gap-2 rounded-box border border-edge bg-paper p-4">
               <p className="font-display text-xl font-bold leading-tight">{optionDisplayName}</p>
+              <Place name={place} className="text-muted" />
               {byTime && <RentalPrices service={option.service} className="text-muted" />}
               <ServiceDetails service={option.service} />
             </section>
@@ -711,6 +715,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
               <p className="font-display text-xl font-bold leading-tight">{optionDisplayName}</p>
               {!byTime && price && <p className="shrink-0 font-mono text-lg font-bold">{price}</p>}
             </div>
+            <Place name={place} className="text-muted" />
             {byTime && <RentalPrices service={option.service} className="text-muted" />}
             <ServiceDetails service={option.service} />
             <Button onClick={() => openAt("cuando")}>Elegir día y hora</Button>
