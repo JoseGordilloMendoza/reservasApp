@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { fitToBlocks, priceText, ratesError, serviceInput, validateService } from "./services";
+import { fitToBlocks, priceText, ratesError, serviceInput, soundsLikeRental, validateService } from "./services";
 import type { ServiceValues } from "./services";
 
 const values = (overrides: Partial<ServiceValues> = {}): ServiceValues => ({
   resource: "1",
+  alsoIn: [],
   name: "Alquiler 1 hora",
   kind: "fixed",
   duration: "60",
@@ -131,5 +132,18 @@ describe("showing a price in the form", () => {
     expect(priceText("45.50")).toBe("45.50");
     expect(priceText(null)).toBe("");
     expect(priceText("")).toBe("");
+  });
+});
+
+describe("one service in several spaces (D143)", () => {
+  it("sends the other spaces only when creating, and never the one chosen", () => {
+    expect(serviceInput(values({ alsoIn: [1, 2, 3] }), { creating: true })).toMatchObject({ resource_id: 1, also_in: [2, 3] });
+    expect(serviceInput(values({ alsoIn: [1] }), { creating: true })).not.toHaveProperty("also_in");
+    expect(serviceInput(values({ alsoIn: [2] }), { creating: false })).not.toHaveProperty("also_in");
+  });
+
+  it("recognizes a name that rents by the hour", () => {
+    for (const name of ["Alquiler 1 hora", "alquileres 2 horas", "Cancha 2h", "Sala por horas", "Media hora"]) expect(soundsLikeRental(name)).toBe(true);
+    for (const name of ["Clase de fútbol", "Corte de cabello", "Entrenamiento personal"]) expect(soundsLikeRental(name)).toBe(false);
   });
 });

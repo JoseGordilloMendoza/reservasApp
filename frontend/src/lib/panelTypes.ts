@@ -335,6 +335,8 @@ export interface ScheduleRule {
 export interface ServiceInput {
   /** Needed to create; a service cannot move to another resource. */
   resource_id?: number;
+  /** Only when creating: other spaces that get the same service, each its own (D143). */
+  also_in?: number[];
   name?: string;
   /** Without it a new service is by appointment; the form suggests "rental" for canchas and salas (RN-105). */
   kind?: ServiceKind;
