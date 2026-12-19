@@ -78,9 +78,6 @@ export interface PublicBusiness {
   /** What customers look for it as (D129); missing in answers saved before categories existed. */
   category?: string;
   timezone: string;
-  /** "fixed" (by appointment) or "blocks" (flexible 30/60 min multi-block selection). */
-  booking_mode?: "fixed" | "blocks";
-  block_minutes?: number;
   /** False when the business is suspended or past due: it offers nothing to book. */
   accepting_bookings: boolean;
   resources: PublicResource[];
@@ -135,18 +132,9 @@ export interface Availability {
 export interface RentalDay {
   timezone: string;
   block_minutes: number;
-  blocks: { starts_at: string; ends_at: string; state: "free" | "taken" | "unavailable"; price?: string | null }[];
+  blocks: { starts_at: string; ends_at: string; state: "free" | "taken" | "unavailable" }[];
   /** Every start that can be booked, each with its ends from the shortest to the longest. */
   starts: { starts_at: string; ends: { ends_at: string; price: string | null }[] }[];
-}
-
-export interface SeriesBookingItem {
-  code: string;
-  starts_at: string;
-  ends_at: string;
-  duration_minutes: number;
-  price: string | null;
-  status: BookingStatus;
 }
 
 export interface BookingDetails {
@@ -166,9 +154,6 @@ export interface BookingDetails {
   customer_name: string;
   price: string | null;
   duration_minutes: number;
-  total_duration_minutes?: number;
-  total_price?: string | null;
-  series_bookings?: SeriesBookingItem[];
   can_cancel: boolean;
   cancel_deadline: string;
   /** Whether the customer already said they are coming. */
@@ -189,11 +174,9 @@ export interface NewBooking {
   /** The ID token Google gave the customer who signed in with it; the server verifies it. */
   google_credential?: string;
   service: number;
-  starts_at?: string;
+  starts_at: string;
   /** By time only: one of the ends the rental day offers for that start. */
   ends_at?: string;
-  /** Multiple blocks/intervals selected in blocks mode. */
-  slots?: { starts_at: string; ends_at: string }[];
   customer: { name: string; phone: string; email: string };
   accepted_terms: boolean;
 }

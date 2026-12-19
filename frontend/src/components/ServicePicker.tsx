@@ -1,7 +1,9 @@
-import { Check, ImageSquare } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 
 import { formatDuration, formatPrice } from "../lib/format";
+import { isRental } from "../lib/rental";
 import type { PublicResource, PublicService } from "../lib/types";
+import { RentalPrices } from "./RentalPrices";
 import { Picture } from "./Picture";
 
 export interface BookableOption {
@@ -16,45 +18,32 @@ export function bookableOptions(resources: PublicResource[]): BookableOption[] {
 }
 
 /**
- * Clean display title for an option:
- * - In blocks/rental mode (or when a resource has only one generic service like "Alquiler"),
- *   lead with the space name ("Cancha 1", "Cancha 2") without repeating "Alquiler 1 hora".
+ * What an option is called. By time the space is what is booked ("Cancha 1"), unless it is booked in more than
+ * one way; otherwise the space goes with the service when there are several spaces.
  */
-export function optionTitle(
-  option: BookableOption,
-  allOptions: BookableOption[],
-  isBlocksMode: boolean,
-): string {
-  const severalResources = new Set(allOptions.map((o) => o.resource.id)).size > 1;
-  const servicesInResource = allOptions.filter((o) => o.resource.id === option.resource.id).length;
-  const isRental = isBlocksMode || option.service.kind === "rental";
-
-  if (isRental && servicesInResource === 1) {
-    return severalResources ? option.resource.name : option.resource.name || option.service.name;
-  }
-  if (severalResources) {
-    return `${option.resource.name} · ${option.service.name}`;
-  }
-  return option.service.name;
+export function optionTitle(option: BookableOption, options: BookableOption[]): string {
+  const { resource, service } = option;
+  const alone = options.filter((other) => other.resource.id === resource.id).length === 1;
+  if (isRental(service) && alone) return resource.name;
+  const severalSpaces = new Set(options.map((other) => other.resource.id)).size > 1;
+  return severalSpaces ? `${resource.name} · ${service.name}` : service.name;
 }
 
 interface Props {
   options: BookableOption[];
   selected: string;
   onSelect: (id: string) => void;
-  isBlocksMode?: boolean;
 }
 
-/** Organized service rows with rounded thumbnail, title, duration/price metadata and selection indicator. */
-export function ServicePicker({ options, selected, onSelect, isBlocksMode = false }: Props) {
+/** Organized service rows with their photo when there is one, title, duration/price metadata and selection indicator. */
+export function ServicePicker({ options, selected, onSelect }: Props) {
   return (
     <div role="radiogroup" aria-label="Qué quieres reservar" className="grid gap-3">
       {options.map((option) => {
         const id = optionId(option);
         const active = id === selected;
-        const isRental = isBlocksMode || option.service.kind === "rental";
         const price = formatPrice(option.service.reference_price);
-        const title = optionTitle(option, options, isBlocksMode);
+        const title = optionTitle(option, options);
 
         return (
           <button
@@ -68,34 +57,22 @@ export function ServicePicker({ options, selected, onSelect, isBlocksMode = fals
               (active ? "bg-accent text-on-accent shadow-card" : "bg-surface text-text shadow-card-sm")
             }
           >
-            <div
-              className={
-                "grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border " +
-                (active ? "border-on-accent/25 bg-surface/15" : "border-edge bg-tint")
-              }
-            >
-              <Picture
-                src={option.service.image_url}
-                className="size-full object-cover"
-                fallback={<ImageSquare aria-hidden="true" size={24} className={active ? "text-on-accent/70" : "text-muted"} />}
-              />
-            </div>
+            {option.service.image_url && (
+              <Picture src={option.service.image_url} className="size-16 shrink-0 rounded-xl border border-edge object-cover" />
+            )}
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-display text-lg font-bold leading-tight">{title}</span>
-              {!isRental && (
-                <span className={`mt-0.5 block text-sm ${active ? "text-on-accent/90" : "text-muted"}`}>
+              <span className="block break-words font-display text-lg font-bold leading-tight">{title}</span>
+              {isRental(option.service) ? (
+                <RentalPrices service={option.service} className={`mt-0.5 ${active ? "" : "text-muted"}`} />
+              ) : (
+                <span className={`mt-0.5 block text-sm ${active ? "" : "text-muted"}`}>
                   {formatDuration(option.service.duration_minutes)}
                   {price ? ` · ${price}` : ""}
                 </span>
               )}
-              {isRental && price && (
-                <span className={`mt-0.5 block text-sm ${active ? "text-on-accent/90" : "text-muted"}`}>
-                  {price} / h
-                </span>
-              )}
               {option.service.description && (
-                <span className={`mt-0.5 line-clamp-1 block text-xs ${active ? "text-on-accent/85" : "text-muted"}`}>
+                <span className={`mt-0.5 line-clamp-2 text-sm ${active ? "" : "text-muted"}`}>
                   {option.service.description}
                 </span>
               )}
