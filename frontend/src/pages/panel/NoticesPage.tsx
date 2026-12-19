@@ -24,7 +24,8 @@ export function NoticesPage() {
       </Link>
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Avisos</h1>
       <p className="max-w-[65ch] text-muted">
-        Te llegan a este dispositivo aunque tengas la página cerrada: cuando alguien reserva y cuando un cliente cancela.
+        Te llegan a este dispositivo aunque tengas la página cerrada: cuando alguien reserva, cuando un cliente cancela y
+        cuando una reserva está por liberarse porque nadie la confirmó.
         Actívalos en cada celular o computadora donde los quieras.
       </p>
 
