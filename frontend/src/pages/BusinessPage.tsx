@@ -18,16 +18,16 @@ import { formatPrice } from "../lib/format";
 import { ApiError } from "../lib/api";
 import { categoryLabel } from "../lib/categories";
 import { useAccent, useBusiness } from "../lib/queries";
+import { isRental } from "../lib/rental";
 import type { PublicBusiness } from "../lib/types";
 import { displayPhone, telLink, whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
 
-/** The cheapest price on offer, for the sticker (by time there is no single price, so it is left out). */
+/** The cheapest price on offer, for the sticker. With something by time, a price per hour and one per visit do not compare. */
 function lowestPrice(business: PublicBusiness): string | null {
-  const fixedServices = business.resources
-    .flatMap((resource) => resource.services)
-    .filter((service) => service.kind !== "rental");
-  const prices = fixedServices
+  const services = business.resources.flatMap((resource) => resource.services);
+  if (services.some(isRental)) return null;
+  const prices = services
     .map((service) => Number(service.reference_price))
     .filter((price) => Number.isFinite(price) && price > 0);
   return prices.length ? formatPrice(String(Math.min(...prices))) : null;
@@ -106,7 +106,7 @@ function Poster({ business, updatedAt }: { business: PublicBusiness; updatedAt: 
       )}
 
       {/* Card body overlapping slightly on mobile like a sheet, with the circular logo straddling the boundary. */}
-      <div className="relative -mt-4 rounded-t-3xl bg-surface px-5 pb-6 pt-0 md:mt-0 md:rounded-b-[15px] md:px-8 md:pb-8">
+      <div className={`relative -mt-4 rounded-t-3xl bg-surface px-5 pt-0 md:mt-0 md:rounded-b-[15px] md:px-8 ${price ? "pb-12" : "pb-6 md:pb-8"}`}>
         {/* The logo sits on the line between the cover and the card, with the name beside it. */}
         <div className="flex items-start gap-4">
           {business.logo_url && (
