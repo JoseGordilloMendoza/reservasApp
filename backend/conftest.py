@@ -18,7 +18,8 @@ BASE_START = datetime(2030, 1, 1, 18, 0, tzinfo=timezone.utc)
 def emails_in_the_foreground():
     # Background threads would make assertions about the outbox race with the test.
     # override_settings, not the settings fixture: some tests use "settings" as a parameter name.
-    with override_settings(EMAIL_IN_BACKGROUND=False):
+    # And the emails about bookings are on whatever the sender of this machine is (EMAIL_NOTICES).
+    with override_settings(EMAIL_IN_BACKGROUND=False, EMAIL_NOTICES=True):
         yield
 
 

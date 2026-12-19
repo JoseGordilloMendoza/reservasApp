@@ -87,6 +87,13 @@ def _customer_mail(booking, intro, *, token=None, closing="", payment=False):
     return "\n\n".join(parts)
 
 
+def push_body(booking):
+    """One line for a notice on the phone. It can be read on a locked screen, so it carries no phone number,
+    no email and only the customer's first name."""
+    first_name = (booking.customer.name.split() or [""])[0]
+    return f"{first_name} · {booking.service.name}, {booking.resource.name} · {when(booking.starts_at, booking.business)}"
+
+
 # --- to the customer --------------------------------------------------------------------
 
 

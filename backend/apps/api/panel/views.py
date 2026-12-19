@@ -18,6 +18,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.api.errors import error_response
+from apps.api.push import PushEndpointSerializer, PushSentSerializer, PushSubscriptionSerializer
 from apps.availability.models import AvailabilityRule, Block
 from apps.reviews.models import Review
 from apps.bookings import services
@@ -27,6 +28,8 @@ from apps.catalog.models import Resource, Service
 from apps.customers.models import Customer
 from apps.images import storage as image_storage
 from apps.images.processing import CONTENT_TYPE, InvalidImage, process_image
+from apps.notifications import subscriptions
+from apps.notifications.push import send_push
 
 from . import serializers as s
 from .permissions import HasBusiness
@@ -603,6 +606,50 @@ class ServiceImageView(PanelAPIView):
             service.save(update_fields=["image"])
             image_storage.delete_quietly(previous)
         return Response(s.ServiceSerializer(service).data)
+
+
+class PushView(PanelAPIView):
+    """The notices on this phone for whoever is signed in (D139), about every business they work in."""
+
+    @extend_schema(
+        summary="Be told on this device about new bookings",
+        description="Send the subscription as the browser gives it. Sending it again is fine.",
+        request=PushSubscriptionSerializer,
+        responses={204: None, 400: OpenApiResponse(description="Not a known push service, or invalid keys.")},
+    )
+    def put(self, request):
+        data = PushSubscriptionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        subscriptions.subscribe_user(request.user, **data.fields_of())
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(
+        summary="Stop being told on this device", request=PushEndpointSerializer, responses={204: None}
+    )
+    def delete(self, request):
+        data = PushEndpointSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        request.user.push_subscriptions.filter(endpoint=data.validated_data["endpoint"]).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PushTestView(PanelAPIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "panel_push_test"
+
+    @extend_schema(
+        summary="Send yourself a test notice", request=None, responses={200: PushSentSerializer}
+    )
+    def post(self, request):
+        sent = send_push(
+            list(request.user.push_subscriptions.all()),
+            title="Así te avisaremos",
+            body=f"Cuando alguien reserve en {request.business.name}, te llegará un aviso como este.",
+            url="/panel",
+            tag="prueba",
+            event="push_test",
+        )
+        return Response({"sent": sent})
 
 
 class BlockListCreateView(generics.ListAPIView):

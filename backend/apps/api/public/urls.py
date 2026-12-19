@@ -23,6 +23,8 @@ urlpatterns = [
     ),
     path("businesses/<slug:slug>/reviews/", views.BusinessReviewsView.as_view(), name="public-reviews"),
     path("bookings/<str:token>/", views.BookingDetailView.as_view(), name="public-booking"),
+    path("push-key/", views.PushKeyView.as_view(), name="public-push-key"),
+    path("bookings/<str:token>/push/", views.BookingPushView.as_view(), name="public-booking-push"),
     path("bookings/<str:token>/review/", views.BookingReviewView.as_view(), name="public-booking-review"),
     path(
         "bookings/<str:token>/attendance/",
@@ -40,6 +42,7 @@ urlpatterns = [
     path("me/favorites/", views.AccountFavoritesView.as_view(), name="public-account-favorites"),
     path("me/bookings/", views.AccountBookingsView.as_view(), name="public-account-bookings"),
     path("me/bookings/<int:token>/", views.AccountBookingDetailView.as_view(), name="public-account-booking"),
+    path("me/bookings/<int:token>/push/", views.AccountBookingPushView.as_view(), name="public-account-booking-push"),
     path("me/bookings/<int:token>/review/", views.AccountBookingReviewView.as_view(), name="public-account-booking-review"),
     path(
         "me/bookings/<int:token>/attendance/",

@@ -134,6 +134,7 @@ REST_FRAMEWORK = {
         "public_manage": "60/min",
         "public_search": "60/min",
         "panel_images": "30/hour",
+        "panel_push_test": "20/hour",
         "auth_login": "20/min",
         "auth_login_email": "5/min",
         "auth_refresh": "60/min",
@@ -205,6 +206,11 @@ EMAIL_USE_TLS = not EMAIL_USE_SSL and os.environ.get("EMAIL_USE_TLS", "1") == "1
 # A slow provider must not hold a booking request for long.
 EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "MiReserva <no-responder@localhost>")
+
+# The emails about bookings. Until there is a domain of our own, Resend only delivers to its account's address,
+# so every one of them would fail: they stay off and the notices on the phone do the job (D139). They turn on
+# by themselves when DEFAULT_FROM_EMAIL uses another domain. Password resets are always sent.
+EMAIL_NOTICES = os.environ.get("EMAIL_NOTICES", "0" if "@resend.dev" in DEFAULT_FROM_EMAIL else "1") == "1"
 
 # Where the frontend lives, for the links inside emails (ticket, panel, password reset).
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
