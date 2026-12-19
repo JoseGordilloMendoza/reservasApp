@@ -42,8 +42,8 @@ def test_running_it_twice_does_not_duplicate_anything():
     seed()
     output = seed()
 
-    assert Business.objects.count() == 2
-    assert Resource.objects.count() == 3
+    assert Business.objects.count() == 6
+    assert Resource.objects.count() == 8
     assert "already exists" in output
 
 
@@ -136,3 +136,11 @@ def test_the_courts_are_rented_by_time_with_a_night_rate():
     assert (rental.kind, rental.duration_minutes, rental.max_duration_minutes) == ("rental", 60, 180)
     rate = rental.rates.get()
     assert rate.weekdays == [0, 1, 2, 3, 4] and str(rate.price_per_hour) == "80.00"
+
+
+def test_there_is_a_demo_of_several_categories():
+    seed()
+
+    categories = set(Business.objects.values_list("category", flat=True))
+    assert categories == {"canchas", "psicologia", "barberia", "spa", "odontologia", "salas"}
+    assert Service.objects.get(business__slug="sala-volcan").kind == "rental"

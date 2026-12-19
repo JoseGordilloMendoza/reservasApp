@@ -68,12 +68,90 @@ DEMOS = [
             for window in ((day, time(9), time(13)), (day, time(15), time(19)))
         ],
     },
+    # One of each of a few other categories (D129), so the home page shows how they look together.
+    {
+        "business": {
+            "slug": "barberia-don-pepe",
+            "name": "Barbería Don Pepe",
+            "category": "barberia",
+            "accent": Business.Accent.TANGERINE,
+            "description": "Cortes clásicos y modernos, barba y cejas.",
+            "address": "Calle San Juan de Dios 210, Cercado",
+            "phone": "+51987654321",
+            "whatsapp": "+51987654321",
+            "listed": True,
+        },
+        "owner": "barberia@demo.pe",
+        "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
+        "resources": [
+            {"name": "Sillón 1", "service": "Corte de cabello", "minutes": 30, "price": "25.00"},
+            {"name": "Sillón 2", "service": "Corte y barba", "minutes": 60, "price": "40.00"},
+        ],
+        "schedule": [(day, time(10), time(20)) for day in range(6)],
+    },
+    {
+        "business": {
+            "slug": "spa-sillar",
+            "name": "Spa Sillar",
+            "category": "spa",
+            "accent": Business.Accent.ROSE,
+            "description": "Masajes y cuidado facial con cita.",
+            "address": "Av. Cayma 320, Cayma",
+            "phone": "+51987654321",
+            "whatsapp": "+51987654321",
+            "listed": True,
+        },
+        "owner": "spa@demo.pe",
+        "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
+        "resources": [
+            {"name": "Sala 1", "service": "Masaje relajante", "minutes": 60, "price": "90.00"},
+        ],
+        "schedule": [(day, time(9), time(19)) for day in range(6)],
+    },
+    {
+        "business": {
+            "slug": "dental-misti",
+            "name": "Dental Misti",
+            "category": "odontologia",
+            "accent": Business.Accent.SKY,
+            "description": "Limpieza, curaciones y ortodoncia.",
+            "address": "Av. Parra 115, Cercado",
+            "phone": "+51987654321",
+            "whatsapp": "+51987654321",
+            "listed": True,
+        },
+        "owner": "dental@demo.pe",
+        "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
+        "resources": [
+            {"name": "Consultorio", "service": "Limpieza dental", "minutes": 45, "price": "100.00"},
+        ],
+        "schedule": [(day, time(9), time(18)) for day in range(6)],
+    },
+    {
+        "business": {
+            "slug": "sala-volcan",
+            "name": "Sala de Ensayo Volcán",
+            "category": "salas",
+            "accent": Business.Accent.SUNFLOWER,
+            "description": "Batería, amplificadores y micrófonos incluidos.",
+            "address": "Calle Puente Bolognesi 140, Cercado",
+            "phone": "+51987654321",
+            "whatsapp": "+51987654321",
+            "listed": True,
+        },
+        "owner": "ensayo@demo.pe",
+        "subscription": {"days_left": 20, "price": "80.00", "plan": "Mensual"},
+        "resources": [
+            {"name": "Sala A", "service": "Ensayo", "minutes": 60, "price": "30.00", "night": "40.00"},
+        ],
+        "schedule": [(day, time(10), time(23)) for day in range(6)],
+    },
 ]
 
 
 class Command(BaseCommand):
     help = (
-        "Create two demo businesses (a court and a therapist) with their owners and subscriptions, "
+        "Create demo businesses of several categories with their owners and subscriptions, "
         "and a member of the platform team. Development only."
     )
 
