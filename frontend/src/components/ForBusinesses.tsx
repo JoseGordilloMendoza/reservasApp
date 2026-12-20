@@ -46,9 +46,10 @@ export function ForBusinesses() {
   const canAsk = Boolean(whatsapp || email);
 
   return (
-    <section aria-labelledby="para-negocios" className="relative mt-20 overflow-hidden rounded-box bg-[linear-gradient(135deg,#1238c9_0%,#052ff7_100%)] p-6 text-white shadow-card md:p-10">
+    <section aria-labelledby="para-negocios" className="relative mt-20 overflow-hidden rounded-box bg-[linear-gradient(135deg,#1238c9_0%,#052ff7_100%)] p-6 text-white shadow-card md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8 md:p-10">
       <HeroArt />
-      <ShopScene className="pointer-events-none relative mx-auto mb-2 w-44 md:absolute md:bottom-6 md:right-8 md:mb-0 md:w-64" />
+      {/* In a column of its own on wider screens: it never sits over the buttons. */}
+      <ShopScene className="pointer-events-none relative mx-auto mb-4 w-44 md:order-last md:mb-0 lg:w-72" />
       <div className="relative grid max-w-[40rem] gap-4">
         <h2 id="para-negocios" className="font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em] md:text-5xl">
           ¿Tienes un negocio con citas?
@@ -59,7 +60,7 @@ export function ForBusinesses() {
 
         <div className="mt-2 flex flex-wrap gap-3">
           {whatsapp && (
-            <a href={whatsapp} target="_blank" rel="noreferrer" className="press inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent bg-white px-5 py-3 font-display text-base font-semibold leading-none text-[#1238c9] sm:w-auto">
+            <a href={whatsapp} target="_blank" rel="noreferrer" className="press inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent bg-white px-3 sm:px-5 py-3 font-display text-base font-semibold leading-none text-[#1238c9] sm:w-auto">
               <WhatsappLogo aria-hidden="true" />
               Escríbenos por WhatsApp
             </a>
@@ -83,7 +84,7 @@ export function ForBusinesses() {
 
         {email && (
           <p className="text-sm font-medium">
-            ¿Prefieres otra app de correo? Escribe a <span className="break-all font-bold">{address}</span>.
+            ¿Prefieres otra app de correo? Escribe a <span className="inline-block max-w-full break-words font-bold">{address}</span>.
           </p>
         )}
       </div>
