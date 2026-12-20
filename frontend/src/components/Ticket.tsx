@@ -2,8 +2,9 @@ import { formatLongDate, formatTime } from "../lib/dates";
 import { formatDuration, formatPrice } from "../lib/format";
 import { formatCode } from "../lib/payment";
 import { hasMethods } from "../lib/paymentMethods";
+import type { PayWith } from "../lib/paymentMethods";
 import { directionsLink, rulesOf } from "../lib/places";
-import type { BookingDetails, BookingStatus } from "../lib/types";
+import type { BookingDetails } from "../lib/types";
 import { PaymentMethodsCard } from "./PaymentMethodsCard";
 import { Picture } from "./Picture";
 import { StatusBadge } from "./StatusBadge";
@@ -27,16 +28,18 @@ const PAYMENT_LABEL: Record<BookingDetails["payment_status"], string> = {
   paid: "Pagado",
 };
 
-const HEADLINE: Partial<Record<BookingStatus, string>> = { pending: "Solicitud enviada", confirmed: "Reserva confirmada" };
-
 interface Props {
   booking: BookingDetails;
   timeZone: string;
   /** The business's logo, beside its name. */
   logo?: string | null;
+  /** What kind of place it is: "Deportes", "Barbería". */
+  category?: string | null;
+  payWith: PayWith | null;
+  onPayWith: (choice: PayWith) => void;
 }
 
-export function Ticket({ booking, timeZone, logo = null }: Props) {
+export function Ticket({ booking, timeZone, logo = null, category = null, payWith, onPayWith }: Props) {
   const price = formatPrice(booking.price);
   const dead = booking.status === "cancelled" || booking.status === "expired";
   // Whether paying is part of this booking at all: something registered, a price or a way to pay.
@@ -50,15 +53,19 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
       className={`relative overflow-hidden rounded-box border border-edge bg-surface text-text shadow-card ${dead ? "opacity-80" : ""}`}
     >
       <div className="bg-tint p-5 text-text">
-        <div className="flex items-center gap-3">
-          <Picture src={logo} className="size-11 shrink-0 rounded-xl border-2 border-surface bg-surface object-contain p-0.5" />
-          <p className="font-display text-base font-bold uppercase tracking-wide">{booking.business.name}</p>
+        {/* Where you go comes first (D145): what kind of place, its name, and then what is booked in it. */}
+        <div className="flex items-start gap-3">
+          <Picture src={logo} className="size-14 shrink-0 rounded-xl border-2 border-surface bg-surface object-contain p-0.5" />
+          <div className="min-w-0">
+            {category && <p className="text-sm font-semibold text-muted">{category}</p>}
+            <h2 className="text-balance break-words font-display text-[28px] font-bold leading-[1.1]">{booking.business.name}</h2>
+            <p className="mt-1.5 break-words text-lg font-semibold leading-snug">
+              {booking.resource.name} · {booking.service.name}
+            </p>
+          </div>
         </div>
-        <h2 className="mt-1 text-balance font-display text-[28px] font-bold leading-[1.1]">
-          {booking.service.name}
-        </h2>
         <div className="mt-5">
-          <StatusBadge status={booking.status} size="lg" label={HEADLINE[booking.status]} />
+          <StatusBadge status={booking.status} size="lg" />
         </div>
       </div>
 
@@ -74,10 +81,6 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
         </div>
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <div>
-            <dt className="text-muted">Lugar</dt>
-            <dd className="font-semibold">{booking.resource.name}</dd>
-          </div>
           <div>
             <dt className="text-muted">Duración</dt>
             <dd className="font-semibold">{formatDuration(booking.duration_minutes)}</dd>
@@ -144,7 +147,7 @@ export function Ticket({ booking, timeZone, logo = null }: Props) {
         </div>
         <p className="text-sm text-muted">Al llegar, muestra este código o di tu nombre. No reemplaza un comprobante de pago.</p>
         {booking.payment_status !== "paid" && !dead && (
-          <PaymentMethodsCard methods={booking.payment_methods} instructions={booking.payment_instructions} />
+          <PaymentMethodsCard methods={booking.payment_methods} instructions={booking.payment_instructions} choice={payWith} onChoose={onPayWith} />
         )}
       </div>
     </article>

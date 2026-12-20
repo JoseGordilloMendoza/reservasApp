@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -31,7 +31,10 @@ describe("the ticket", () => {
     expect(ticket).toHaveTextContent("Cancha 1");
     expect(ticket).toHaveTextContent("Rosa Quispe");
     expect(ticket).toHaveTextContent("S/ 60");
-    expect(ticket).toHaveTextContent("Solicitud enviada");
+    expect(ticket).toHaveTextContent("Pendiente");
+    // Where you go leads: the kind of place, its name, and then what is booked in it (D145).
+    const name = within(ticket).getByRole("heading", { level: 2, name: "Canchas Los Andes" });
+    expect(name.parentElement).toHaveTextContent("DeportesCanchas Los AndesCancha 1 · Alquiler 1 hora");
   });
 
   it("shows the code the business will ask for, as it is read aloud", async () => {
@@ -50,7 +53,6 @@ describe("the ticket", () => {
     renderApp(PATH);
 
     const ticket = await screen.findByLabelText("Boleto de Canchas Los Andes");
-    expect(ticket).toHaveTextContent("Cómo pagar");
     expect(ticket).toHaveTextContent("Yape al 987 654 321 a nombre de Rosa");
   });
 
@@ -61,7 +63,7 @@ describe("the ticket", () => {
     const ticket = await screen.findByLabelText("Boleto de Canchas Los Andes");
 
     expect(ticket).toHaveTextContent("PagoPagado");
-    expect(ticket).not.toHaveTextContent("Cómo pagar");
+    expect(ticket).not.toHaveTextContent("Yape al 987 654 321");
   });
 
   it("does not print the secret token on the ticket", async () => {

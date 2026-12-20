@@ -29,6 +29,8 @@ import { formatCode } from "../lib/payment";
 import { STATUS_HEADLINE } from "../lib/status";
 import { receiptLink, shareLink } from "../lib/ticketMessages";
 import { hasMethods } from "../lib/paymentMethods";
+import type { PayWith } from "../lib/paymentMethods";
+import { categoryLabel } from "../lib/categories";
 import type { BookingDetails } from "../lib/types";
 import { whatsappLink } from "../lib/whatsapp";
 import { NotFoundPage } from "./NotFoundPage";
@@ -106,8 +108,11 @@ function TicketView({
   });
 
   const [confirming, setConfirming] = useState(false);
+  // Only on this screen: it shows the right number and completes the message with the receipt.
+  const [payWith, setPayWith] = useState<PayWith | null>(null);
   const cancel = useMutation({
     mutationFn: () => api.cancelBookingAt(bookingRef),
+    meta: { done: "Reserva cancelada" },
     onSuccess: (updated) => {
       queryClient.setQueryData(key, updated);
       setConfirming(false);
@@ -170,8 +175,8 @@ function TicketView({
       Boolean(data.payment_instructions) ||
       hasMethods(data.payment_methods));
   const receipt =
-    live && owes && business.data
-      ? receiptLink(data, business.data.whatsapp, timeZone)
+    live && owes && business.data && payWith !== "cash"
+      ? receiptLink(data, business.data.whatsapp, timeZone, payWith)
       : null;
   const share = live ? shareLink(data, timeZone, window.location.origin) : null;
 
@@ -205,6 +210,9 @@ function TicketView({
             booking={data}
             timeZone={timeZone}
             logo={business.data?.logo_url}
+            category={business.data ? categoryLabel(business.data) : null}
+            payWith={payWith}
+            onPayWith={setPayWith}
           />
         </motion.div>
       </div>
@@ -241,9 +249,9 @@ function TicketView({
 
         <div className="grid gap-3">
           {data.can_confirm_attendance && !data.attendance_confirmed && (
-            <Button onClick={() => attend.mutate()} disabled={attend.isPending}>
+            <Button onClick={() => attend.mutate()} busy={attend.isPending} busyLabel="Avisando">
               <CheckCircle aria-hidden="true" />
-              {attend.isPending ? "Avisando" : "Confirmo que voy"}
+              Confirmo que voy
             </Button>
           )}
 
@@ -333,9 +341,10 @@ function TicketView({
               <Button
                 variant="ink"
                 onClick={() => cancel.mutate()}
-                disabled={cancel.isPending}
+                busy={cancel.isPending}
+                busyLabel="Cancelando"
               >
-                {cancel.isPending ? "Cancelando" : "Sí, cancelar"}
+                Sí, cancelar
               </Button>
               <Button variant="plain" onClick={() => setConfirming(false)}>
                 Mantenerla
