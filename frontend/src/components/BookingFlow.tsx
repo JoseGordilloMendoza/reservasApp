@@ -33,6 +33,7 @@ import { ServiceDetails } from "./ServiceDetails";
 import { ServicePicker, bookableOptions, optionId, optionTitle, Place, placeOf } from "./ServicePicker";
 import type { BookableOption } from "./ServicePicker";
 import { Skeleton } from "./Skeleton";
+import { Spinner } from "./Spinner";
 import { TextAreaField } from "./TextAreaField";
 import { SlotGrid } from "./SlotGrid";
 
@@ -511,8 +512,9 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
     <div className="grid gap-5">
       {(time || selectedSlot) && (
         <section aria-label="Resumen de la reserva" className="grid gap-1 rounded-box border border-edge bg-tint p-4">
-          <h3 className="font-bold">Revisa tu reserva</h3>
-          <p>{optionDisplayName}</p>
+          <h3 className="text-sm font-semibold text-muted">Revisa tu reserva</h3>
+          <p className="font-display text-lg font-bold leading-tight">{business.name}</p>
+          <p className="font-semibold">{optionDisplayName}</p>
           <Place name={place} />
           {time ? (
             <>
@@ -657,6 +659,10 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
       ? `${formatShortDate(slot, timeZone)} ${formatTime(slot, timeZone)}`
       : null;
 
+  const sendingNow = create.isPending && (
+    <Sending what={`${business.name} · ${optionDisplayName}`} when={chosenWhen} />
+  );
+
   // --- A computer: everything in view, one form with its steps one under the other. ---
 
   if (wide) {
@@ -692,6 +698,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           )}
 
           {errorBox}
+          {sendingNow}
 
           <div className="flex items-center justify-between gap-4">
             <p className="min-w-0 text-sm leading-tight">
@@ -704,7 +711,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 <span className="text-muted">Elige un horario para continuar.</span>
               )}
             </p>
-            <Button type="submit" disabled={!hasTimeSelection || create.isPending || uncertain} className="shrink-0 lg:min-w-[200px]">
+            <Button type="submit" busy={create.isPending} disabled={!hasTimeSelection || uncertain} className="shrink-0 lg:min-w-[200px]">
               {bookLabel}
             </Button>
           </div>
@@ -823,6 +830,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 {shown === "cuando" && whenStep}
                 {shown === "datos" && whoStep}
                 {errorBox}
+                {sendingNow}
               </div>
             </form>
 
@@ -841,7 +849,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                   </p>
                 )}
                 {shown === "datos" ? (
-                  <Button type="submit" form={FORM_ID} disabled={!hasTimeSelection || create.isPending || uncertain} className="w-full">
+                  <Button type="submit" form={FORM_ID} busy={create.isPending} disabled={!hasTimeSelection || uncertain} className="w-full">
                     {bookLabel}
                   </Button>
                 ) : (
@@ -855,6 +863,23 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           document.body,
         )}
     </>
+  );
+}
+
+/** Covers the screen while the booking is sent (D145): nothing can be touched twice, and what is sent stays in sight. */
+function Sending({ what, when }: { what: string; when: string | null }) {
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-paper p-6 text-center text-text">
+      <div role="status" className="grid max-w-sm justify-items-center gap-4">
+        <span className="text-accent-deep">
+          <Spinner size={56} />
+        </span>
+        <p className="font-display text-2xl font-bold">Enviando tu reserva</p>
+        <p className="font-semibold">{what}</p>
+        {when && <p className="font-mono">{when}</p>}
+      </div>
+    </div>,
+    document.body,
   );
 }
 

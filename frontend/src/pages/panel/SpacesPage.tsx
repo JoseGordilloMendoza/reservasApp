@@ -132,7 +132,7 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
           <Field label="Nombre" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} />
           {update.error && <Problem message={reasonOf(update.error)} />}
           <div className="grid grid-cols-2 gap-3">
-            <Button type="submit" disabled={update.isPending || !name.trim()}>
+            <Button type="submit" busy={update.isPending} disabled={!name.trim()}>
               {update.isPending ? "Guardando" : "Guardar"}
             </Button>
             <Button variant="plain" onClick={() => setEditing(false)}>
@@ -149,11 +149,11 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
             label="Desactivar"
             question="¿Desactivar este espacio? Deja de recibir reservas, pero conservas su historial."
             confirmLabel="Sí, desactivar"
-            busy={update.isPending}
+            busy={update.isPending} busyLabel="Desactivando"
             onConfirm={() => update.mutate({ id: space.id, is_active: false })}
           />
         ) : (
-          <Button variant="plain" disabled={update.isPending} onClick={() => update.mutate({ id: space.id, is_active: true })}>
+          <Button variant="plain" busy={update.isPending} onClick={() => update.mutate({ id: space.id, is_active: true })}>
             Activar
           </Button>
         )}
@@ -162,7 +162,7 @@ function SpaceRow({ space, services }: { space: PanelResource; services: PanelSe
           label="Eliminar"
           question="¿Eliminar este espacio para siempre?"
           confirmLabel="Sí, eliminar"
-          busy={remove.isPending}
+          busy={remove.isPending} busyLabel="Eliminando"
           onConfirm={() => remove.mutate(space.id)}
         />
       </div>
@@ -217,7 +217,7 @@ function NewSpace({ placeholder, hint }: { placeholder: string; hint: string }) 
       />
       {create.error && <Problem message={reasonOf(create.error)} />}
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={create.isPending || !name.trim()}>
+        <Button type="submit" busy={create.isPending} disabled={!name.trim()}>
           {create.isPending ? "Agregando" : "Agregar"}
         </Button>
         <Button variant="plain" onClick={() => setOpen(false)}>

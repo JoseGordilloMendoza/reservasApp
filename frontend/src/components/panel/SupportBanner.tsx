@@ -47,7 +47,7 @@ export function SupportBanner() {
         <Button
           variant="primary"
           className="min-h-[44px] px-3 py-2 text-sm sm:px-4 sm:text-base"
-          disabled={end.isPending}
+          busy={end.isPending}
           onClick={() => end.mutate(support.session, { onSettled: leave })}
         >
           Terminar soporte

@@ -49,9 +49,9 @@ export function TicketPush({ bookingRef, pending }: { bookingRef: BookingRef; pe
 
   return (
     <div className="grid gap-1.5">
-      <Button variant="plain" disabled={enable.isPending} onClick={() => enable.mutate()}>
+      <Button variant="plain" busy={enable.isPending} busyLabel="Activando" onClick={() => enable.mutate()}>
         <BellRinging aria-hidden="true" />
-        {enable.isPending ? "Activando" : pending ? "Avísame cuando respondan" : "Avísame si algo cambia"}
+        {pending ? "Avísame cuando respondan" : "Avísame si algo cambia"}
       </Button>
       {enable.isError && (
         <p role="alert" className="text-sm font-semibold text-danger">

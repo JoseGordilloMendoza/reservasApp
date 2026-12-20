@@ -102,7 +102,7 @@ function NewBlockForm({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" busy={create.isPending}>
           {create.isPending ? "Bloqueando" : "Bloquear"}
         </Button>
         <Button variant="plain" onClick={onDone}>
@@ -167,7 +167,7 @@ function BlockRow({ block, timeZone }: { block: PanelBlock; timeZone: string }) 
         label="Quitar bloqueo"
         question="¿Quitar este bloqueo? Ese horario volverá a estar disponible."
         confirmLabel="Sí, quitar"
-        busy={remove.isPending}
+        busy={remove.isPending} busyLabel="Quitando"
         onConfirm={() => remove.mutate(block.id)}
       />
       {remove.error && (

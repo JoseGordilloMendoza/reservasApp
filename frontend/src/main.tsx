@@ -7,6 +7,7 @@ import { registerSW } from "virtual:pwa-register";
 
 import { App } from "./App";
 import { AuthProvider } from "./lib/auth";
+import { feedbackCache } from "./lib/feedback";
 import { keepCacheSaved, restoreCache } from "./lib/cache";
 import { retryUnlessClientError } from "./lib/queries";
 import "./styles/index.css";
@@ -21,6 +22,7 @@ try {
 registerSW({ immediate: true });
 
 const queryClient = new QueryClient({
+  mutationCache: feedbackCache(),
   defaultOptions: { queries: { retry: retryUnlessClientError } },
 });
 

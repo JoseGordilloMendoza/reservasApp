@@ -32,6 +32,7 @@ function Problem({ message }: { message: string }) {
 function Month({ series, month }: { series: SeriesDetail; month: SeriesMonth }) {
   const pay = useSeriesChange((payment: { amount: string; method: PaymentMethod | ""; settled: boolean }) =>
     panelApi.paySeriesMonth(series.id, { month: month.month, ...payment }),
+    "Pago actualizado",
   );
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -101,7 +102,7 @@ function Month({ series, month }: { series: SeriesDetail; month: SeriesMonth }) 
             />
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Button type="submit" disabled={pay.isPending}>
+            <Button type="submit" busy={pay.isPending}>
               {pay.isPending ? "Guardando" : "Guardar"}
             </Button>
             <Button variant="plain" onClick={() => setOpen(false)}>
@@ -145,8 +146,8 @@ function Renew({ series, business, today }: { series: SeriesDetail; business: st
         }
       : null,
   );
-  const extend = useSeriesChange((skip: string[]) => panelApi.extendSeries(series.id, { ends_on: until, skip }));
-  const stop = useSeriesChange(() => panelApi.stopRenewing(series.id));
+  const extend = useSeriesChange((skip: string[]) => panelApi.extendSeries(series.id, { ends_on: until, skip }), "Horario renovado");
+  const stop = useSeriesChange(() => panelApi.stopRenewing(series.id), "No te lo recordaremos");
   const found = dates.data ?? [];
   const booked = found.filter((each) => each.state === "free" && !left.includes(each.date)).length;
   const ask = renewalMessage(series, business);
@@ -170,7 +171,7 @@ function Renew({ series, business, today }: { series: SeriesDetail; business: st
       {(dates.error ?? extend.error ?? stop.error) && <Problem message={(dates.error ?? extend.error ?? stop.error)!.message} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <Button
-          disabled={extend.isPending || booked === 0}
+          busy={extend.isPending} disabled={booked === 0}
           onClick={() => extend.mutate(found.filter((each) => each.state !== "free" || left.includes(each.date)).map((each) => each.date))}
         >
           {extend.isPending ? "Renovando" : `Renovar ${datesText(booked)}`}
@@ -210,8 +211,9 @@ function End({ series, today }: { series: SeriesDetail; today: string }) {
         label="Terminar desde ese día"
         question="¿Cancelar todas sus fechas desde ese día?"
         confirmLabel="Sí, cancelarlas"
-        busy={end.isPending || !from}
-        onConfirm={() => end.mutate(undefined)}
+        busy={end.isPending}
+        busyLabel="Cancelando"
+        onConfirm={() => from && end.mutate(undefined)}
       />
       {end.isSuccess && (
         <p role="status" className="text-sm font-semibold">

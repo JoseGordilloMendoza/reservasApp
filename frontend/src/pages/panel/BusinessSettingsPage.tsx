@@ -403,7 +403,7 @@ function BusinessForm({ business }: { business: PanelBusiness }) {
       <div className="lg:sticky lg:bottom-4 lg:z-10">
         <Button
           type="submit"
-          disabled={update.isPending}
+          busy={update.isPending}
           className="w-full shadow-card lg:w-auto lg:px-10"
         >
           {update.isPending ? "Guardando" : "Guardar cambios"}

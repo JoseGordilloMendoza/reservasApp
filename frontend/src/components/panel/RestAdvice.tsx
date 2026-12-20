@@ -69,7 +69,7 @@ export function RestAdvice({ slug, rest }: { slug: string; rest: unknown }) {
               key={minutes}
               variant="plain"
               className="min-h-[44px] px-4 text-base"
-              disabled={update.isPending}
+              busy={update.isPending}
               onClick={() => {
                 setChosen(minutes);
                 update.mutate({ settings: { buffer_minutes: minutes } });

@@ -6,7 +6,7 @@ import { formatPrice } from "../../lib/format";
 import type { PanelBooking } from "../../lib/panelTypes";
 import { formatCode, owesSomething } from "../../lib/payment";
 import { attendanceIsDue } from "../../lib/quickMessages";
-import { useBookingAction } from "../../lib/panelQueries";
+import { isDoing, useBookingAction } from "../../lib/panelQueries";
 import { Button } from "../Button";
 import { ConfirmAction } from "../ConfirmAction";
 import { ContactLinks } from "../ContactLinks";
@@ -81,6 +81,8 @@ export function PendingCard({ booking, business, timeZone, onConfirmed }: Props)
       <div className="grid gap-3">
         <Button
           onClick={() => action.mutateAsync({ id: booking.id, action: "confirm" }).then(onConfirmed, () => undefined)}
+          busy={isDoing(action, "confirm")}
+          busyLabel="Confirmando"
           disabled={action.isPending}
         >
           <Check aria-hidden="true" />
@@ -90,14 +92,16 @@ export function PendingCard({ booking, business, timeZone, onConfirmed }: Props)
           label="Rechazar"
           question="¿Rechazar esta reserva?"
           confirmLabel="Sí, rechazar"
-          busy={action.isPending}
+          busy={isDoing(action, "reject")}
+          busyLabel="Rechazando"
           onConfirm={() => action.mutate({ id: booking.id, action: "reject" })}
         />
         <ConfirmAction
           label="Marcar solicitud falsa"
           question="¿Descartar esta reserva y bloquear a este cliente? El horario se libera y no se le avisa."
           confirmLabel="Sí, descartar y bloquear"
-          busy={action.isPending}
+          busy={isDoing(action, "dismiss")}
+          busyLabel="Descartando"
           onConfirm={() => action.mutate({ id: booking.id, action: "dismiss" })}
         />
       </div>

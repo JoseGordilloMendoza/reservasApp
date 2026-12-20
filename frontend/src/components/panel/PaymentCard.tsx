@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatTime } from "../../lib/dates";
 import { ApiError } from "../../lib/http";
 import { useRecordBooking } from "../../lib/panelQueries";
-import type { PanelBookingDetail, PaymentMethod } from "../../lib/panelTypes";
+import type { BookingRecordChanges, PanelBookingDetail, PaymentMethod } from "../../lib/panelTypes";
 import { METHOD_LABEL, METHODS, paymentLine } from "../../lib/payment";
 import { Button } from "../Button";
 import { Field } from "../Field";
@@ -30,6 +30,9 @@ export function PaymentCard({ booking, timeZone }: Props) {
   const [note, setNote] = useState(booking.internal_note);
 
   const paid = booking.payment_status === "paid";
+  // The same record is written from several buttons; only the one touched turns.
+  const writing = (what: (changes: BookingRecordChanges) => boolean) =>
+    record.isPending && record.variables !== undefined && what(record.variables);
   const noteChanged = note.trim() !== booking.internal_note;
   // A refused amount is shown next to the amount; anything else goes in the alert at the end.
   const amountError = record.error instanceof ApiError ? record.error.fields.amount_paid : undefined;
@@ -49,6 +52,8 @@ export function PaymentCard({ booking, timeZone }: Props) {
           <Button
             variant={booking.arrived_at ? "plain" : "primary"}
             onClick={() => record.mutate({ arrived: !booking.arrived_at })}
+            busy={writing((changes) => changes.arrived !== undefined)}
+            busyLabel="Guardando"
             disabled={record.isPending}
           >
             {booking.arrived_at ? "Deshacer llegada" : "Llegó"}
@@ -86,7 +91,7 @@ export function PaymentCard({ booking, timeZone }: Props) {
         </fieldset>
 
         {!paid && (
-          <Button onClick={() => record.mutate({ payment_status: "paid", payment_method: method })} disabled={record.isPending}>
+          <Button onClick={() => record.mutate({ payment_status: "paid", payment_method: method })} busy={writing((changes) => changes.payment_status === "paid")} busyLabel="Guardando" disabled={record.isPending}>
             <Check aria-hidden="true" />
             Pagó todo
           </Button>
@@ -116,7 +121,7 @@ export function PaymentCard({ booking, timeZone }: Props) {
               error={amountError}
               onChange={(event) => setAmount(event.target.value)}
             />
-            <Button type="submit" disabled={record.isPending || amount.trim() === ""}>
+            <Button type="submit" busy={writing((changes) => changes.payment_status === "deposit")} busyLabel="Guardando" disabled={record.isPending || amount.trim() === ""}>
               Guardar adelanto
             </Button>
           </form>
@@ -126,6 +131,8 @@ export function PaymentCard({ booking, timeZone }: Props) {
           <Button
             variant="plain"
             onClick={() => record.mutate({ payment_status: "unpaid" })}
+            busy={writing((changes) => changes.payment_status === "unpaid")}
+            busyLabel="Quitando"
             disabled={record.isPending}
           >
             Quitar el pago
@@ -149,7 +156,7 @@ export function PaymentCard({ booking, timeZone }: Props) {
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
-        <Button type="submit" variant="plain" disabled={record.isPending || !noteChanged}>
+        <Button type="submit" variant="plain" busy={writing((changes) => changes.internal_note !== undefined)} busyLabel="Guardando" disabled={record.isPending || !noteChanged}>
           Guardar nota
         </Button>
       </form>

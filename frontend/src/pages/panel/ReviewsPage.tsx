@@ -38,7 +38,7 @@ function ReplyForm({ review, onDone }: { review: PanelReview; onDone: () => void
         </p>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={reply.isPending}>
+        <Button type="submit" busy={reply.isPending}>
           {reply.isPending ? "Guardando" : "Publicar respuesta"}
         </Button>
         <Button variant="plain" onClick={onDone}>

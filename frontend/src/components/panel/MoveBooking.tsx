@@ -122,7 +122,7 @@ export function MoveBooking({ booking, business, timeZone }: Props) {
         </p>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={move.isPending || !endsAt}>
+        <Button type="submit" busy={move.isPending} disabled={!endsAt}>
           {move.isPending ? "Guardando" : "Guardar cambio"}
         </Button>
         <Button variant="plain" onClick={() => setOpen(false)}>

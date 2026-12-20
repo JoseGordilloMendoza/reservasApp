@@ -247,7 +247,7 @@ function RulesForm({ business }: { business: PanelBusiness }) {
         </p>
       )}
 
-      <Button type="submit" disabled={update.isPending}>
+      <Button type="submit" busy={update.isPending}>
         {update.isPending ? "Guardando" : "Guardar cambios"}
       </Button>
     </form>

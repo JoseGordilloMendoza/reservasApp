@@ -295,7 +295,7 @@ export function NewBusinessPage() {
           </p>
         )}
 
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" busy={create.isPending}>
           {create.isPending ? "Abriendo" : "Abrir negocio"}
         </Button>
       </form>

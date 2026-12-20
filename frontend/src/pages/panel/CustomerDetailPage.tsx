@@ -25,7 +25,7 @@ function BlockControl({ customer }: { customer: CustomerDetail }) {
           </p>
           <Button
             variant="plain"
-            disabled={update.isPending}
+            busy={update.isPending}
             onClick={() => update.mutate({ id: customer.id, is_blocked: false })}
           >
             Desbloquear
@@ -36,7 +36,7 @@ function BlockControl({ customer }: { customer: CustomerDetail }) {
           label="Bloquear cliente"
           question="¿Bloquear a este cliente? No podrá reservar en línea."
           confirmLabel="Sí, bloquear"
-          busy={update.isPending}
+          busy={update.isPending} busyLabel="Bloqueando"
           onConfirm={() => update.mutate({ id: customer.id, is_blocked: true })}
         />
       )}

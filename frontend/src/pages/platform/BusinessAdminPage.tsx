@@ -108,7 +108,7 @@ function Suspension({ business }: { business: PlatformBusiness }) {
           label="Reactivar"
           question="¿Reactivar este negocio?"
           confirmLabel="Sí, reactivar"
-          busy={reactivate.isPending}
+          busy={reactivate.isPending} busyLabel="Reactivando"
           onConfirm={() => reactivate.mutate()}
         />
         {reactivate.error && <Problem message={reactivate.error.message} />}
@@ -133,7 +133,7 @@ function Suspension({ business }: { business: PlatformBusiness }) {
             onChange={(event) => setReason(event.target.value)}
           />
           <div className="grid grid-cols-2 gap-3">
-            <Button type="submit" variant="ink" disabled={suspend.isPending}>
+            <Button type="submit" variant="ink" busy={suspend.isPending}>
               Suspender
             </Button>
             <Button variant="plain" onClick={() => setAsking(false)}>
@@ -197,7 +197,7 @@ function Support({ business }: { business: PlatformBusiness }) {
           onChange={(event) => setReason(event.target.value)}
         />
         {start.error && <Problem message={start.error.message} />}
-        <Button type="submit" disabled={start.isPending}>
+        <Button type="submit" busy={start.isPending}>
           {start.isPending ? "Abriendo" : "Entrar como soporte"}
         </Button>
       </form>

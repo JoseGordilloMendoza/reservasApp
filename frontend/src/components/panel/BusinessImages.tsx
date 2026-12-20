@@ -102,11 +102,11 @@ function ImageSlot({ kind, url }: { kind: ImageKind; url: string | null }) {
         onChange={choose}
       />
       <div className="flex flex-wrap gap-3">
-        <Button variant="plain" disabled={busy} onClick={() => input.current?.click()}>
+        <Button variant="plain" busy={upload.isPending} disabled={busy} onClick={() => input.current?.click()}>
           {upload.isPending ? "Subiendo" : url ? `Cambiar ${text.title.toLowerCase()}` : `Subir ${text.title.toLowerCase()}`}
         </Button>
         {url && (
-          <Button variant="plain" disabled={busy} onClick={discard}>
+          <Button variant="plain" busy={remove.isPending} disabled={busy} onClick={discard}>
             {remove.isPending ? "Quitando" : "Quitar"}
           </Button>
         )}
