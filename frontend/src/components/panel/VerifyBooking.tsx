@@ -48,7 +48,7 @@ function Match({ booking, timeZone }: { booking: PanelBooking; timeZone: string 
             Llegó a las {formatTime(booking.arrived_at, timeZone)}
           </p>
         ) : (
-          <Button onClick={() => record.mutate({ arrived: true })} disabled={record.isPending}>
+          <Button onClick={() => record.mutate({ arrived: true })} busy={record.isPending} busyLabel="Guardando">
             <UserCheck aria-hidden="true" />
             Llegó
           </Button>

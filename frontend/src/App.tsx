@@ -5,6 +5,9 @@ import { Layout } from "./components/Layout";
 import { RequirePlatform } from "./components/platform/RequirePlatform";
 import { RequireAuth } from "./components/RequireAuth";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { Notices } from "./components/Notices";
+import { Spinner } from "./components/Spinner";
+
 const BusinessPage = lazy(() => import("./pages/BusinessPage").then((module) => ({ default: module.BusinessPage })));
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -48,11 +51,21 @@ const PlatformHome = lazy(() => import("./pages/platform/PlatformHome").then((m)
 const PlatformLayout = lazy(() => import("./pages/platform/PlatformLayout").then((m) => ({ default: m.PlatformLayout })));
 const TicketPage = lazy(() => import("./pages/TicketPage").then((m) => ({ default: m.TicketPage })));
 
+/** Between one page and the next, only when it takes a moment. */
+function PageLoading() {
+  return (
+    <div role="status" aria-label="Cargando" className="late grid min-h-dvh place-items-center text-accent-deep">
+      <Spinner size={36} />
+    </div>
+  );
+}
+
 export function App() {
   return (
     <>
+      <Notices />
       <ScrollToTop />
-      <Suspense fallback={<div aria-busy="true" aria-label="Cargando" className="min-h-dvh" />}>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />

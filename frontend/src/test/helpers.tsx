@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { App } from "../App";
 import { AuthProvider } from "../lib/auth";
 import { upcomingDays } from "../lib/dates";
+import { feedbackCache } from "../lib/feedback";
 import type { PanelBooking, PanelBookingDetail, PanelBusiness, SessionUser } from "../lib/panelTypes";
 import { setTokens } from "../lib/session";
 import type { BookingDetails, PublicBusiness, Slot } from "../lib/types";
@@ -112,7 +113,7 @@ export function mockApi(routes: Record<string, Responder>) {
 }
 
 export function renderApp(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ mutationCache: feedbackCache(), defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MotionConfig reducedMotion="always">

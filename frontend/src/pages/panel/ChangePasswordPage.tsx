@@ -110,7 +110,7 @@ export function ChangePasswordPage() {
           </p>
         )}
 
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" busy={busy}>
           {busy ? "Guardando" : "Guardar contraseña"}
         </Button>
         {forced && (

@@ -54,16 +54,16 @@ export function NoticesPage() {
         )}
 
         {support === "ok" && !on && (
-          <Button disabled={enable.isPending} onClick={() => enable.mutate()}>
+          <Button busy={enable.isPending} onClick={() => enable.mutate()}>
             {enable.isPending ? "Activando" : "Activar avisos"}
           </Button>
         )}
         {on && (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Button disabled={test.isPending} onClick={() => test.mutate()}>
+            <Button busy={test.isPending} onClick={() => test.mutate()}>
               {test.isPending ? "Enviando" : "Enviar uno de prueba"}
             </Button>
-            <Button variant="plain" disabled={disable.isPending} onClick={() => disable.mutate()}>
+            <Button variant="plain" busy={disable.isPending} onClick={() => disable.mutate()}>
               Apagar en este dispositivo
             </Button>
           </div>

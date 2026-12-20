@@ -121,7 +121,7 @@ export function ReviewBox({ booking, bookingRef }: { booking: BookingDetails; bo
                 {signedIn ? "¿Borrar tu reseña? Deja de verse en la página del negocio." : "Para borrarla, entra con la misma cuenta de Google con la que reservaste."}
               </p>
               {signedIn ? (
-                <Button variant="ink" disabled={remove.isPending} onClick={() => remove.mutate(undefined)}>
+                <Button variant="ink" busy={remove.isPending} onClick={() => remove.mutate(undefined)}>
                   Sí, borrar
                 </Button>
               ) : (
@@ -152,7 +152,7 @@ export function ReviewBox({ booking, bookingRef }: { booking: BookingDetails; bo
           </p>
           {rating > 0 ? (
             signedIn ? (
-              <Button disabled={write.isPending} onClick={() => write.mutate(undefined)}>
+              <Button busy={write.isPending} onClick={() => write.mutate(undefined)}>
                 {write.isPending ? "Publicando" : "Publicar reseña"}
               </Button>
             ) : (

@@ -373,7 +373,7 @@ function NewBookingForm() {
             </p>
           )}
 
-          <Button type="submit" disabled={create.isPending || uncertain}>
+          <Button type="submit" busy={create.isPending} disabled={uncertain}>
             {create.isPending ? "Anotando" : "Anotar reserva"}
           </Button>
         </form>

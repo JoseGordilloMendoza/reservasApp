@@ -93,6 +93,7 @@ export function useRecordBooking(id: number) {
 
   return useMutation({
     mutationFn: (changes: BookingRecordChanges) => panelApi.record(id, changes),
+    meta: { done: (_: unknown, changes: BookingRecordChanges) => recordDone(changes) },
     onSuccess: (updated: PanelBookingDetail) => {
       queryClient.setQueryData(["panel", scope, "booking", updated.id], updated);
     },
@@ -110,6 +111,7 @@ export function useBookingAction() {
 
   return useMutation({
     mutationFn: ({ id, action }: { id: number; action: BookingAction }) => panelApi.act(id, action),
+    meta: { done: (_: unknown, { action }: { action: BookingAction }) => ACTION_DONE[action] },
     onSuccess: (updated: PanelBookingDetail) => {
       queryClient.setQueryData(["panel", scope, "booking", updated.id], updated);
     },
@@ -120,6 +122,27 @@ export function useBookingAction() {
       queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
     ]),
   });
+}
+
+/** Which of the buttons that share an action is the one working. */
+export const isDoing = (mutation: { isPending: boolean; variables?: { action: BookingAction } }, action: BookingAction) =>
+  mutation.isPending && mutation.variables?.action === action;
+
+const ACTION_DONE: Record<BookingAction, string> = {
+  confirm: "Reserva confirmada",
+  reject: "Reserva rechazada",
+  dismiss: "Descartada y cliente bloqueado",
+  cancel: "Reserva cancelada",
+  complete: "Marcada como atendida",
+  "no-show": "Marcada: no asistió",
+};
+
+function recordDone(changes: BookingRecordChanges): string {
+  if (changes.arrived !== undefined) return changes.arrived ? "Anotado: ya llegó" : "Llegada quitada";
+  if (changes.payment_status === "paid") return "Pago anotado";
+  if (changes.payment_status === "deposit") return "Adelanto anotado";
+  if (changes.payment_status === "unpaid") return "Pago quitado";
+  return "Nota guardada";
 }
 
 /** Another time, length or space (D144); everything that shows bookings is asked again. */
@@ -209,6 +232,10 @@ export function useUpdateCustomer() {
   return useMutation({
     mutationFn: ({ id, ...changes }: { id: number; name?: string; email?: string; is_blocked?: boolean }) =>
       panelApi.updateCustomer(id, changes),
+    meta: {
+      done: (_: unknown, changes: { is_blocked?: boolean }) =>
+        changes.is_blocked === undefined ? "Cambios guardados" : changes.is_blocked ? "Cliente bloqueado" : "Cliente desbloqueado",
+    },
     onSuccess: (updated: CustomerDetail) => {
       queryClient.setQueryData(["panel", scope, "customers", "detail", updated.id], updated);
     },
@@ -244,6 +271,7 @@ export function useCreateBlock() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (block: NewBlock) => panelApi.createBlock(block),
+    meta: { done: "Horario bloqueado" },
     onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
       queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
@@ -256,6 +284,7 @@ export function useDeleteBlock() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => panelApi.deleteBlock(id),
+    meta: { done: "Bloqueo quitado" },
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "blocks"] }),
       queryClient.invalidateQueries({ queryKey: ["availability", scope] }),
@@ -306,6 +335,7 @@ export function useReplyToReview() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, reply }: { id: number; reply: string }) => panelApi.replyToReview(id, reply),
+    meta: { done: "Respuesta publicada" },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["panel", scope, "reviews"] }),
   });
 }
@@ -315,6 +345,7 @@ export function useSetOpenNow() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (mode: "auto" | "open" | "closed") => panelApi.setOpenNow(mode),
+    meta: { done: "Listo, tus clientes ya lo ven" },
     onSuccess: (updated) => {
       queryClient.setQueryData(["panel", scope, "business"], updated);
       // The owner's own view of the public page, in this same tab.
@@ -335,20 +366,24 @@ function useRefreshAfterResourceChange() {
 
 export function useCreateResource() {
   const refresh = useRefreshAfterResourceChange();
-  return useMutation({ mutationFn: (name: string) => panelApi.createResource(name), onSuccess: refresh });
+  return useMutation({ mutationFn: (name: string) => panelApi.createResource(name), meta: { done: "Espacio agregado" }, onSuccess: refresh });
 }
 
 export function useUpdateResource() {
   const refresh = useRefreshAfterResourceChange();
   return useMutation({
     mutationFn: ({ id, ...changes }: { id: number; name?: string; is_active?: boolean }) => panelApi.updateResource(id, changes),
+    meta: {
+      done: (_: unknown, changes: { is_active?: boolean }) =>
+        changes.is_active === undefined ? "Nombre guardado" : changes.is_active ? "Espacio activado" : "Espacio desactivado",
+    },
     onSuccess: refresh,
   });
 }
 
 export function useDeleteResource() {
   const refresh = useRefreshAfterResourceChange();
-  return useMutation({ mutationFn: (id: number) => panelApi.deleteResource(id), onSuccess: refresh });
+  return useMutation({ mutationFn: (id: number) => panelApi.deleteResource(id), meta: { done: "Espacio eliminado" }, onSuccess: refresh });
 }
 
 export function useSchedule(resourceId: number) {
@@ -381,6 +416,10 @@ export function useCreateService() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (service: ServiceInput) => panelApi.createService(service),
+    meta: {
+      done: (_: unknown, service: ServiceInput) =>
+        service.also_in?.length ? `Servicio agregado en ${service.also_in.length + 1} espacios` : "Servicio agregado",
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
   });
 }
@@ -390,6 +429,10 @@ export function useUpdateService() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...changes }: ServiceInput & { id: number }) => panelApi.updateService(id, changes),
+    meta: {
+      done: (_: unknown, changes: ServiceInput) =>
+        changes.is_active === undefined ? "Servicio guardado" : changes.is_active ? "Servicio activado" : "Servicio desactivado",
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
   });
 }
@@ -399,6 +442,7 @@ export function useDeleteService() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => panelApi.deleteService(id),
+    meta: { done: "Servicio eliminado" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel", scope, "services"] }),
   });
 }
@@ -445,12 +489,13 @@ export function useSeriesPlan(plan: SeriesPlan | null) {
 }
 
 /** A change to a deal moves bookings, what is free and the deal itself: all of it is asked again. */
-export function useSeriesChange<Input, Output>(change: (input: Input) => Promise<Output>) {
+export function useSeriesChange<Input, Output>(change: (input: Input) => Promise<Output>, done?: string) {
   const scope = useScope();
   const queryClient = useQueryClient();
   return useMutation({
     networkMode: "always",
     mutationFn: change,
+    meta: { done },
     onSettled: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "series"] }),
       queryClient.invalidateQueries({ queryKey: ["panel", scope, "bookings"] }),

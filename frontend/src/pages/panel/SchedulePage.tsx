@@ -187,7 +187,7 @@ function ScheduleEditor({ resourceId, initial, others }: EditorProps) {
         </p>
       )}
 
-      <Button onClick={submit} disabled={save.isPending}>
+      <Button onClick={submit} busy={save.isPending}>
         {save.isPending ? "Guardando" : "Guardar horario"}
       </Button>
     </div>

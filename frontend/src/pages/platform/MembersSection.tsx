@@ -65,7 +65,7 @@ function MemberRow({ slug, member, onHanded }: { slug: string; member: Member; o
       </p>
 
       <div className="grid gap-3">
-        <Button variant="plain" disabled={link.isPending} onClick={() => link.mutate(member.id)}>
+        <Button variant="plain" busy={link.isPending} onClick={() => link.mutate(member.id)}>
           <EnvelopeSimple aria-hidden="true" />
           Reenviar acceso
         </Button>
@@ -80,14 +80,14 @@ function MemberRow({ slug, member, onHanded }: { slug: string; member: Member; o
             })
           }
         />
-        <Button variant="plain" disabled={role.isPending} onClick={() => role.mutate({ id: member.id, role: other })}>
+        <Button variant="plain" busy={role.isPending} onClick={() => role.mutate({ id: member.id, role: other })}>
           Pasar a {ROLE_LABEL[other].toLowerCase()}
         </Button>
         <ConfirmAction
           label="Quitar del negocio"
           question="¿Quitar a esta persona del negocio? Su cuenta y sus otros negocios no se tocan."
           confirmLabel="Sí, quitar"
-          busy={remove.isPending}
+          busy={remove.isPending} busyLabel="Quitando"
           onConfirm={() => remove.mutate(member.id)}
         />
       </div>
@@ -163,7 +163,7 @@ function AddMember({ slug, onDone }: { slug: string; onDone: (added?: AddedMembe
       {error && <Problem message={error} />}
 
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={add.isPending}>
+        <Button type="submit" busy={add.isPending}>
           {add.isPending ? "Agregando" : "Agregar"}
         </Button>
         <Button variant="plain" onClick={() => onDone()}>

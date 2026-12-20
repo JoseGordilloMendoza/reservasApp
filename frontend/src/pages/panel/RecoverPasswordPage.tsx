@@ -75,7 +75,7 @@ export function RecoverPasswordPage() {
             </p>
           )}
 
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" busy={busy}>
             {busy ? "Enviando" : "Enviar enlace"}
           </Button>
           <Link to="/panel/entrar" className="text-center font-display font-bold underline decoration-[3px] underline-offset-4">

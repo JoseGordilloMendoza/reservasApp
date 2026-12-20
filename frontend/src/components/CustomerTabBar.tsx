@@ -37,14 +37,14 @@ export function CustomerTabBar() {
       aria-label="Principal"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-paper/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md [grid-auto-columns:1fr] grid-flow-col gap-2">
+      <ul className="mx-auto grid max-w-md [grid-auto-columns:minmax(max-content,1fr)] grid-flow-col gap-1 sm:gap-2">
         {tabs.map(({ to, label, icon: Glyph, active }) => (
           <li key={label}>
             <Link
               to={to}
               aria-current={active ? "page" : undefined}
               className={
-                "press flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-box font-display text-xs font-bold " +
+                "press flex min-h-[56px] flex-col items-center justify-center gap-1 whitespace-nowrap rounded-box px-1 font-display text-xs font-bold " +
                 (active ? "bg-line text-paper" : "text-text")
               }
             >

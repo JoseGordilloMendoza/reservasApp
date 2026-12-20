@@ -35,6 +35,23 @@ export const localPhone = (phone: string) => {
 export const hasMethods = (methods: PaymentMethods | undefined | null) =>
   Boolean(methods && (methods.yape || methods.plin || methods.transfer || methods.cash));
 
+/** What the customer says they will pay with (D145). "other": something to agree with the business. */
+export type PayWith = keyof PaymentMethods | "other";
+
+export const PAY_WITH_LABEL: Record<PayWith, string> = {
+  yape: "Yape",
+  plin: "Plin",
+  transfer: "Transferencia",
+  cash: "Efectivo",
+  other: "Otra forma",
+};
+
+/** The ways offered, in order, and always a way out. Empty when the business said none. */
+export function payOptions(methods: PaymentMethods | undefined | null): PayWith[] {
+  const given = (["yape", "plin", "transfer", "cash"] as const).filter((id) => Boolean(methods?.[id]));
+  return given.length > 0 ? [...given, "other"] : [];
+}
+
 /** The names of the methods, for a short list: "Yape", "Plin", "Transferencia", "Efectivo". */
 export function methodNames(methods: PaymentMethods | undefined | null): string[] {
   if (!methods) return [];

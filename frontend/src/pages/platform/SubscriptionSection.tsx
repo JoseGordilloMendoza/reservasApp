@@ -102,7 +102,7 @@ function RecordPayment({ business }: { business: PlatformBusiness }) {
         </p>
       )}
 
-      <Button type="submit" disabled={record.isPending}>
+      <Button type="submit" busy={record.isPending}>
         {record.isPending ? "Registrando" : "Registrar pago"}
       </Button>
     </form>
@@ -194,7 +194,7 @@ function EditSubscription({ business, onDone }: { business: PlatformBusiness; on
       {formError && <Problem message={formError} />}
 
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" busy={save.isPending}>
           {save.isPending ? "Guardando" : "Guardar"}
         </Button>
         <Button variant="plain" onClick={onDone}>

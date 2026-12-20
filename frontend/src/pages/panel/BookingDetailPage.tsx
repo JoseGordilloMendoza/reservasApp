@@ -18,7 +18,7 @@ import { formatDuration, formatPrice } from "../../lib/format";
 import { formatCode } from "../../lib/payment";
 import { attendanceIsDue } from "../../lib/quickMessages";
 import type { BookingEvent, PanelBookingDetail } from "../../lib/panelTypes";
-import { useBookingAction, useBookingDetail, usePanelBusiness } from "../../lib/panelQueries";
+import { isDoing, useBookingAction, useBookingDetail, usePanelBusiness } from "../../lib/panelQueries";
 import { STATUS_LABEL } from "../../lib/status";
 import { NotFoundPage } from "../NotFoundPage";
 
@@ -53,7 +53,7 @@ function Actions({ booking }: { booking: PanelBookingDetail }) {
     <div className="grid gap-3">
       {booking.status === "pending" && (
         <>
-          <Button onClick={() => run("confirm")} disabled={action.isPending}>
+          <Button onClick={() => run("confirm")} busy={isDoing(action, "confirm")} busyLabel="Confirmando" disabled={action.isPending}>
             <Check aria-hidden="true" />
             Confirmar
           </Button>
@@ -61,14 +61,16 @@ function Actions({ booking }: { booking: PanelBookingDetail }) {
             label="Rechazar"
             question="¿Rechazar esta reserva?"
             confirmLabel="Sí, rechazar"
-            busy={action.isPending}
+            busy={isDoing(action, "reject")}
+          busyLabel="Rechazando"
             onConfirm={() => run("reject")}
           />
           <ConfirmAction
             label="Marcar solicitud falsa"
             question="¿Descartar esta reserva y bloquear a este cliente? El horario se libera y no se le avisa."
             confirmLabel="Sí, descartar y bloquear"
-            busy={action.isPending}
+            busy={isDoing(action, "dismiss")}
+          busyLabel="Descartando"
             onConfirm={() => run("dismiss")}
           />
         </>
@@ -76,11 +78,11 @@ function Actions({ booking }: { booking: PanelBookingDetail }) {
 
       {booking.status === "confirmed" && started && (
         <>
-          <Button onClick={() => run("complete")} disabled={action.isPending}>
+          <Button onClick={() => run("complete")} busy={isDoing(action, "complete")} busyLabel="Guardando" disabled={action.isPending}>
             <Check aria-hidden="true" />
             Marcar como atendida
           </Button>
-          <Button variant="plain" onClick={() => run("no-show")} disabled={action.isPending}>
+          <Button variant="plain" onClick={() => run("no-show")} busy={isDoing(action, "no-show")} busyLabel="Guardando" disabled={action.isPending}>
             No asistió
           </Button>
         </>
@@ -91,7 +93,8 @@ function Actions({ booking }: { booking: PanelBookingDetail }) {
           label="Cancelar reserva"
           question="¿Cancelar esta reserva?"
           confirmLabel="Sí, cancelar"
-          busy={action.isPending}
+          busy={isDoing(action, "cancel")}
+          busyLabel="Cancelando"
           onConfirm={() => run("cancel")}
         />
       )}

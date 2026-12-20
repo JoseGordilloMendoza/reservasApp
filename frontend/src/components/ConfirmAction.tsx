@@ -12,16 +12,18 @@ interface Props {
   confirmLabel: string;
   onConfirm: () => void;
   busy?: boolean;
+  /** Said on the button while it is done: "Rechazando". */
+  busyLabel?: string;
   children?: ReactNode;
 }
 
 /** For actions that cannot be undone: the first tap asks, the second one does it. */
-export function ConfirmAction({ label, question, confirmLabel, onConfirm, busy = false }: Props) {
+export function ConfirmAction({ label, question, confirmLabel, onConfirm, busy = false, busyLabel }: Props) {
   const [asking, setAsking] = useState(false);
 
   if (!asking) {
     return (
-      <Button variant="plain" onClick={() => setAsking(true)} disabled={busy}>
+      <Button variant="plain" onClick={() => setAsking(true)} busy={busy} busyLabel={busyLabel}>
         {label}
       </Button>
     );
@@ -33,7 +35,7 @@ export function ConfirmAction({ label, question, confirmLabel, onConfirm, busy =
       <div className="grid grid-cols-2 gap-3">
         <Button
           variant="ink"
-          disabled={busy}
+          busy={busy}
           onClick={() => {
             setAsking(false);
             onConfirm();

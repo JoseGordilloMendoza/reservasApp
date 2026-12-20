@@ -302,7 +302,7 @@ function SeriesForm({ business, services }: { business: PanelBusiness; services:
         </p>
       )}
 
-      <Button type="submit" disabled={create.isPending || (plan !== null && booked.length === 0)}>
+      <Button type="submit" busy={create.isPending} disabled={(plan !== null && booked.length === 0)}>
         {create.isPending ? "Reservando" : booked.length > 0 ? `Reservar ${booked.length === 1 ? "1 fecha" : `${booked.length} fechas`}` : "Reservar"}
       </Button>
     </form>

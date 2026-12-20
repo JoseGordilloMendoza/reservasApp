@@ -79,7 +79,7 @@ export function LoginPage() {
           </p>
         )}
 
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" busy={busy}>
           {busy ? "Entrando" : "Entrar"}
         </Button>
 

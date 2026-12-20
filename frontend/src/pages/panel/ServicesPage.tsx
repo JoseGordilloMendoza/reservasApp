@@ -170,11 +170,11 @@ function ServiceImageControl({ service }: { service: PanelService }) {
           onChange={choose}
         />
         <div className="flex flex-wrap gap-2">
-          <Button variant="plain" disabled={busy} onClick={() => input.current?.click()}>
+          <Button variant="plain" busy={upload.isPending} disabled={busy} onClick={() => input.current?.click()}>
             {upload.isPending ? "Subiendo" : service.image_url ? "Cambiar foto" : "Subir foto"}
           </Button>
           {service.image_url && (
-            <Button variant="plain" disabled={busy} onClick={discard}>
+            <Button variant="plain" busy={remove.isPending} disabled={busy} onClick={discard}>
               {remove.isPending ? "Quitando" : "Quitar foto"}
             </Button>
           )}
@@ -478,7 +478,7 @@ function ServiceForm({ usualKind, initial, space, examples, submitLabel, busyLab
       <Preview values={values} space={spaceName} />
       {formError && <Problem message={formError} />}
       <div className="grid grid-cols-2 gap-3">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" busy={busy}>
           {busy ? busyLabel : submitLabel}
         </Button>
         <Button variant="plain" onClick={onCancel}>
@@ -566,11 +566,11 @@ function ServiceRow({ service, examples, usualKind, onCopy }: RowProps) {
           label="Desactivar"
           question="¿Desactivar este servicio? Tus clientes dejan de verlo, pero conservas su historial."
           confirmLabel="Sí, desactivar"
-          busy={update.isPending}
+          busy={update.isPending} busyLabel="Desactivando"
           onConfirm={() => update.mutate({ id: service.id, is_active: false })}
         />
       ) : (
-        <Button variant="plain" disabled={update.isPending} onClick={() => update.mutate({ id: service.id, is_active: true })}>
+        <Button variant="plain" busy={update.isPending} onClick={() => update.mutate({ id: service.id, is_active: true })}>
           Activar
         </Button>
       )}
@@ -580,7 +580,7 @@ function ServiceRow({ service, examples, usualKind, onCopy }: RowProps) {
         label="Eliminar"
         question="¿Eliminar este servicio para siempre?"
         confirmLabel="Sí, eliminar"
-        busy={remove.isPending}
+        busy={remove.isPending} busyLabel="Eliminando"
         onConfirm={() => remove.mutate(service.id)}
       />
       {remove.error && (

@@ -17,22 +17,23 @@ export function BusinessShape({ kind, tone, className }: { kind: string; tone: T
   return (
     <svg viewBox="0 0 160 120" aria-hidden="true" focusable="false" className={className}>
       {known === "court" && (
-        <g strokeLinecap="round" strokeLinejoin="round">
+        <g strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -4)">
           <circle cx="94" cy="62" r="40" fill={first} />
           <circle cx="40" cy="92" r="14" fill={second} />
           <g fill="none" stroke={ink} strokeWidth="2.5" strokeOpacity="0.85">
-            <path d="M56 50 C76 68 108 68 130 48" />
-            <path d="M94 22 L94 56" />
-            <path d="M60 88 C76 76 84 70 94 56 C104 70 112 76 128 88" />
+            <path d="M56 50 C76 68 112 68 132 50" />
+            <path d="M94 22 V63.5" />
+            <path d="M63 86 C77 77 87 72 94 63.5 C101 72 111 77 125 86" />
           </g>
         </g>
       )}
       {known === "psychologist" && (
-        <g strokeLinejoin="round">
+        <g strokeLinejoin="round" transform="translate(0 -12)">
           <path d="M28 24 H92 A16 16 0 0 1 108 40 V68 A16 16 0 0 1 92 84 H58 L38 100 V84 H28 A16 16 0 0 1 12 68 V40 A16 16 0 0 1 28 24 Z" fill={first} />
           <path d="M70 52 H132 A16 16 0 0 1 148 68 V92 A16 16 0 0 1 132 108 H128 V120 L112 108 H86 A16 16 0 0 1 70 92 Z" fill={second} stroke={ink} strokeWidth="2.5" strokeOpacity="0.85" />
-          <circle cx="40" cy="54" r="4" fill="#ffffff" />
-          <circle cx="60" cy="54" r="4" fill="#ffffff" />
+          <circle cx="93" cy="80" r="4" fill="#ffffff" />
+          <circle cx="109" cy="80" r="4" fill="#ffffff" />
+          <circle cx="125" cy="80" r="4" fill="#ffffff" />
         </g>
       )}
       {known === "generic" && (

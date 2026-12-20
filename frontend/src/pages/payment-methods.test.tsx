@@ -25,17 +25,34 @@ describe("how to pay, on the ticket (D132)", () => {
     renderApp("/canchas-los-andes/reserva/tok-123");
   }
 
-  it("lists each method with what to copy, and the owner's own words last", async () => {
+  it("shows only the way chosen, with what to copy, and it can be changed (D145)", async () => {
     ticket(METHODS, "Adelanto de S/ 20.");
+    const user = userEvent.setup();
 
     const ticketCard = await screen.findByLabelText("Boleto de Canchas Los Andes");
-    expect(ticketCard).toHaveTextContent("Yape987 654 321");
-    expect(ticketCard).toHaveTextContent("A nombre de Rosa Quispe");
-    expect(ticketCard).toHaveTextContent("Transferencia BCP");
-    expect(ticketCard).toHaveTextContent("Efectivo en el local");
+    const ways = within(within(ticketCard).getByRole("radiogroup", { name: "¿Cómo vas a pagar?" }));
+    expect(ways.getAllByRole("radio").map((way) => way.textContent)).toEqual(["Yape", "Transferencia", "Efectivo", "Otra forma"]);
+    expect(ways.getByRole("radio", { name: "Yape" })).toBeChecked();
+    expect(ticketCard).toHaveTextContent("987 654 321");
     expect(ticketCard).toHaveTextContent("Adelanto de S/ 20.");
-    expect(within(ticketCard).getByRole("button", { name: "Copiar número de Yape" })).toBeInTheDocument();
+    expect(within(ticketCard).queryByRole("button", { name: "Copiar CCI" })).not.toBeInTheDocument();
+
+    await user.click(ways.getByRole("radio", { name: "Transferencia" }));
+    expect(ticketCard).toHaveTextContent("BCP");
     expect(within(ticketCard).getByRole("button", { name: "Copiar CCI" })).toBeInTheDocument();
+    expect(within(ticketCard).queryByRole("button", { name: "Copiar número de Yape" })).not.toBeInTheDocument();
+  });
+
+  it("says in the message with the receipt how it was paid, and asks for none when it is cash", async () => {
+    ticket(METHODS);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "Transferencia" }));
+    const receipt = await screen.findByRole("link", { name: "Enviar comprobante" });
+    expect(decodeURIComponent(receipt.getAttribute("href")!)).toContain("Pagué por Transferencia.");
+
+    await user.click(screen.getByRole("radio", { name: "Efectivo" }));
+    expect(screen.getByText("Pagas en el local cuando llegues.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Enviar comprobante" })).not.toBeInTheDocument();
   });
 
   it("copies the number without spaces, ready to paste in Yape", async () => {

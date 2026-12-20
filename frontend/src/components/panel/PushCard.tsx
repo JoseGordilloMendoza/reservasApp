@@ -87,7 +87,7 @@ export function PushCard() {
         {support === "install" && <InstallSteps />}
         <div className="flex flex-wrap items-center gap-2">
           {support === "ok" && (
-            <Button className="min-h-[44px] px-4 text-base" disabled={enable.isPending} onClick={() => enable.mutate()}>
+            <Button className="min-h-[44px] px-4 text-base" busy={enable.isPending} onClick={() => enable.mutate()}>
               {enable.isPending ? "Activando" : "Activar avisos"}
             </Button>
           )}
