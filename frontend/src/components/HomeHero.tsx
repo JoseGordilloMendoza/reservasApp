@@ -16,14 +16,14 @@ const OUTLINE_ON_BLUE =
 function FloatingCards() {
   return (
     <>
-      <span className="absolute left-0 top-2 flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-text shadow-card motion-safe:animate-[float_6s_ease-in-out_infinite] md:left-2">
+      <span className="absolute left-0 top-0 flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-text shadow-card motion-safe:animate-[float_6s_ease-in-out_infinite]">
         <CheckCircle weight="fill" size={26} className="text-[#2fb98f]" />
         <span className="grid leading-tight">
           <span className="text-sm font-bold">Reserva confirmada</span>
           <span className="text-xs text-muted">Hoy · 19:00</span>
         </span>
       </span>
-      <span className="absolute bottom-3 right-0 flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-text shadow-card motion-safe:animate-[float_7s_ease-in-out_1s_infinite] md:right-2">
+      <span className="absolute bottom-0 right-0 flex items-center gap-2 rounded-xl bg-surface px-3 py-2 text-text shadow-card motion-safe:animate-[float_7s_ease-in-out_1s_infinite]">
         <span data-accent="mint" className="grid size-8 place-items-center rounded-lg bg-accent text-on-accent">
           <SoccerBall size={18} weight="bold" />
         </span>
@@ -80,7 +80,8 @@ export function HomeHero() {
       </div>
 
       <div aria-hidden="true" className="relative mx-auto w-full max-w-[440px] px-6 pb-8 md:col-span-5 md:px-4 md:py-10">
-        <div className="relative">
+        {/* Air above and below the picture for the cards, so they touch its corners and not what it shows. */}
+        <div className="relative pb-9 pt-16">
           <HeroScene className="w-full" />
           <FloatingCards />
         </div>

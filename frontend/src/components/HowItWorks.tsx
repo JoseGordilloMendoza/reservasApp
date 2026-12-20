@@ -69,7 +69,7 @@ export function HowItWorks() {
             transition={{ type: "spring", stiffness: 140, damping: 20, delay: index * 0.12 }}
             className="grid grid-rows-[auto_1fr] overflow-hidden rounded-box border border-edge bg-surface shadow-card"
           >
-            <span className="grid place-items-center bg-accent-soft px-6 pb-2 pt-6">
+            <span className="grid place-items-center bg-accent-soft px-6 py-5">
               <Scene className={`h-40 w-full max-w-[260px] drop-shadow-[0_10px_14px_rgba(23,43,77,0.18)] ${float}`} />
             </span>
             <span className="grid content-start gap-2 p-6">
