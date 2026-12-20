@@ -285,4 +285,8 @@ h3 {
   .grid:not([class*="grid-cols"]) {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* On a narrow phone the words of a button may be tight, but its icon never shrinks away. */
+  :where(a, button) > svg {
+    flex-shrink: 0;
+  }
 }
