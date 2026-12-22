@@ -47,6 +47,13 @@ function PublicLink({ slug }: { slug: string }) {
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {copied ? "Copiado" : "Copiar enlace"}
       </Button>
+      <p className="text-sm text-muted">
+        ¿Tus clientes nunca reservaron en línea? Mándales también{" "}
+        <a href={`${window.location.origin}/como-reservar`} target="_blank" rel="noreferrer" className="font-semibold text-text underline underline-offset-4">
+          la guía de cómo reservar
+        </a>
+        .
+      </p>
     </section>
   );
 }

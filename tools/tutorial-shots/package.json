@@ -1,0 +1,12 @@
+{
+  "name": "mireserva-tutorial-shots",
+  "private": true,
+  "type": "module",
+  "description": "Takes the pictures of the booking tutorial (D148) from the running site.",
+  "scripts": {
+    "shots": "node shots.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

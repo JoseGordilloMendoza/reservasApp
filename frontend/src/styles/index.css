@@ -251,6 +251,16 @@ h3 {
   }
 }
 
+.slide-in {
+  animation: slide-in 220ms ease-out;
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
 .press {
   transition:
     transform 120ms ease-out,
