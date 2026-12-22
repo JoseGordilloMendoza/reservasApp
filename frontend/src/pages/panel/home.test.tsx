@@ -17,11 +17,11 @@ function bookingsFor(pending: ReturnType<typeof panelBooking>[], today: ReturnTy
 }
 
 describe("the panel home", () => {
-  it("greets the owner by first name", async () => {
+  it("greets the owner with a dynamic greeting without name", async () => {
     signedInRoutes({ "GET /panel/bookings/": bookingsFor([], []) });
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Hola, Rosa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /^¡Buen(os días|as tardes|as noches)!$/ })).toBeInTheDocument();
     expect(await screen.findAllByText("Canchas Los Andes")).not.toHaveLength(0);
   });
 
@@ -164,7 +164,7 @@ describe("the panel home", () => {
     });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { level: 1, name: /^Hola/ });
+    await screen.findByRole("heading", { level: 1, name: /^¡Buen(os días|as tardes|as noches)!$/ });
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("sky"));
   });
 
