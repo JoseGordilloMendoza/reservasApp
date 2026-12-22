@@ -490,6 +490,8 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
               )}
             </>
           ) : (
+            <>
+            <p className="text-sm text-muted">Toca la hora en que quieres empezar. Solo ves las que están libres.</p>
             <SlotGrid
               slots={daySlots}
               timeZone={timeZone}
@@ -501,6 +503,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
                 setPickedSlot(startsAt);
               }}
             />
+            </>
           )}
         </>
       )}
@@ -532,6 +535,7 @@ export function BookingFlow({ business }: { business: PublicBusiness }) {
           <p className="text-sm text-muted">Al enviar, te mostraremos si quedó confirmada o pendiente.</p>
         </section>
       )}
+      {!account && !remembered && <p className="text-muted">No necesitas crear una cuenta: solo tu nombre y tu celular.</p>}
       {remembered && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-box border border-dashed border-edge p-3">
           <p className="text-sm font-semibold">

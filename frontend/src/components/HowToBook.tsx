@@ -1,44 +1,51 @@
 import { ArrowLeft, ArrowRight, Question, X } from "@phosphor-icons/react";
-import type { ComponentType } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 
-import { BookScene, FindScene, HeroScene, ShopScene, TicketScene } from "./IsoArt";
-
-interface Slide {
-  scene: ComponentType<{ className?: string }>;
+export interface Step {
+  /** A picture of that screen on a phone, with a ring on what to touch (tools/tutorial-shots makes them). */
+  image: string;
   title: string;
   text: string;
 }
 
 /** How a booking is made, from the customer's side, in the order it happens (D148). */
-export const SLIDES: Slide[] = [
+export const STEPS: Step[] = [
   {
-    scene: FindScene,
-    title: "Busca el negocio",
-    text: "Escribe su nombre o lo que buscas en el inicio, o abre el link que el negocio te compartió.",
+    image: "/tutorial/paso-1.jpg",
+    title: "Elige qué reservas",
+    text: "En la página del negocio, toca Reservar junto al servicio que quieres. El negocio te comparte su link, o lo encuentras en el inicio.",
   },
   {
-    scene: BookScene,
-    title: "Elige qué y cuándo",
-    text: "Toca el servicio, el día y la hora que te quedan. Lo que ya está ocupado no se puede elegir.",
+    image: "/tutorial/paso-2.jpg",
+    title: "Toca el día y la hora",
+    text: "Elige el día arriba y luego la hora en que empiezas. Solo puedes tocar las horas libres.",
   },
   {
-    scene: HeroScene,
+    image: "/tutorial/paso-3.jpg",
     title: "Deja tu nombre y celular",
-    text: "No necesitas crear una cuenta. Si quieres, tu celular recuerda tus datos para la próxima vez.",
+    text: "No necesitas crear una cuenta. Revisa lo que elegiste y toca Reservar.",
   },
   {
-    scene: TicketScene,
-    title: "Recibe tu boleto",
-    text: "Te llega al instante, con un código. Tu hora ya queda separada mientras el negocio la confirma.",
-  },
-  {
-    scene: ShopScene,
-    title: "Paga y llega",
-    text: "Le pagas directo al negocio, por Yape, Plin, transferencia o efectivo. Al llegar, muestra tu código o di tu nombre.",
+    image: "/tutorial/paso-4.jpg",
+    title: "Guarda tu boleto",
+    text: "Te llega al instante, con un código. Le pagas directo al negocio, y al llegar muestras el código o dices tu nombre.",
   },
 ];
+
+/** The picture of a step, as it looks on a phone. Its words are in the step, so the picture says nothing more. */
+export function StepPicture({ step, className = "" }: { step: Step; className?: string }) {
+  return (
+    <img
+      src={step.image}
+      alt=""
+      width={390}
+      height={420}
+      className={`block rounded-box border border-edge bg-paper object-cover object-top shadow-card-sm ${className}`}
+    />
+  );
+}
 
 /** The steps, one at a time, over the page. Closes with Esc, the X or the last button; arrows and a swipe move. */
 function Tutorial({ onClose }: { onClose: () => void }) {
@@ -46,10 +53,11 @@ function Tutorial({ onClose }: { onClose: () => void }) {
   const titleId = useId();
   const card = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
-  const last = index === SLIDES.length - 1;
-  const { scene: Scene, title, text } = SLIDES[index]!;
+  const last = index === STEPS.length - 1;
+  const step = STEPS[index]!;
+  const { title, text } = step;
 
-  const go = (next: number) => setIndex(Math.min(SLIDES.length - 1, Math.max(0, next)));
+  const go = (next: number) => setIndex(Math.min(STEPS.length - 1, Math.max(0, next)));
 
   useEffect(() => {
     card.current?.focus();
@@ -98,11 +106,11 @@ function Tutorial({ onClose }: { onClose: () => void }) {
           if (start === null || end === undefined || Math.abs(end - start) < 50) return;
           go(end < start ? index + 1 : index - 1);
         }}
-        className="relative grid w-full max-w-md gap-5 overflow-hidden rounded-box bg-surface p-6 text-text shadow-card outline-none"
+        className="relative grid max-h-[calc(100dvh-2rem)] w-full max-w-md gap-4 overflow-y-auto rounded-box bg-surface p-5 text-text shadow-card outline-none sm:p-6"
       >
         <div className="flex items-center justify-between gap-3">
           <p className="font-display text-sm font-bold text-muted">
-            Cómo reservar · {index + 1} de {SLIDES.length}
+            Cómo reservar · {index + 1} de {STEPS.length}
           </p>
           <button type="button" aria-label="Cerrar" onClick={onClose} className="press -mr-2 grid size-11 place-items-center rounded-xl text-text">
             <X aria-hidden="true" size={22} />
@@ -110,10 +118,8 @@ function Tutorial({ onClose }: { onClose: () => void }) {
         </div>
 
         <div key={index} className="slide-in grid gap-4">
-          <div aria-hidden="true" className="grid h-48 place-items-center rounded-box bg-[linear-gradient(135deg,#1238c9_0%,#052ff7_100%)] p-4">
-            <Scene className="h-full max-h-40 w-full" />
-          </div>
-          <div aria-live="polite" className="min-h-[9.5rem]">
+          <StepPicture step={step} className="mx-auto h-[min(42vh,320px)] w-auto max-w-full" />
+          <div aria-live="polite" className="min-h-[7.5rem]">
             <h2 id={titleId} className="font-display text-2xl font-bold leading-tight">
               {title}
             </h2>
@@ -122,11 +128,11 @@ function Tutorial({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="flex justify-center gap-2" aria-label="Pasos">
-          {SLIDES.map((slide, at) => (
+          {STEPS.map((each, at) => (
             <button
-              key={slide.title}
+              key={each.title}
               type="button"
-              aria-label={`Paso ${at + 1}: ${slide.title}`}
+              aria-label={`Paso ${at + 1}: ${each.title}`}
               aria-current={at === index ? "step" : undefined}
               onClick={() => go(at)}
               className="grid size-6 place-items-center"
@@ -135,6 +141,10 @@ function Tutorial({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+
+        <Link to="/como-reservar" onClick={onClose} className="-mt-2 text-center text-sm font-semibold underline underline-offset-4">
+          Ver la guía completa para compartir
+        </Link>
 
         <div className="grid grid-cols-2 gap-3">
           <button
