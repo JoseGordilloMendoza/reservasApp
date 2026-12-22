@@ -37,7 +37,7 @@ describe("the home page", () => {
     mockApi({});
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { name: "Encuentra tu negocio" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "¿Dónde quieres reservar?" })).toBeInTheDocument();
     expect(screen.getByText(/pídele su link y reserva/)).toBeInTheDocument();
     // The header has its own link to the same place; this is the one in the page.
     expect(within(screen.getByRole("main")).getByRole("link", { name: /Mis reservas/ })).toHaveAttribute("href", "/mis-reservas");
@@ -155,7 +155,7 @@ describe("the businesses shown on the home page", () => {
     mockApi({ "GET /public/directory/": { status: 200, body: { results: [] } } });
     renderApp("/");
 
-    await screen.findByRole("heading", { name: "Encuentra tu negocio" });
+    await screen.findByRole("heading", { name: "¿Dónde quieres reservar?" });
     await waitFor(() => expect(screen.queryByRole("heading", { name: /Reserva en/ })).not.toBeInTheDocument());
   });
 
@@ -163,7 +163,7 @@ describe("the businesses shown on the home page", () => {
     mockApi({ "GET /public/directory/": { status: 500, body: { detail: "Error" } } });
     renderApp("/");
 
-    expect(await screen.findByRole("heading", { name: "Encuentra tu negocio" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "¿Dónde quieres reservar?" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Reserva en/ })).not.toBeInTheDocument();
   });
 });
