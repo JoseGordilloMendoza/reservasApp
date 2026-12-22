@@ -1,5 +1,6 @@
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
+import { greet } from "../lib/greeting";
 
 import { categoriesIn } from "./BusinessDirectory";
 import { firstName, useAccount } from "../lib/customerSession";
@@ -19,7 +20,7 @@ export function MobileHome() {
     <section aria-labelledby="mobile-hello" className="grid gap-5 pt-2 md:hidden">
       <div>
         <p id="mobile-hello" className="font-display text-3xl font-bold leading-tight tracking-[-0.02em]">
-          {account ? `Hola, ${firstName(account)}` : "Hola"}
+          {greet(account ? firstName(account) : null)}
         </p>
         <p className="mt-1 text-base text-muted">
           {account ? "Encuentra tu próximo horario." : "Encuentra tu próximo horario y reserva sin crear una cuenta."}

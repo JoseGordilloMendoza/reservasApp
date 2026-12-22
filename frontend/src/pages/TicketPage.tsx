@@ -16,6 +16,7 @@ import { Box } from "../components/Box";
 import { Button, ButtonLink, buttonClass } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
 import { ReviewBox } from "../components/ReviewBox";
+import { ShareTicket } from "../components/ShareTicket";
 import { Ticket } from "../components/Ticket";
 import { TicketPush } from "../components/TicketPush";
 import { ApiError, api } from "../lib/api";
@@ -265,6 +266,10 @@ function TicketView({
               <WhatsappLogo aria-hidden="true" />
               Avisar por WhatsApp
             </ButtonLink>
+          )}
+
+          {(live || data.status === "completed") && (
+            <ShareTicket booking={data} timeZone={timeZone} category={business.data ? categoryLabel(business.data) : null} />
           )}
 
           {live && <TicketPush bookingRef={bookingRef} pending={data.status === "pending"} />}

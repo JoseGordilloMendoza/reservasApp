@@ -1,3 +1,4 @@
+import { GREETING } from "../../lib/greeting";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +22,7 @@ describe("the panel home", () => {
     signedInRoutes({ "GET /panel/bookings/": bookingsFor([], []) });
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Hola, Rosa" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: new RegExp(`${GREETING.source}, Rosa$`) })).toBeInTheDocument();
     expect(await screen.findAllByText("Canchas Los Andes")).not.toHaveLength(0);
   });
 
@@ -164,7 +165,7 @@ describe("the panel home", () => {
     });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { level: 1, name: /^Hola/ });
+    await screen.findByRole("heading", { level: 1, name: GREETING });
     await waitFor(() => expect(document.documentElement.dataset.accent).toBe("sky"));
   });
 

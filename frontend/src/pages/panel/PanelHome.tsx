@@ -1,6 +1,7 @@
 import { CalendarBlank, CheckCircle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { greet } from "../../lib/greeting";
 
 import { buttonClass } from "../../components/Button";
 import { BookingRow, PendingCard } from "../../components/panel/BookingCards";
@@ -56,7 +57,7 @@ export function PanelHome() {
     <div className="grid grid-cols-1 gap-10 xl:grid-cols-2 xl:items-start xl:gap-x-8 xl:[&>*:not(.half)]:col-span-2">
       <div>
         <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-          {firstName ? `Hola, ${firstName}` : "Hola"}
+          {greet(firstName)}
         </h1>
         {name && <p className="mt-1 text-lg text-muted">{name}</p>}
       </div>

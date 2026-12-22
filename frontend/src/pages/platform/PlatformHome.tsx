@@ -1,6 +1,7 @@
 import { CheckCircle } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { greet } from "../../lib/greeting";
 
 import { StandingStamp } from "../../components/platform/StandingStamp";
 import { Skeleton } from "../../components/Skeleton";
@@ -84,7 +85,7 @@ export function PlatformHome() {
   return (
     <div className="grid grid-cols-1 gap-10">
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">
-        {first ? `Hola, ${first}` : "Hola"}
+        {greet(first)}
       </h1>
 
       {dashboard.isPending ? (

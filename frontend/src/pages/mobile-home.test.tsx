@@ -70,7 +70,7 @@ describe("the top of the home page on a phone", () => {
     startSession("session-1", { name: "Rosa Quispe", email: "rosa@gmail.com", phone: "", favorites: [] });
     open("/");
 
-    expect(await screen.findByText("Hola, Rosa")).toBeInTheDocument();
+    expect(await screen.findByText(/^Buen(os días|as tardes|as noches), Rosa$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "¿Qué quieres reservar?" })).toHaveAttribute("href", "/buscar");
     const categories = await screen.findByRole("link", { name: "Spa y masajes" });
     expect(categories).toHaveAttribute("href", "/buscar?categoria=spa");
