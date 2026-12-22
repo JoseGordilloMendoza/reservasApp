@@ -865,13 +865,13 @@ class OpenNowSerializer(serializers.Serializer):
 
 
 class PanelReviewSerializer(serializers.ModelSerializer):
-    """A review of the business, with the booking it is about, and whether the platform hid it."""
+    """A review of the business, with the booking it is about, and whether the team or the owner hid it."""
 
     booking = serializers.SerializerMethodField()
 
     class Meta:
         model = Review
-        fields = ["id", "rating", "comment", "author_name", "created_at", "reply", "replied_at", "hidden", "booking"]
+        fields = ["id", "rating", "comment", "author_name", "created_at", "reply", "replied_at", "hidden", "hidden_by_business", "booking"]
 
     @extend_schema_field(
         inline_serializer(
@@ -882,6 +882,10 @@ class PanelReviewSerializer(serializers.ModelSerializer):
     def get_booking(self, review):
         booking = review.booking
         return {"id": booking.id, "code": booking.code, "service": booking.service.name, "starts_at": booking.starts_at}
+
+
+class ReviewVisibilitySerializer(serializers.Serializer):
+    hidden = serializers.BooleanField(help_text="True keeps it off the business's page and out of its average (D149).")
 
 
 class ReviewReplySerializer(serializers.Serializer):

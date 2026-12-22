@@ -330,6 +330,17 @@ export function useReviews(page = 1) {
   });
 }
 
+/** Keeps a review off the business's page, or puts it back (D149). */
+export function useSetReviewHidden() {
+  const scope = useScope();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, hidden }: { id: number; hidden: boolean }) => panelApi.setReviewHidden(id, hidden),
+    meta: { done: (_: unknown, { hidden }: { hidden: boolean }) => (hidden ? "Reseña oculta" : "Reseña visible otra vez") },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["panel", scope, "reviews"] }),
+  });
+}
+
 export function useReplyToReview() {
   const scope = useScope();
   const queryClient = useQueryClient();

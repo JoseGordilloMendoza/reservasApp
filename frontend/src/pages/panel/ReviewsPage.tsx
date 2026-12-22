@@ -1,4 +1,4 @@
-import { ChatCircleText, EyeSlash, PencilSimple } from "@phosphor-icons/react";
+import { ChatCircleText, Eye, EyeSlash, PencilSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -8,7 +8,7 @@ import { Skeleton } from "../../components/Skeleton";
 import { Stars } from "../../components/Stars";
 import { TextAreaField } from "../../components/TextAreaField";
 import { formatShortDate } from "../../lib/dates";
-import { usePanelBusiness, useReplyToReview, useReviews } from "../../lib/panelQueries";
+import { usePanelBusiness, useReplyToReview, useReviews, useSetReviewHidden } from "../../lib/panelQueries";
 import type { PanelReview } from "../../lib/panelTypes";
 import { formatCode } from "../../lib/payment";
 import { reviewMonth } from "../../lib/reviews";
@@ -51,9 +51,11 @@ function ReplyForm({ review, onDone }: { review: PanelReview; onDone: () => void
 
 function ReviewItem({ review, timeZone }: { review: PanelReview; timeZone: string }) {
   const [answering, setAnswering] = useState(false);
+  const visibility = useSetReviewHidden();
+  const ownHidden = review.hidden_by_business && !review.hidden;
 
   return (
-    <li className="grid gap-3 rounded-box border border-edge bg-surface p-4 text-text shadow-card-sm">
+    <li className={`grid gap-3 rounded-box border border-edge bg-surface p-4 text-text shadow-card-sm ${review.hidden || review.hidden_by_business ? "opacity-90" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-display text-xl font-bold leading-tight">{review.author_name}</p>
@@ -65,6 +67,12 @@ function ReviewItem({ review, timeZone }: { review: PanelReview; timeZone: strin
         <p className="flex items-center gap-2 rounded-xl border border-dashed border-edge-strong px-3 py-2 text-sm font-semibold">
           <EyeSlash aria-hidden="true" />
           El equipo de MiReserva la ocultó: no se ve en tu página ni cuenta para el promedio.
+        </p>
+      )}
+      {ownHidden && (
+        <p className="flex items-center gap-2 rounded-xl border border-dashed border-edge-strong px-3 py-2 text-sm font-semibold">
+          <EyeSlash aria-hidden="true" />
+          La ocultaste: no se ve en tu página ni cuenta para el promedio.
         </p>
       )}
       {review.comment ? <p className="whitespace-pre-line">{review.comment}</p> : <p className="text-sm text-muted">Sin comentario.</p>}
@@ -89,11 +97,23 @@ function ReviewItem({ review, timeZone }: { review: PanelReview; timeZone: strin
           {review.reply ? "Cambiar respuesta" : "Responder"}
         </Button>
       )}
+      {/* The owner's choice (D149). What the team hid is not theirs to show again. */}
+      {!review.hidden && !answering && (
+        <Button
+          variant="plain"
+          busy={visibility.isPending}
+          busyLabel={review.hidden_by_business ? "Mostrando" : "Ocultando"}
+          onClick={() => visibility.mutate({ id: review.id, hidden: !review.hidden_by_business })}
+        >
+          {review.hidden_by_business ? <Eye aria-hidden="true" /> : <EyeSlash aria-hidden="true" />}
+          {review.hidden_by_business ? "Mostrar en mi página" : "Ocultar de mi página"}
+        </Button>
+      )}
     </li>
   );
 }
 
-/** What customers who went say, and the owner's answers (D123). The owner answers; nobody here can delete a review. */
+/** What customers who went say, and the owner's answers (D123). The owner answers, and can hide one from the page (D149). */
 export function ReviewsPage() {
   const business = usePanelBusiness();
   const [page, setPage] = useState(1);
@@ -105,7 +125,8 @@ export function ReviewsPage() {
       <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Reseñas</h1>
       <p className="max-w-[65ch] text-muted">
         Solo dejan reseña quienes reservaron entrando con Google y ya fueron, una por reserva. Puedes responder cada una en
-        público; no se pueden borrar. El promedio aparece en tu página desde 3 reseñas.
+        público, y ocultar de tu página la que no quieras mostrar: deja de contar para el promedio y puedes volver a
+        mostrarla cuando quieras. El promedio aparece en tu página desde 3 reseñas.
       </p>
 
       {reviews.isPending && (

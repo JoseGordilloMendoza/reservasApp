@@ -11,12 +11,14 @@ class Review(models.Model):
     comment = models.CharField(max_length=500, blank=True)
     # "Omar G.": kept as it was when written, never the email or the phone (RN-101).
     author_name = models.CharField(max_length=60)
-    # The owner's public answer (RN-102). They can change it, but not remove the review.
+    # The owner's public answer (RN-102). They can change it.
     reply = models.CharField(max_length=500, blank=True)
     replied_at = models.DateTimeField(null=True, blank=True)
     # Set by the platform team for an offensive review, or one not about the visit (RN-103).
     hidden = models.BooleanField(default=False)
     hidden_reason = models.CharField(max_length=200, blank=True)
+    # The owner's own choice to keep it off their page (D149). They can show it again; what the team hid stays hidden.
+    hidden_by_business = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

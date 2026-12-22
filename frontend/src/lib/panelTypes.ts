@@ -399,7 +399,7 @@ export interface NewPanelBooking {
   customer: { name: string; phone: string; email: string };
 }
 
-/** A review of the business (D123), with the booking it is about and whether the platform hid it. */
+/** A review of the business (D123), with the booking it is about and whether the team or the owner hid it. */
 export interface PanelReview {
   id: number;
   rating: number;
@@ -408,6 +408,9 @@ export interface PanelReview {
   created_at: string;
   reply: string;
   replied_at: string | null;
+  /** Hidden by the MiReserva team: it stays hidden whatever the owner does. */
   hidden: boolean;
+  /** Hidden by the owner from their page (D149); they can show it again. */
+  hidden_by_business: boolean;
   booking: { id: number; code: string; service: string; starts_at: string };
 }
