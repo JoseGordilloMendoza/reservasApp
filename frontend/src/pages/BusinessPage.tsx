@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { BookingFlow } from "../components/BookingFlow";
 import { ContactLinks } from "../components/ContactLinks";
 import { FavoriteButton } from "../components/FavoriteButton";
+import { HowToBookButton } from "../components/HowToBook";
 import { OpenNow } from "../components/OpenNow";
 import { Picture } from "../components/Picture";
 import { PlaceDetails, hasPlaceDetails } from "../components/PlaceDetails";
@@ -67,6 +68,8 @@ function HeaderTopBar({ business }: { business: PublicBusiness }) {
         {shared}
       </span>
       <div className="flex items-center gap-2">
+        {/* On a phone this page has no header, so the steps of a booking are offered here (D148). */}
+        <HowToBookButton className={`${round} md:hidden`} />
         <FavoriteButton business={business} className={pill} />
         <button type="button" onClick={() => void share()} aria-label={`Compartir ${business.name}`} className={pill}>
           <ShareNetwork aria-hidden="true" size={18} />
