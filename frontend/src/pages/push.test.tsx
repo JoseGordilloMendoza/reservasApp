@@ -1,3 +1,4 @@
+import { GREETING } from "../lib/greeting";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,7 +77,7 @@ describe("the owner's notices (D139)", () => {
     signedInRoutes(bookings);
     renderApp("/panel");
 
-    await screen.findByRole("heading", { level: 1, name: "Hola, Rosa" });
+    await screen.findByRole("heading", { level: 1, name: new RegExp(`${GREETING.source}, Rosa$`) });
     expect(screen.queryByText(/Entérate al instante/)).not.toBeInTheDocument();
   });
 

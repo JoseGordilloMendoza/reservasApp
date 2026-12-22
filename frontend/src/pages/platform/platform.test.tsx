@@ -1,3 +1,4 @@
+import { GREETING } from "../../lib/greeting";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -53,21 +54,21 @@ describe("who can enter the team area", () => {
   it("lets the team in", async () => {
     openTeam();
 
-    expect(await screen.findByRole("heading", { name: "Hola, Jose" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: new RegExp(`${GREETING.source}, Jose$`) })).toBeInTheDocument();
     expect(screen.getByText("Equipo de la plataforma")).toBeInTheDocument();
   });
 
   it("makes the team area the home of someone with no business of their own", async () => {
     openTeam(DASHBOARD, "/panel");
 
-    expect(await screen.findByRole("heading", { name: "Hola, Jose" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: new RegExp(`${GREETING.source}, Jose$`) })).toBeInTheDocument();
   });
 
   it("does not offer business owners the team area in their panel", async () => {
     signedInRoutes({ "GET /panel/bookings/": { status: 200, body: page([]) } });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: /^Hola/ });
+    await screen.findByRole("heading", { name: GREETING });
     expect(screen.queryByRole("link", { name: "Ir a la plataforma" })).not.toBeInTheDocument();
   });
 });

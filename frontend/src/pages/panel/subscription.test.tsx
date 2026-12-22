@@ -1,3 +1,4 @@
+import { GREETING } from "../../lib/greeting";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,14 +29,14 @@ describe("the subscription notice in the panel", () => {
   it("says nothing when the business has no subscription", async () => {
     openWith({ subscription: null });
 
-    await screen.findByRole("heading", { name: /^Hola/ });
+    await screen.findByRole("heading", { name: GREETING });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("says nothing while there is plenty of time", async () => {
     openWith({ subscription: notice({ days_left: 30 }) });
 
-    await screen.findByRole("heading", { name: /^Hola/ });
+    await screen.findByRole("heading", { name: GREETING });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
@@ -81,7 +82,7 @@ describe("the subscription notice in the panel", () => {
   it("does not block the owner from the panel when expired", async () => {
     openWith({ subscription: notice({ state: "expired", days_left: -30 }) });
 
-    expect(await screen.findByRole("heading", { name: /^Hola/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: GREETING })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Reservas/ })).toBeInTheDocument();
   });
 });

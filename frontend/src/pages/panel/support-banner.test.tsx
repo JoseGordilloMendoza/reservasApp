@@ -1,3 +1,4 @@
+import { GREETING } from "../../lib/greeting";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -48,7 +49,7 @@ describe("the support bar", () => {
     signedInRoutes({ "GET /panel/bookings/": { status: 200, body: page([]) } });
     renderApp("/panel");
 
-    await screen.findByRole("heading", { name: /^Hola/ });
+    await screen.findByRole("heading", { name: GREETING });
     expect(screen.queryByText(/Sesión de soporte/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Terminar soporte" })).not.toBeInTheDocument();
   });
