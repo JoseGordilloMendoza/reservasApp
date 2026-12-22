@@ -2,7 +2,8 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 import { categoriesIn } from "./BusinessDirectory";
-import { firstName, useAccount } from "../lib/customerSession";
+import { useAccount } from "../lib/customerSession";
+import { greetingNow } from "../lib/greeting";
 import { useDirectory } from "../lib/queries";
 import { CategoryGrid } from "./CategoryGrid";
 
@@ -14,15 +15,16 @@ export function MobileHome() {
   const account = useAccount();
   const directory = useDirectory();
   const categories = categoriesIn(directory.data?.results ?? []);
+  const name = account?.name.trim().split(/\s+/)[0] || undefined;
 
   return (
     <section aria-labelledby="mobile-hello" className="grid gap-5 pt-2 md:hidden">
       <div>
         <p id="mobile-hello" className="font-display text-3xl font-bold leading-tight tracking-[-0.02em]">
-          {account ? `Hola, ${firstName(account)}` : "Hola"}
+          {greetingNow(name)}
         </p>
         <p className="mt-1 text-base text-muted">
-          {account ? "Encuentra tu próximo horario." : "Encuentra tu próximo horario y reserva sin crear una cuenta."}
+          {account ? "Encuentra tu próximo horario." : "Elige un lugar y separa tu hora en segundos. Sin crear cuenta."}
         </p>
       </div>
 

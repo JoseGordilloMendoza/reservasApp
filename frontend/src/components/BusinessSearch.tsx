@@ -30,7 +30,7 @@ export function BusinessSearch({ autoFocus = false }: { autoFocus?: boolean } = 
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           autoComplete="off"
-          placeholder="Negocio o servicio: cancha, masaje..."
+          placeholder="Ej. Cancha, barbería, masaje..."
           className="min-h-[52px] w-full rounded-box border border-edge-strong bg-paper pl-12 pr-4 text-lg text-text placeholder:text-muted/70 focus:border-accent-deep focus:ring-4 focus:ring-accent/25 focus:outline-none"
         />
       </label>
