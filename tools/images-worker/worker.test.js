@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { keyOf, serve } from "./worker.js";
+import { KINDS, keyOf, serve } from "./worker.js";
 
 const KEY = "b12/logo-3fa9c1d2e4b56789.webp";
 const BASE = "https://images.example.dev/";
@@ -20,6 +21,7 @@ function bucketWith(files) {
 test("only the names the API writes are served", () => {
   assert.equal(keyOf(BASE + KEY), KEY);
   assert.equal(keyOf(BASE + "b3/cover-0123456789abcdef.webp"), "b3/cover-0123456789abcdef.webp");
+  assert.equal(keyOf(BASE + "b3/service-0123456789abcdef.webp"), "b3/service-0123456789abcdef.webp");
 
   for (const bad of [
     "",
@@ -34,6 +36,14 @@ test("only the names the API writes are served", () => {
   ]) {
     assert.equal(keyOf(BASE + bad), null, bad);
   }
+});
+
+test("every kind of picture the API keeps can be served", () => {
+  // A kind the API learns (as the service photo did, D136) is useless until it is added here too.
+  const source = readFileSync(new URL("../../backend/apps/images/processing.py", import.meta.url), "utf8");
+  const sides = /MAX_SIDE = \{([^}]*)\}/.exec(source)[1];
+  const kept = [...sides.matchAll(/"([a-z]+)"\s*:/g)].map((match) => match[1]);
+  assert.deepEqual([...KINDS].sort(), kept.sort());
 });
 
 test("dot segments are resolved by the URL parser into a name that is itself valid, never into anything else", () => {

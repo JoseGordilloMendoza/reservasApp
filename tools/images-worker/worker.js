@@ -5,7 +5,9 @@
 // when it is replaced, so browsers may keep one for a year without ever showing an old version.
 
 /** The only names that exist: business number, what it is, 16 random hex digits. */
-const KEY = /^b[0-9]{1,12}\/(logo|cover)-[0-9a-f]{16}\.webp$/;
+// The kinds are the ones the API resizes (MAX_SIDE in backend/apps/images/processing.py); a test keeps them equal.
+export const KINDS = ["logo", "cover", "service"];
+const KEY = new RegExp(`^b[0-9]{1,12}/(${KINDS.join("|")})-[0-9a-f]{16}\\.webp$`);
 
 const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
