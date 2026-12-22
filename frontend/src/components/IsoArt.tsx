@@ -157,7 +157,7 @@ const WHITE: Shades = ["#ffffff", "#dce6ff", "#bccdff"];
 /** The three steps share platform and frame, so side by side their platforms rest on the same line. */
 const STEP_VIEW = "-75 -36 160 129";
 
-/** Step 1, "Encuentra tu negocio": a little neighborhood with a pin on one place, and a magnifying glass. */
+/** Step 1, "Busca dónde reservar": a little neighborhood with a pin on one place, and a magnifying glass. */
 export function FindScene({ className }: { className?: string }) {
   return (
     <svg viewBox={STEP_VIEW} aria-hidden="true" focusable="false" className={className}>

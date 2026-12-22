@@ -64,7 +64,7 @@ export function HomeHero() {
         </div>
 
         <div className="rounded-box bg-surface p-5 text-text shadow-card">
-          <h2 className="font-display text-xl font-bold leading-tight">Encuentra tu negocio</h2>
+          <h2 className="font-display text-xl font-bold leading-tight">¿Dónde quieres reservar?</h2>
           <div className="mt-3">
             <BusinessSearch />
           </div>

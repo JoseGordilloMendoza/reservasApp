@@ -57,7 +57,7 @@ describe("the picture at the top", () => {
 
     const hero = await screen.findByRole("region", { name: /Reserva tu hora/ });
     expect(within(hero).getByRole("searchbox")).toBeInTheDocument();
-    expect(within(hero).getByRole("heading", { name: "Encuentra tu negocio" })).toBeInTheDocument();
+    expect(within(hero).getByRole("heading", { name: "¿Dónde quieres reservar?" })).toBeInTheDocument();
     // The example cards are part of the picture: present on screen, hidden from assistive technology.
     expect(within(hero).queryByText("Reserva confirmada")).not.toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
@@ -107,7 +107,7 @@ describe("the three steps (D125)", () => {
 
     const steps = within(await screen.findByRole("region", { name: "Así de fácil" }));
     const cards = steps.getAllByRole("listitem");
-    expect(cards.map((card) => card.querySelector("h3")?.textContent)).toEqual(["Busca tu negocio", "Reserva sin llamar", "Recibe tu boleto"]);
+    expect(cards.map((card) => card.querySelector("h3")?.textContent)).toEqual(["Busca dónde reservar", "Reserva sin llamar", "Recibe tu boleto"]);
     expect(cards.map((card) => card.getAttribute("data-accent"))).toEqual(["sky", "mint", "sunflower"]);
     expect(cards.every((card) => card.querySelector('svg[aria-hidden="true"]'))).toBe(true);
     // No promise of a reminder until reminders exist.
