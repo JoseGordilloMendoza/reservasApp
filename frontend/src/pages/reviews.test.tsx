@@ -156,6 +156,7 @@ describe("the owner's reviews, in the panel", () => {
   const item = (overrides: Partial<PanelReview> = {}): PanelReview => ({
     ...review(),
     hidden: false,
+    hidden_by_business: false,
     booking: { id: 7, code: "K7M42X", service: "Alquiler 1 hora", starts_at: "2026-11-18T22:00:00Z" },
     ...overrides,
   });
@@ -167,7 +168,32 @@ describe("the owner's reviews, in the panel", () => {
     expect(await screen.findAllByText("Rosa Q.")).toHaveLength(2);
     expect(screen.getAllByRole("link", { name: /Alquiler 1 hora.*K7M-42X/ })[0]).toHaveAttribute("href", "/panel/reservas/7");
     expect(screen.getByText(/El equipo de MiReserva la ocultó/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Borrar|Eliminar|Ocultar/ })).not.toBeInTheDocument();
+    // There is no deleting; and what the team hid is not the owner's to show again (D149).
+    expect(screen.queryByRole("button", { name: /Borrar|Eliminar/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Ocultar de mi página" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Mostrar en mi página" })).not.toBeInTheDocument();
+  });
+
+  it("hides one from the page, and shows it again (D149)", async () => {
+    const api = signedInRoutes({
+      "GET /panel/reviews/": { status: 200, body: page([item()]) },
+      "PUT /panel/reviews/1/visibility/": { status: 200, body: item({ hidden_by_business: true }) },
+    });
+    const user = userEvent.setup();
+    renderApp("/panel/resenas");
+
+    await user.click(await screen.findByRole("button", { name: "Ocultar de mi página" }));
+
+    await waitFor(() => expect(api.calls.find((call) => call.method === "PUT")?.body).toEqual({ hidden: true }));
+    expect(await screen.findByText("Reseña oculta")).toBeInTheDocument();
+  });
+
+  it("marks the ones the owner hid, with the way to show them again", async () => {
+    signedInRoutes({ "GET /panel/reviews/": { status: 200, body: page([item({ hidden_by_business: true })]) } });
+    renderApp("/panel/resenas");
+
+    expect(await screen.findByText(/La ocultaste: no se ve en tu página/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mostrar en mi página" })).toBeInTheDocument();
   });
 
   it("answers one in public", async () => {

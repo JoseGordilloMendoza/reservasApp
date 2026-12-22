@@ -158,6 +158,9 @@ export const panelApi = {
   reviews: (page = 1) => authed<Page<PanelReview>>(`/panel/reviews/?page=${page}`),
 
   /** One public answer per review (RN-102); empty removes it. */
+  setReviewHidden: (id: number, hidden: boolean) =>
+    authed<PanelReview>(`/panel/reviews/${id}/visibility/`, { method: "PUT", body: JSON.stringify({ hidden }) }),
+
   replyToReview: (id: number, reply: string) =>
     authed<PanelReview>(`/panel/reviews/${id}/reply/`, { method: "PUT", body: JSON.stringify({ reply }) }),
 
