@@ -39,10 +39,44 @@ def test_the_owner_answers_in_public_and_can_change_or_remove_the_answer(panel, 
     assert removed["replied_at"] is None
 
 
-def test_the_owner_cannot_remove_a_review(panel, review):
-    # There is no way to delete or hide it from the panel (RN-102).
+def test_the_owner_cannot_delete_a_review(panel, review):
+    # Hiding it is the owner's way (D149); the review itself stays, and can be shown again.
     assert panel.delete(reverse("panel-review-reply", kwargs={"pk": review.pk})).status_code == 405
     assert Review.objects.filter(pk=review.pk).exists()
+
+
+def _public(review):
+    return APIClient().get(reverse("public-reviews", kwargs={"slug": review.business.slug})).json()
+
+
+def test_the_owner_hides_a_review_from_the_page_and_its_count_then_shows_it_again(panel, review):
+    url = reverse("panel-review-visibility", kwargs={"pk": review.pk})
+
+    hidden = panel.put(url, {"hidden": True}, format="json").json()
+    assert hidden["hidden_by_business"] is True
+    assert _public(review)["results"] == []
+    assert _public(review)["count"] == 0
+    # The owner still sees it, marked, to show it again.
+    (item,) = panel.get(reverse("panel-reviews")).json()["results"]
+    assert item["hidden_by_business"] is True
+
+    shown = panel.put(url, {"hidden": False}, format="json").json()
+    assert shown["hidden_by_business"] is False
+    assert _public(review)["count"] == 1
+
+
+def test_what_the_team_hid_stays_hidden_whatever_the_owner_sends(panel, review):
+    Review.objects.filter(pk=review.pk).update(hidden=True, hidden_reason="Ofensiva")
+
+    panel.put(reverse("panel-review-visibility", kwargs={"pk": review.pk}), {"hidden": False}, format="json")
+
+    assert _public(review)["results"] == []
+
+
+def test_another_business_cannot_hide_them(other_panel, review):
+    url = reverse("panel-review-visibility", kwargs={"pk": review.pk})
+    assert other_panel.put(url, {"hidden": True}, format="json").status_code == 404
+    assert Review.objects.get(pk=review.pk).hidden_by_business is False
 
 
 def test_another_business_cannot_see_or_answer_them(other_panel, review):

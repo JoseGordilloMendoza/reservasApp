@@ -9,6 +9,7 @@ urlpatterns = [
     path("business/cover/", views.BusinessCoverView.as_view(), name="panel-business-cover"),
     path("reviews/", views.ReviewListView.as_view(), name="panel-reviews"),
     path("reviews/<int:pk>/reply/", views.ReviewReplyView.as_view(), name="panel-review-reply"),
+    path("reviews/<int:pk>/visibility/", views.ReviewVisibilityView.as_view(), name="panel-review-visibility"),
     path("resources/", views.ResourceListCreateView.as_view(), name="panel-resources"),
     path("resources/<int:pk>/", views.ResourceDetailView.as_view(), name="panel-resource"),
     path(

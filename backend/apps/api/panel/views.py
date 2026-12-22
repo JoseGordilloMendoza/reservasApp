@@ -852,6 +852,25 @@ class ReviewListView(generics.ListAPIView):
         return super().get(request, *args, **kwargs)
 
 
+class ReviewVisibilityView(PanelAPIView):
+    @extend_schema(
+        summary="Hide a review from the page, or show it again",
+        description=(
+            "The owner's choice (D149): a hidden review is not on the business's page and does not count for its "
+            "average. One the platform team hid stays hidden whatever the owner sends."
+        ),
+        request=s.ReviewVisibilitySerializer,
+        responses={200: s.PanelReviewSerializer, 404: OpenApiResponse(description="Not a review of this business.")},
+    )
+    def put(self, request, pk):
+        review = get_object_or_404(Review.objects.select_related("booking__service"), pk=pk, business=request.business)
+        body = s.ReviewVisibilitySerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        review.hidden_by_business = body.validated_data["hidden"]
+        review.save(update_fields=["hidden_by_business", "updated_at"])
+        return Response(s.PanelReviewSerializer(review).data)
+
+
 class ReviewReplyView(PanelAPIView):
     @extend_schema(
         summary="Answer a review",

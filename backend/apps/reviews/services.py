@@ -76,7 +76,7 @@ def delete_review(booking, identity):
 
 
 def visible(business):
-    return Review.objects.filter(business=business, hidden=False)
+    return Review.objects.filter(business=business, hidden=False, hidden_by_business=False)
 
 
 def summary(business) -> dict:
