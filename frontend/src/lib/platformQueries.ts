@@ -7,6 +7,7 @@ import type {
   Member,
   NewMember,
   NewPayment,
+  NewPlatformBranch,
   NewPlatformBusiness,
   SubscriptionChanges,
 } from "./platformTypes";
@@ -39,6 +40,23 @@ export function useBusiness(slug: string) {
 export function useCreateBusiness() {
   const refresh = useRefresh();
   return useMutation({ mutationFn: (business: NewPlatformBusiness) => platformApi.createBusiness(business), onSuccess: refresh });
+}
+
+/** Another branch of a business, with the same owners (D150). */
+export function useCreateBranch(slug: string) {
+  const refresh = useRefresh();
+  return useMutation({ mutationFn: (branch: NewPlatformBranch) => platformApi.createBranch(slug, branch), onSuccess: refresh });
+}
+
+/** What an email already owns, asked once it looks like a whole address. */
+export function useOwnerBusinesses(email: string) {
+  const address = email.trim().toLowerCase();
+  return useQuery({
+    queryKey: ["platform", "owners", address],
+    queryFn: () => platformApi.ownerBusinesses(address),
+    enabled: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address),
+    staleTime: 60_000,
+  });
 }
 
 export function useSuspend(slug: string) {

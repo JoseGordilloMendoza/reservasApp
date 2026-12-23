@@ -1,5 +1,5 @@
 import type { Category } from "./categories";
-import type { Delivery, NewPlatformBusiness } from "./platformTypes";
+import type { Delivery, NewPlatformBranch, NewPlatformBusiness } from "./platformTypes";
 
 // The form for opening a business: what is typed, what is wrong with it, and what the API gets.
 
@@ -111,3 +111,59 @@ export const SERVER_FIELD: Record<string, keyof NewBusinessValues> = {
   "subscription.trial_days": "trialDays",
   "subscription.valid_until": "validUntil",
 };
+
+// Another branch of a business (D150): the owner, category and rules come from it; the rest is typed here.
+
+export interface NewBranchValues {
+  name: string;
+  slug: string;
+  address: string;
+  /** Start with the same spaces, hours and services; the prices are then changed where they differ. */
+  copyCatalog: boolean;
+  plan: string;
+  price: string;
+  term: "trial" | "date";
+  trialDays: string;
+  validUntil: string;
+}
+
+export type NewBranchErrors = Partial<Record<keyof NewBranchValues, string>>;
+
+export const emptyBranch = (plan = "", price = ""): NewBranchValues => ({
+  name: "",
+  slug: "",
+  address: "",
+  copyCatalog: true,
+  plan,
+  price,
+  term: "trial",
+  trialDays: DEFAULT_TRIAL_DAYS,
+  validUntil: "",
+});
+
+export function validateBranch(values: NewBranchValues): NewBranchErrors {
+  // The same rules as a new business, on the fields a branch has.
+  const found = validateNewBusiness({ ...emptyBusiness(), ...values, category: "otros", ownerEmail: "sede@ejemplo.pe", delivery: "credentials" });
+  const errors: NewBranchErrors = {};
+  for (const key of ["name", "slug", "price", "trialDays", "validUntil"] as const) {
+    if (found[key]) errors[key] = found[key];
+  }
+  if (errors.name) errors.name = "Escribe el nombre de la sede, por ejemplo Peloteros Miraflores.";
+  return errors;
+}
+
+export function toNewBranch(values: NewBranchValues): NewPlatformBranch {
+  const slug = values.slug.trim();
+  const plan = values.plan.trim();
+  return {
+    name: values.name.trim(),
+    ...(slug ? { slug } : {}),
+    address: values.address.trim(),
+    copy_catalog: values.copyCatalog,
+    subscription: {
+      ...(plan ? { plan_name: plan } : {}),
+      price: Number(values.price.trim().replace(",", ".")).toFixed(2),
+      ...(values.term === "trial" ? { trial_days: Number(values.trialDays.trim()) } : { valid_until: values.validUntil }),
+    },
+  };
+}

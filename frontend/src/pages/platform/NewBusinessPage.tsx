@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, Copy, EnvelopeSimple, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { Button, buttonClass } from "../../components/Button";
 import { Field } from "../../components/Field";
@@ -14,10 +14,23 @@ import type { Category } from "../../lib/categories";
 import { ApiError } from "../../lib/http";
 import { SERVER_FIELD, emptyBusiness, toNewBusiness, validateNewBusiness } from "../../lib/newBusiness";
 import type { NewBusinessErrors, NewBusinessValues } from "../../lib/newBusiness";
-import { useCreateBusiness } from "../../lib/platformQueries";
+import { useCreateBusiness, useOwnerBusinesses } from "../../lib/platformQueries";
 import type { CreatedBusiness, Delivery } from "../../lib/platformTypes";
+import { NewBranchForm } from "./NewBranchForm";
 
-function Done({ business, delivery, ownerName, onAnother }: { business: CreatedBusiness; delivery: Delivery; ownerName: string; onAnother: () => void }) {
+export function Done({
+  business,
+  delivery,
+  ownerName,
+  onAnother,
+  title = "Negocio abierto",
+}: {
+  business: CreatedBusiness;
+  delivery: Delivery;
+  ownerName: string;
+  onAnother: () => void;
+  title?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const link = `${window.location.origin}/${business.slug}`;
 
@@ -32,7 +45,7 @@ function Done({ business, delivery, ownerName, onAnother }: { business: CreatedB
 
   return (
     <div className="grid max-w-3xl grid-cols-1 gap-6">
-      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">Negocio abierto</h1>
+      <h1 className="font-display text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl">{title}</h1>
 
       <div className="grid gap-2 rounded-box border border-edge bg-surface p-5 text-text shadow-card">
         <p className="font-display text-3xl font-bold leading-tight">{business.name}</p>
@@ -107,7 +120,37 @@ function Done({ business, delivery, ownerName, onAnother }: { business: CreatedB
   );
 }
 
+/** A new business, or, from a business's page, another branch of it (D150). */
 export function NewBusinessPage() {
+  const [params] = useSearchParams();
+  const origin = params.get("sede");
+  return origin ? <NewBranchForm origin={origin} /> : <NewBusinessForm />;
+}
+
+/** Says, while the email is typed, that this owner already has businesses: the new one joins their account (D150). */
+function OwnerAlready({ email }: { email: string }) {
+  const owned = useOwnerBusinesses(email);
+  const businesses = owned.data?.businesses ?? [];
+  if (businesses.length === 0) return null;
+  const first = businesses[0]!;
+  return (
+    <div role="status" className="grid gap-1 rounded-box border border-dashed border-edge-strong p-4 text-sm">
+      <p className="font-semibold">
+        Este correo ya administra {businesses.map((business) => business.name).join(", ")}. El negocio nuevo se sumará a su cuenta: entra con la
+        misma contraseña y elige el negocio arriba en su panel.
+      </p>
+      <p className="text-muted">
+        ¿Es otra sede?{" "}
+        <Link to={`/plataforma/negocios/nuevo?sede=${encodeURIComponent(first.slug)}`} className="font-semibold text-text underline underline-offset-4">
+          Ábrela desde {first.name}
+        </Link>{" "}
+        y empieza con sus reglas, canchas y servicios.
+      </p>
+    </div>
+  );
+}
+
+function NewBusinessForm() {
   const create = useCreateBusiness();
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<NewBusinessValues>(emptyBusiness);
@@ -227,6 +270,7 @@ export function NewBusinessPage() {
             error={errors.ownerEmail}
             onChange={(event) => set({ ownerEmail: event.target.value })}
           />
+          <OwnerAlready email={values.ownerEmail} />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Nombre del dueño" autoComplete="off" value={values.ownerFirstName} error={errors.ownerFirstName} onChange={(event) => set({ ownerFirstName: event.target.value })} />
             <Field label="Apellido del dueño" autoComplete="off" value={values.ownerLastName} error={errors.ownerLastName} onChange={(event) => set({ ownerLastName: event.target.value })} />

@@ -9,7 +9,9 @@ import type {
   Member,
   NewMember,
   NewPayment,
+  NewPlatformBranch,
   NewPlatformBusiness,
+  OwnerBusinesses,
   Page,
   Payment,
   PlatformBusiness,
@@ -44,6 +46,10 @@ export const platformApi = {
 
   createBusiness: (business: NewPlatformBusiness) =>
     authed<CreatedBusiness>("/platform/businesses/", json("POST", business)),
+
+  createBranch: (slug: string, branch: NewPlatformBranch) => authed<CreatedBusiness>(`${base(slug)}/branch/`, json("POST", branch)),
+
+  ownerBusinesses: (email: string) => authed<OwnerBusinesses>(`/platform/owners/?email=${encodeURIComponent(email)}`),
 
   suspend: (slug: string, reason: string) => authed<PlatformBusiness>(`${base(slug)}/suspend/`, json("POST", { reason })),
 
