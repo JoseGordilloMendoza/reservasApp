@@ -1,5 +1,6 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from apps.accounts.models import Membership
@@ -8,6 +9,7 @@ from apps.billing.services import standing
 from apps.businesses.categories import CATEGORIES, type_for_category
 from apps.businesses.models import Business
 from apps.businesses.validators import validate_slug_not_reserved
+from apps.platformadmin import onboarding
 from apps.platformadmin.models import ActivityLog
 
 
@@ -72,6 +74,7 @@ class BusinessRowSerializer(serializers.ModelSerializer):
     price = serializers.SerializerMethodField()
     users_count = serializers.IntegerField(read_only=True)
     bookings_30d = serializers.IntegerField(read_only=True)
+    same_owner = serializers.SerializerMethodField()
 
     class Meta:
         model = Business
@@ -87,7 +90,16 @@ class BusinessRowSerializer(serializers.ModelSerializer):
             "price",
             "users_count",
             "bookings_30d",
+            "same_owner",
         ]
+
+    @extend_schema_field(serializers.ListField(child=inline_serializer("SameOwnerBusiness", {"slug": serializers.CharField(), "name": serializers.CharField()})))
+    def get_same_owner(self, business) -> list:
+        """The other businesses with one of its owners: its other branches (D150)."""
+        index = self.context.get("owner_index")
+        if index is None:
+            index = onboarding.owner_index()
+        return [{"slug": slug, "name": name} for slug, name in index.get(business.id, [])]
 
     def get_standing(self, business) -> dict:
         return StandingSerializer(standing_of(business)).data
@@ -207,6 +219,23 @@ class BusinessCreateSerializer(serializers.Serializer):
     def validate(self, attrs):
         attrs.setdefault("business_type", type_for_category(attrs.get("category")))
         return attrs
+
+
+class BranchCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=120)
+    slug = serializers.SlugField(
+        max_length=63, required=False, validators=[validate_slug_not_reserved], help_text="The public link. Made from the name when left out."
+    )
+    address = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
+    subscription = SubscriptionInputSerializer()
+    copy_catalog = serializers.BooleanField(
+        default=False, help_text="Also copy the spaces with their hours, and the services with their rates. Never the bookings or the pictures."
+    )
+
+
+class OwnerBusinessesSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    businesses = serializers.ListField(child=inline_serializer("OwnedBusiness", {"slug": serializers.CharField(), "name": serializers.CharField()}))
 
 
 class SuspendSerializer(serializers.Serializer):

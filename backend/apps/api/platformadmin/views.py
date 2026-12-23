@@ -136,6 +136,10 @@ FILTERS = ("active", "suspended", "past_due", "expiring", "no_subscription")
 
 
 class BusinessListView(generics.ListAPIView):
+    def get_serializer_context(self):
+        # Who shares an owner with whom, worked out once for the whole page (D150).
+        return {**super().get_serializer_context(), "owner_index": onboarding.owner_index()}
+
     permission_classes = [IsPlatformAdmin]
     pagination_class = Pagination
     serializer_class = s.BusinessRowSerializer
@@ -229,6 +233,56 @@ class BusinessListView(generics.ListAPIView):
             case "no_subscription":
                 businesses = businesses.filter(subscription__isnull=True)
         return businesses
+
+
+class BranchCreateView(PlatformAPIView):
+    @extend_schema(
+        summary="Open another branch of a business",
+        description=(
+            "A new business with the same owners, who see it in their panel beside the other one (D150). It takes the "
+            "category, rules, ways to pay, WhatsApp and what the place has; with copy_catalog also the spaces, hours, "
+            "services and rates. It has its own link, address and subscription. Pictures and bookings are never copied."
+        ),
+        request=s.BranchCreateSerializer,
+        responses={201: s.BusinessDetailSerializer, 400: OpenApiResponse(description="Invalid data."), 404: OpenApiResponse(description="No such business.")},
+    )
+    def post(self, request, slug):
+        origin = get_object_or_404(Business, slug=slug)
+        body = s.BranchCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+
+        subscription = dict(data["subscription"])
+        today = business_today(origin)
+        if "trial_days" in subscription:
+            subscription["valid_until"] = today + timedelta(days=subscription.pop("trial_days"))
+        elif subscription["valid_until"] < today:
+            raise serializers.ValidationError({"subscription": {"valid_until": "La vigencia no puede estar en el pasado."}})
+
+        try:
+            branch, owners = onboarding.create_branch(
+                actor=request.user, origin=origin, name=data["name"], slug=data.get("slug"), address=data["address"],
+                subscription=subscription, with_catalog=data["copy_catalog"],
+            )
+        except onboarding.SlugTaken:
+            raise serializers.ValidationError({"slug": "Ese link ya está en uso."})
+
+        result = s.BusinessDetailSerializer(business_or_404(branch.slug)).data
+        result["owner"] = {"email": ", ".join(owner.email for owner in owners), "account_created": False, "temporary_password": None}
+        return Response(result, status=status.HTTP_201_CREATED)
+
+
+class OwnerBusinessesView(PlatformAPIView):
+    @extend_schema(
+        summary="The businesses an email already owns",
+        description="So the team knows, before opening a business, that this owner already has others (D150).",
+        parameters=[OpenApiParameter("email", str, required=True)],
+        responses=s.OwnerBusinessesSerializer,
+    )
+    def get(self, request):
+        email = request.query_params.get("email", "").strip()
+        businesses = onboarding.businesses_of(email) if email else Business.objects.none()
+        return Response({"email": email, "businesses": [{"slug": b.slug, "name": b.name} for b in businesses]})
 
 
 class BusinessDetailView(PlatformAPIView):
