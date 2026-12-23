@@ -29,6 +29,8 @@ export interface PlatformBusinessRow {
   price: string | null;
   users_count: number;
   bookings_30d: number;
+  /** The other businesses of one of its owners: its other branches (D150). */
+  same_owner?: { slug: string; name: string }[];
 }
 
 export interface PlatformSubscription {
@@ -162,6 +164,20 @@ export interface NewPlatformBusiness {
   owner: { email: string; first_name?: string; last_name?: string };
   subscription: { plan_name?: string; price: string; trial_days?: number; valid_until?: string };
   delivery?: Delivery;
+}
+
+/** Another branch of an existing business (D150). */
+export interface NewPlatformBranch {
+  name: string;
+  slug?: string;
+  address: string;
+  copy_catalog: boolean;
+  subscription: NewPlatformBusiness["subscription"];
+}
+
+export interface OwnerBusinesses {
+  email: string;
+  businesses: { slug: string; name: string }[];
 }
 
 export interface CreatedBusiness extends PlatformBusiness {

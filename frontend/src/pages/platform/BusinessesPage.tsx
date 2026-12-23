@@ -46,6 +46,10 @@ function Row({ business }: { business: PlatformBusinessRow }) {
         <span className="text-sm text-muted">
           {users} · {business.bookings_30d} {business.bookings_30d === 1 ? "reserva" : "reservas"} en 30 días
         </span>
+        {/* Its other branches (D150): the same owner, so the team sees them as one. */}
+        {business.same_owner && business.same_owner.length > 0 && (
+          <span className="text-sm font-semibold">Mismo dueño: {business.same_owner.map((other) => other.name).join(", ")}</span>
+        )}
       </Link>
     </li>
   );

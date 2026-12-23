@@ -115,3 +115,84 @@ def create_business(
             valid_until=str(subscription["valid_until"]),
         )
     return business, membership.user, account_created
+
+
+# What a new branch takes from the business it comes from (D150): how it works and how it is paid, not where it
+# is. The pictures are left out on purpose: two businesses sharing one file would lose it when either replaced it.
+BRANCH_COPIES = ["business_type", "category", "timezone", "settings", "accent", "phone", "whatsapp", "features",
+                 "house_rules", "payment_methods", "payment_instructions", "instagram", "facebook", "tiktok", "website", "listed"]
+
+
+def copy_catalog(origin, branch):
+    """The spaces with their weekly hours, and the services with their rates, as the origin has them. No bookings."""
+    from apps.availability.models import AvailabilityRule
+    from apps.catalog.models import RentalRate, Resource, Service
+
+    for resource in Resource.objects.filter(business=origin):
+        copy = Resource.objects.create(business=branch, name=resource.name, is_active=resource.is_active, position=resource.position)
+        AvailabilityRule.objects.bulk_create(
+            AvailabilityRule(business=branch, resource=copy, weekday=rule.weekday, start_time=rule.start_time, end_time=rule.end_time)
+            for rule in resource.availability_rules.all()
+        )
+        for service in Service.objects.filter(resource=resource).prefetch_related("rates"):
+            twin = Service.objects.create(
+                business=branch, resource=copy, name=service.name, kind=service.kind,
+                duration_minutes=service.duration_minutes, max_duration_minutes=service.max_duration_minutes,
+                block_minutes=service.block_minutes, reference_price=service.reference_price, settings=service.settings,
+                is_active=service.is_active, description=service.description, includes=service.includes,
+            )
+            RentalRate.objects.bulk_create(
+                RentalRate(service=twin, weekdays=rate.weekdays, starts_at=rate.starts_at, ends_at=rate.ends_at, price_per_hour=rate.price_per_hour)
+                for rate in service.rates.all()
+            )
+
+
+def create_branch(*, actor, origin, name, address, subscription, slug=None, with_catalog=False):
+    """Another branch of a business (D150): its own page and subscription, the same owners.
+
+    The owners keep their accounts and passwords: the branch just appears in their panel, beside the other.
+    Returns the branch and its owners.
+    """
+    if slug is not None and (slug in RESERVED_SLUGS or Business.objects.filter(slug=slug).exists()):
+        raise SlugTaken()
+
+    with transaction.atomic():
+        branch = Business.objects.create(
+            name=name, slug=slug or unique_slug(name), address=address,
+            **{field: getattr(origin, field) for field in BRANCH_COPIES},
+        )
+        owners = [membership.user for membership in origin.memberships.filter(role=Membership.Role.OWNER).select_related("user")]
+        for owner in owners:
+            Membership.objects.create(user=owner, business=branch, role=Membership.Role.OWNER)
+            activity.record(actor, activity.USER_ADDED, branch, email=owner.email, role=Membership.Role.OWNER, account_created=False)
+        billing.start_subscription(business=branch, **subscription)
+        if with_catalog:
+            copy_catalog(origin, branch)
+        activity.record(
+            actor, activity.BUSINESS_CREATED, branch, business_type=branch.business_type,
+            owner=", ".join(owner.email for owner in owners), valid_until=str(subscription["valid_until"]),
+            branch_of=origin.slug, with_catalog=with_catalog,
+        )
+    return branch, owners
+
+
+def businesses_of(email):
+    """The businesses this email is an owner of, to warn before opening another under it."""
+    email = User.objects.normalize_email(email).strip()
+    return Business.objects.filter(memberships__role=Membership.Role.OWNER, memberships__user__email__iexact=email).order_by("name")
+
+
+def owner_index():
+    """For every business, the other businesses that share one of its owners: {business id: [(slug, name), ...]}."""
+    rows = Membership.objects.filter(role=Membership.Role.OWNER).values_list("user_id", "business_id", "business__slug", "business__name")
+    by_user = {}
+    for user_id, business_id, slug, name in rows:
+        by_user.setdefault(user_id, []).append((business_id, slug, name))
+    index = {}
+    for businesses in by_user.values():
+        for business_id, _, _ in businesses:
+            siblings = index.setdefault(business_id, {})
+            for other_id, slug, name in businesses:
+                if other_id != business_id:
+                    siblings[slug] = name
+    return {business_id: sorted(siblings.items(), key=lambda pair: pair[1]) for business_id, siblings in index.items()}

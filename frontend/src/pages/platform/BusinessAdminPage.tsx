@@ -1,9 +1,9 @@
-import { ArrowLeft, Check, Copy, Lifebuoy, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Copy, Lifebuoy, Storefront, WarningCircle } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
 import { ConfirmAction } from "../../components/ConfirmAction";
 import { Field } from "../../components/Field";
 import { StandingStamp } from "../../components/platform/StandingStamp";
@@ -294,6 +294,24 @@ export function BusinessAdminPage() {
           <StandingStamp standing={data.standing} suspended={data.status === "suspended"} />
         </div>
         <p className="font-mono text-sm text-muted">/{data.slug}</p>
+        {data.same_owner && data.same_owner.length > 0 && (
+          <p className="text-sm">
+            Otras sedes del mismo dueño:{" "}
+            {data.same_owner.map((other, index) => (
+              <span key={other.slug}>
+                {index > 0 && ", "}
+                <Link to={`/plataforma/negocios/${other.slug}`} className="font-semibold underline underline-offset-4">
+                  {other.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
+        {/* Another branch, with the same owner, rules and, if asked, the same spaces and services (D150). */}
+        <Link to={`/plataforma/negocios/nuevo?sede=${encodeURIComponent(data.slug)}`} className={`${buttonClass("plain")} w-full sm:w-fit`}>
+          <Storefront aria-hidden="true" />
+          Crear otra sede
+        </Link>
       </header>
 
       <div role="tablist" aria-label="Secciones del negocio" className="flex gap-3 overflow-x-auto pb-2 pt-1 [scrollbar-width:none]">
